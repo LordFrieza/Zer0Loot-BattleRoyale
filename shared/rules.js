@@ -2572,7 +2572,7 @@
     rat_peur: { label: 'Rat terrifié', monster: 'rat', mood: 'scared', price: 800 },
     squelette_snif: { label: 'Squelette en larmes', monster: 'squelette', mood: 'cry', price: 1200 },
     dragonnet_timide: { label: 'Dragonnet timide', monster: 'dragonnet', mood: 'shy', price: 1500 },
-    chaton_love: { label: 'Chaton de Lilith', monster: 'chaton', mood: 'love', price: 1500 },
+    chauve_souris_cool: { label: 'Chauve-souris trop cool', monster: 'chauve_souris', mood: 'cool', price: 1500 },
     demon_rage: { label: 'Démon enragé', monster: 'demon', mood: 'rage', price: 1500 },
     follet_magie: { label: 'Feu follet magique', monster: 'feu_follet', mood: 'magic', price: 1200 },
     riche: { label: 'Je suis riche !', item: 'riche', price: 25000 },

@@ -80,6 +80,8 @@ function upgrade(character) {
   if (character.fishing.bait !== null && !Rules.FISH_BAITS[character.fishing.bait]) character.fishing.bait = null;
   // Émotes du tchat achetées à la boutique ; charte du joueur acceptée ({ version, at } ou null : à accepter)
   if (!Array.isArray(character.emotes)) character.emotes = [];
+  // « Chaton de Lilith » ressemblait trop à « Lilith câline » : remplacé par la Chauve-souris (achat conservé)
+  character.emotes = [...new Set(character.emotes.map((id) => (id === 'chaton_love' ? 'chauve_souris_cool' : id)))];
   if (character.charter === undefined) character.charter = null;
   if (!character.boat || typeof character.boat !== 'object') character.boat = newBoat();
   if (!Array.isArray(character.boat.owned)) character.boat.owned = [];

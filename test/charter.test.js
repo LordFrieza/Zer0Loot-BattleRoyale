@@ -31,6 +31,9 @@ test('[CHART-4] migration : charte à accepter et émotes vides pour les ancienn
   delete old.emotes;
   game.upgrade(old);
   assert.deepStrictEqual([old.charter, old.emotes], [null, []]);
+  old.emotes = ['riche', 'chaton_love'];
+  game.upgrade(old);
+  assert.deepStrictEqual(old.emotes, ['riche', 'chauve_souris_cool'], 'ancienne émote Chaton de Lilith remplacée, achat conservé');
   const user = { id: 'chmain', username: 'Sage', role: 'player', character: game.newCharacter() };
   const ghost = { id: 'chghost', username: 'spectre', ghost: true, role: 'player', twitchLogin: 'spectrecharte', character: game.newCharacter() };
   db.state.users[user.id] = user;

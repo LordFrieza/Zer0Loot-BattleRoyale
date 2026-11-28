@@ -352,7 +352,7 @@
 
   // Le boss miniature cadré pour remplir l'émote : dessiné en grand dans un canvas de travail, on cherche son contour
   // (pixels non transparents) et on le recopie à la bonne taille. Renvoie le centre approximatif du visage.
-  const HEAD = { maexxna: 0.45, mimic: 0.42, dragon: 0.42 }; // hauteur du visage (part de la silhouette depuis le haut)
+  const HEAD = { maexxna: 0.45, mimic: 0.42, dragon: 0.42, chauve_souris: 0.4 }; // hauteur du visage (part de la silhouette depuis le haut)
   const HEAD_X = { dragon: 0.78 }; // position du visage en largeur (0,5 : au milieu)
   const FIT = { dragon: [62, 80, 4] }; // place réservée (largeur, hauteur, marge à gauche) : Pyrax laisse la place à ses flammes
   function drawBoss(g, boss, sleep, monster, mood) {
@@ -364,7 +364,8 @@
     if (monster) { if (window.drawMonster) drawMonster(tg, T / 2, T / 2 + 40, { kind: monster }, { scale: 4.2, t: 0, facing: 1 }); } else if (window.drawPet) drawPet(tg, T / 2, T - 20, boss, { size: 1.6, t: 0, sleep, facing: 1 });
     const px = tg.getImageData(0, 0, T, T).data;
     let x0 = T; let y0 = T; let x1 = 0; let y1 = 0;
-    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (px[(y * T + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const minA = monster ? 110 : 24; // (monstres : on ignore leur ombre translucide au sol pour bien les cadrer)
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (px[(y * T + x) * 4 + 3] > minA) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 <= x0) return [S / 2, S / 2];
     const bw = x1 - x0 + 1;
     const bh = y1 - y0 + 1;
@@ -375,7 +376,7 @@
     const dx = left == null ? (S - dw) / 2 : left;
     const dy = S - 4 - dh;
     g.drawImage(tc, x0, y0, bw, bh, dx, dy, dw, dh);
-    return [dx + dw * (HEAD_X[boss] || 0.5), dy + dh * (HEAD[boss] || 0.3)];
+    return [dx + dw * (HEAD_X[boss || monster] || 0.5), dy + dh * (HEAD[boss || monster] || 0.3)];
   }
 
   function render(id) {
