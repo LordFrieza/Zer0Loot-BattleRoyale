@@ -61,7 +61,7 @@ test('[DB-8] migration V1 → V2 : toute la progression est conservée, les nouv
     assert.deepStrictEqual(c.fishing, { dex: {}, streak: 0, baits: {}, bait: null }, 'Pêchédex vide, pas de série ni d\'appât');
     assert.deepStrictEqual(c.boat, { owned: [], equip: Rules.BOAT_DEFAULT }, 'barque d\'origine');
     assert.deepStrictEqual(c.forgePity, {}, 'forge : aucun échec compté');
-    assert.deepStrictEqual(c.survivor, { meta: {}, unlocks: [], starters: [], starter: 'epee', best: null, dailyDate: '', runs: 0, evos: [], secrets: { legends: [], legendKills: 0, carts: 0, curses: 0 }, challenges: { day: '', done: [] } });
+    assert.deepStrictEqual(c.survivor, { meta: {}, unlocks: [], starters: [], starter: 'epee', best: null, dailyDate: '', runs: 0, evos: [], secrets: { legends: [], legendKills: 0, carts: 0, curses: 0 }, challenges: { day: '', done: [] }, disabled: [] });
     assert.strictEqual(c.survivorActive, null);
     assert.deepStrictEqual([c.house.size, c.house.placed, c.house.owned, c.house.likes], ['studio', [], {}, []]);
     assert.deepStrictEqual(c.house.style, { murs: 'blanc', toit: 'tuiles', fenetres: 'simples', porte: 'bois', jardin: 'aucun', papier: 'beige', sol: 'parquet' });

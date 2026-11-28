@@ -3072,7 +3072,7 @@
     sorcier: { hp: 800, speed: 93, damage: 18, radius: 26, every: 5, label: 'Malvorath' },
     // Les trois boss suivants (vagues 35, 40, 45) ont plusieurs attaques, jouées à tour de rôle (attacks).
     // Ether : esquive une partie des coups (dodge), devient intangible en invoquant des mains spectrales.
-    ether: { hp: 900, speed: 96, damage: 18, radius: 30, every: 4.2, label: 'Ether', dodge: 0.3, attacks: ['hands', 'wail', 'chains'], ghost: 3.5 },
+    ether: { hp: 900, speed: 106, damage: 18, radius: 30, every: 4.2, label: 'Ether', dodge: 0.3, attacks: ['hands', 'wail', 'chains'], ghost: 3.5 },
     // Lilith : illusions indiscernables (decoys) qui explosent si on ne les brise pas, disparition puis bond, cartes.
     lilith: { hp: 980, speed: 108, damage: 18, radius: 26, every: 4, label: 'Lilith', attacks: ['illusions', 'pounce', 'cards'], decoys: 3, decoyHp: 0.05, decoyLife: 8 },
     // Daedra : colonnes de feu infranchissables (walls), fouet à longue portée, démons de feu.

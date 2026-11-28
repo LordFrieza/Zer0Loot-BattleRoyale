@@ -1586,6 +1586,10 @@ tr.stat-changed td { background: rgba(255,210,63,.07); }
 .smc-pips i.on { background: linear-gradient(90deg, #20c26a, #7cff4f); box-shadow: 0 0 6px rgba(124, 255, 79, .6); }
 .smc-max { font-weight: 900; color: #ffd34a; text-align: center; }
 .smc-ok { font-size: 12px; font-weight: 700; color: #7cff4f; }
+.smc-toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #7cff4f; cursor: pointer; }
+.smc-toggle input { width: auto; margin: 0; accent-color: #7cff4f; }
+.sv-meta-card.off { opacity: .6; border-color: rgba(255, 80, 80, .45); }
+.sv-meta-card.off .smc-toggle { color: #ff8a8a; }
 .sv-meta-card button { justify-content: center; }
 .sv-board-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sv-board-table th { text-align: left; font-size: 12px; color: var(--muted); padding: 4px 6px; }
@@ -1892,7 +1896,10 @@ body.fs-lock { overflow: hidden; }
 /* Tenues (presets) dans le mode Solo */
 .solo-loadout { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(41, 231, 255, .06); border: 1px solid rgba(41, 231, 255, .3); }
 .solo-loadout-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.solo-loadout-head #solo-loadout-manage { margin-left: auto; }
+.solo-loadout-head [data-manage] { margin-left: auto; }
+.preset-preview-banner { margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; font-size: 13px; background: rgba(41, 231, 255, .08); border: 1px dashed rgba(41, 231, 255, .45); }
+.preset-preview-banner .up { color: #7cff4f; }
+.preset-preview-banner .down { color: #ff6b6b; }
 
 /* ---------- Téléphone : filtres, boutiques ---------- */
 @media (max-width: 700px) {

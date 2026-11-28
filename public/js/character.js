@@ -196,8 +196,17 @@ function renderStats() {
   const after = draft ? Rules.derive(points, c.gear, c.cls) : null;
   const capAt = Object.fromEntries(Rules.STATS.map((st) => [st, Rules.statCapAt(st, points, c.gear, c.cls)]));
   const ctx = { points, extra, capAt, values: after || c.derived };
+  // Ampleur d'une valeur affichée (« −6.1 % dégâts subis » → 6,1) : plus c'est grand, mieux c'est (sauf la Stamina)
+  const num = (txt) => Math.abs(parseFloat((String(txt).replace(/\s/g, '').replace(',', '.').match(/[\d.]+/) || [0])[0]));
   const valueCell = (s) => {
     const now = Rules.describeDerived(s, c.derived);
+    if (!after && presetPreview) {
+      // Tenue survolée : ce qui changerait en l'équipant
+      const next = Rules.describeDerived(s, presetPreview);
+      if (next === now) return now;
+      const better = s === 'stamina' ? num(next) <= num(now) : num(next) >= num(now); // (Stamina : un temps, plus court = mieux)
+      return `<span class="stat-before">${now}</span><span class="stat-after ${better ? 'up' : 'down'}">→ ${next}</span>`;
+    }
     if (!after) return now;
     const next = Rules.describeDerived(s, after);
     const overCap = capAt[s] !== null && draft[s] > c.stats[s] && (c.stats[s] || 0) + extra[s] >= capAt[s];
@@ -205,9 +214,9 @@ function renderStats() {
     const better = draft[s] >= c.stats[s]; // plus de points dans une stat = meilleure valeur
     return `<span class="stat-before">${now}</span><span class="stat-after ${better ? 'up' : 'down'}">→ ${next}</span>`;
   };
-  $('skill-banner').innerHTML = free > 0
+  $('skill-banner').innerHTML = (free > 0
     ? `<div class="skill-banner">✨ ${free} point(s) de compétence à répartir !</div>`
-    : '';
+    : '') + (presetPreview && !draft ? `<div class="preset-preview-banner">👀 Avec la tenue « ${esc(presetPreview.presetName)} » : 💪 puissance ${String(c.power).replace('.', ',')} → <b class="${presetPreview.power >= c.power ? 'up' : 'down'}">${String(presetPreview.power).replace('.', ',')}</b></div>` : '');
   $('stats').innerHTML = Rules.STATS.map((s) => {
     const info = Rules.STAT_INFO[s];
     const gear = c.gear[s];
@@ -566,24 +575,64 @@ function renderPresets() {
   renderSoloLoadout();
 }
 
-// Tenues sauvegardées, aussi dans le mode Solo : changer d'équipement avant un donjon sans quitter l'onglet
+// Tenues sauvegardées, aussi dans le mode Solo et sur la fiche du personnage : changer d'équipement en un clic. Sur la fiche,
+// survoler une tenue montre dans le tableau des caractéristiques ce qui changerait (avant → après).
 function renderSoloLoadout() {
+  renderLoadout('solo-loadout', false);
+  renderLoadout('sheet-loadout', true);
+}
+let presetPreview = null; // stats calculées d'une tenue survolée sur la fiche (null : aucune)
+// Stats qu'on aurait avec une tenue (mêmes formules que le serveur : equip() puis derived())
+function presetDerived(p) {
+  const c = me.character;
+  const eq = {};
+  for (const slot of Rules.SLOTS) {
+    const wanted = p.items[slot] || null;
+    const cur = c.equipment[slot] || null;
+    if ((cur ? cur.id : null) === wanted) eq[slot] = cur;
+    else if (!wanted) eq[slot] = null;
+    else eq[slot] = c.inventory.find((i) => i.id === wanted) || cur; // (objet introuvable : on garde l'actuel)
+  }
+  const gear = Rules.emptyStats();
+  for (const item of Object.values(eq)) {
+    if (!item) continue;
+    for (const line of item.lines) gear[line.stat] += line.value;
+    const cb = Rules.itemClassBonus(item, c.cls);
+    if (cb) gear[cb.stat] += cb.value;
+  }
+  const setPts = Rules.setBonus(eq).points;
+  const talentPts = Rules.talentBonus(c.cls, c.talents, c.talentExtra);
+  const points = Object.fromEntries(Rules.STATS.map((st) => [st, (c.stats[st] || 0) + (setPts[st] || 0) + (talentPts[st] || 0)]));
+  const derived = Rules.derive(points, gear, c.cls);
+  derived.power = Rules.powerScore(c.level, Object.values(gear).reduce((x, y) => x + y, 0));
+  derived.presetName = p.name;
+  return derived;
+}
+function renderLoadout(elId, sheet) {
+  const box = $(elId);
+  if (!box) return;
   const c = me.character;
   const equippedIds = Object.fromEntries(Rules.SLOTS.map((s) => [s, c.equipment[s] ? c.equipment[s].id : null]));
   const chips = c.presets.map((p) => {
     const current = Rules.SLOTS.every((s) => (p.items[s] || null) === equippedIds[s]);
-    return `<button type="button" class="chip ${current ? 'active' : ''}" data-solo-preset="${p.id}" ${current ? 'disabled' : ''} title="${current ? 'Déjà équipée' : 'Équiper cette tenue'}">${current ? '✅' : '💾'} ${esc(p.name)}</button>`;
+    return `<button type="button" class="chip ${current ? 'active' : ''}" data-preset="${p.id}" ${current ? 'disabled' : ''} title="${current ? 'Déjà équipée' : sheet ? 'Survole pour voir les changements de stats, clique pour équiper' : 'Équiper cette tenue'}">${current ? '✅' : '💾'} ${esc(p.name)}</button>`;
   }).join('');
-  $('solo-loadout').innerHTML = `<div class="solo-loadout-head"><b>🎽 Tenue</b><span class="muted">💪 Puissance : <b>${String(c.power).replace('.', ',')}</b></span>
-      <button type="button" class="small secondary" id="solo-loadout-manage">Gérer les tenues</button></div>
+  box.innerHTML = `<div class="solo-loadout-head"><b>🎽 Tenue</b><span class="muted">💪 Puissance : <b>${String(c.power).replace('.', ',')}</b></span>
+      <button type="button" class="small secondary" data-manage>Gérer les tenues</button></div>
     <div class="chips">${chips || '<span class="muted">Aucune tenue sauvegardée : enregistre ton équipement en preset (Personnage → Équipement) pour en changer ici en un clic.</span>'}</div>`;
-  $('solo-loadout').querySelectorAll('[data-solo-preset]').forEach((b) => {
+  box.querySelectorAll('[data-preset]').forEach((b) => {
+    const p = c.presets.find((x) => x.id === b.dataset.preset);
+    if (sheet && p) {
+      b.onmouseenter = () => { presetPreview = presetDerived(p); renderStats(); };
+      b.onmouseleave = () => { presetPreview = null; renderStats(); };
+    }
     b.onclick = async () => {
-      const r = await act('/api/preset/apply', { id: b.dataset.soloPreset }, 'equip');
+      presetPreview = null;
+      const r = await act('/api/preset/apply', { id: b.dataset.preset }, 'equip');
       if (r) toast(`✅ Tenue « ${r.name} » équipée${r.missing ? ` (${r.missing} objet(s) introuvable(s))` : ''}${r.locked ? ` (${r.locked} objet(s) d'une autre classe)` : ''}`);
     };
   });
-  $('solo-loadout-manage').onclick = () => { showTab('inventaire'); setTimeout(() => { const el = $('presets'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150); };
+  box.querySelector('[data-manage]').onclick = () => { showTab('inventaire'); setTimeout(() => { const el = $('presets'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150); };
 }
 
 // ---------- Potions ----------

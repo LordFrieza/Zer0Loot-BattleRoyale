@@ -977,6 +977,7 @@ function newSurvivor() {
     evos: [], // évolutions d'armes découvertes
     secrets: { legends: [], legendKills: 0, carts: 0, curses: 0 }, // progression des armes secrètes (cumulée sur toutes les parties)
     challenges: { day: '', done: [] }, // défis du jour réussis
+    disabled: [], // armes et objets décochés (jamais proposés pendant les parties)
   };
 }
 

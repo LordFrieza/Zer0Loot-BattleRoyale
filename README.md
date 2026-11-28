@@ -274,7 +274,9 @@ de la file, confirme les `!join` et annonce le vainqueur.
   (1 vente), Négociant (10 ventes), Client (1 achat).
 - **Presets d'équipement** (panneau Équipement) : jusqu'à 5 presets nommés ; « Équiper » remet exactement l'équipement
   sauvegardé (⟳ pour le mettre à jour, 🗑 pour le supprimer). Les objets d'un preset sont **protégés** 🔐 : ni
-  recyclage, ni fusion à la forge, tant que le preset existe.
+  recyclage, ni fusion à la forge, tant que le preset existe. Une barre **Tenue** permet d'équiper un preset en un clic
+  depuis le mode Solo et depuis la fiche du personnage ; sur la fiche, survoler une tenue affiche tout de suite dans les
+  caractéristiques ce qui changerait (avant → après, et la puissance).
 - **Potions** (onglet Boutique, en haut) : 9 consommables payés en golds, stock jusqu'à 99 chacun. On en équipe **une**
   dans la case à côté du personnage ; elle est **consommée au lancement de la prochaine partie** (tous les modes), qu'elle
   se déclenche ou non, et ne se déclenche qu'une fois (une fois par raid dans le donjon). Jamais utilisée en Golden Shower
@@ -532,7 +534,7 @@ de la file, confirme les `!join` et annonce le vainqueur.
   - Vagues de 30 s (monstres du donjon, de plus en plus nombreux et costauds), un ennemi d'élite toutes les 50 s (coffre
     d'une amélioration), un **boss toutes les 5 vagues** (la vague suivante attend qu'il soit vaincu ; ignoré 3 min, il s'enrage : vitesse et dégâts ×1,5) (Grokk, Maexxna, Grignotor, Pyrax, Givrenoire, Malvorath, Ether,
     Lilith, Daedra, puis le cycle reprend plus fort), avec son attaque spéciale ; vaincu, il laisse un coffre de 3 améliorations.
-    Les trois derniers enchaînent plusieurs attaques : Ether esquive 30 % des coups, devient intangible en invoquant des
+    Les trois derniers enchaînent plusieurs attaques : Ether esquive 30 % des coups et va 10 % plus vite que les autres, devient intangible en invoquant des
     mains spectrales, hurle et lance des âmes ; Lilith se cache parmi des illusions qui explosent, disparaît puis bondit,
     lance des cartes ; Daedra enferme le joueur entre des **colonnes de feu infranchissables**, fouette de loin et invoque des
     démons de feu.
@@ -564,11 +566,12 @@ de la file, confirme les `!join` et annonce le vainqueur.
     Carapace, Hâte, Célérité, Envergure, Attraction, Croissance, Récupération, Fortune, Avidité, Relance, Seconde vie),
     déblocage des armes et objets dans les tirages, armes de départ (l'Épée est la seule au début). Tous ces prix ont
     été baissés de 60 % (×0,4, `SURVIVOR_PRICE_MULT`) : Vitalité 1 à 50 émeraudes, Seconde vie 16 000, objets de 600 à
-    12 000, Aura 1 200 (3 200 pour commencer avec).
+    12 000, Aura 1 200 (3 200 pour commencer avec). Chaque arme et chaque objet débloqué a une **case à cocher** : décoché, il
+    n'est plus jamais proposé pendant les parties (montées de niveau et coffres).
 - **Pêche** (onglet Pêche, gratuit) : un petit mode tranquille, en musique lo-fi (4 morceaux qui s'enchaînent en boucle). Le
   personnage et son familier sont dans une barque sur un lac (ciel selon l'heure réelle, chalet sur pilotis, nénuphars, famille
   de canards, avion et montgolfière aux banderoles drôles, libellules le jour, lucioles et lanterne la nuit). Un seul bouton
-  (clic ou Espace) : lancer la ligne ; une silhouette approche du bouchon et le tapote — il faut cliquer quand il **coule**
+  (clic, Espace ou E) : lancer la ligne ; une silhouette approche du bouchon et le tapote — il faut cliquer quand il **coule**
   (trop tôt ou trop tard : raté) ; puis, dans la barre de remontée, **maintenir** le clic fait monter la zone verte, qui
   retombe avec de l'élan quand on relâche : la garder sur le poisson remplit la jauge, sinon elle se vide. Plus le poisson
   est rare (commun gris, peu commun vert, rare bleu, épique violet, légendaire orange), plus la fenêtre de ferrage est

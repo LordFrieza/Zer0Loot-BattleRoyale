@@ -599,6 +599,7 @@ app.post('/api/survivor/pause', requirePlayer, (req, res) => {
 app.post('/api/survivor/abandon', requirePlayer, action((req) => ({ result: survivor.abandon(req.user.id) })));
 app.post('/api/survivor/meta', requirePlayer, action((req) => survivor.buyMeta(req.user.character, String(req.body.id || ''))));
 app.post('/api/survivor/unlock', requirePlayer, action((req) => survivor.buyUnlock(req.user.character, String(req.body.kind || ''), String(req.body.id || ''))));
+app.post('/api/survivor/enabled', requirePlayer, action((req) => survivor.setEnabled(req.user.character, String(req.body.id || ''), req.body.on !== false)));
 app.post('/api/survivor/starter', requirePlayer, action((req) => survivor.setStarter(req.user.character, String(req.body.id || ''))));
 // ---------- Maison ----------
 app.get('/api/house', requirePlayer, (req, res) => {

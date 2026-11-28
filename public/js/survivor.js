@@ -2311,6 +2311,12 @@
       </div>`;
     }).join('');
     const U = Rules.SURVIVOR_UNLOCKS;
+    const off = state.disabled || [];
+    // Case à cocher : décochée, l'arme ou l'objet n'est jamais proposé pendant les parties
+    const toggle = (id, label) => {
+      const e = label === 'elle' ? 'e' : '';
+      return `<label class="smc-toggle" title="Décoche pour qu'${label} ne soit plus proposé${e} pendant les parties"><input type="checkbox" data-enable="${id}" ${off.includes(id) ? '' : 'checked'}> ${off.includes(id) ? `🚫 Jamais proposé${e}` : `Proposé${e}`} dans les parties</label>`;
+    };
     const weaponCards = Object.entries(Rules.SURVIVOR_WEAPONS).map(([id, Wp]) => {
       const have = state.unlocked.weapons.includes(id);
       const st = state.starters.includes(id);
@@ -2321,29 +2327,35 @@
         return `<div class="sv-meta-card unlock secret"><div class="smc-head"><span class="smc-ico">❔</span><b>Arme secrète</b></div>
           <div class="smc-desc">${SE.text} (${st.progress} / ${SE.goal})</div><div class="sv-secret-bar"><i style="width:${Math.round((st.progress / SE.goal) * 100)}%"></i></div></div>`;
       }
-      return `<div class="sv-meta-card unlock ${have ? 'owned' : ''}">
+      return `<div class="sv-meta-card unlock ${have ? 'owned' : ''} ${off.includes(id) ? 'off' : ''}">
         <div class="smc-head"><span class="smc-ico">${Wp.icon}</span><b>${Wp.label}</b></div>
         <div class="smc-desc">${Wp.desc}</div>
-        ${have ? '<div class="smc-ok">✅ Dans les tirages</div>' : `<button class="small ${em >= u.price ? 'gold' : 'secondary'}" data-unlock="weapon:${id}" ${em >= u.price ? '' : 'disabled'}>Débloquer · ${fmt(u.price)} ${EM}</button>`}
+        ${have ? toggle(id, 'elle') : `<button class="small ${em >= u.price ? 'gold' : 'secondary'}" data-unlock="weapon:${id}" ${em >= u.price ? '' : 'disabled'}>Débloquer · ${fmt(u.price)} ${EM}</button>`}
         ${st ? '<div class="smc-ok">⚔️ Arme de départ</div>' : have ? `<button class="small ${em >= u.starter ? 'gold' : 'secondary'}" data-unlock="starter:${id}" ${em >= u.starter ? '' : 'disabled'}>Arme de départ · ${fmt(u.starter)} ${EM}</button>` : `<div class="smc-desc muted">Arme de départ : ${fmt(u.starter)} ${EM} (après déblocage)</div>`}
       </div>`;
     }).join('');
     const passiveCards = Object.entries(Rules.SURVIVOR_PASSIVES).map(([id, P]) => {
       const have = state.unlocked.passives.includes(id);
       const price = U.passives[id];
-      return `<div class="sv-meta-card unlock ${have ? 'owned' : ''}">
+      return `<div class="sv-meta-card unlock ${have ? 'owned' : ''} ${off.includes(id) ? 'off' : ''}">
         <div class="smc-head"><span class="smc-ico">${P.icon}</span><b>${P.label}</b></div>
         <div class="smc-desc">${P.desc} (×${P.max} au plus)</div>
-        ${have ? '<div class="smc-ok">✅ Dans les tirages</div>' : `<button class="small ${em >= price ? 'gold' : 'secondary'}" data-unlock="passive:${id}" ${em >= price ? '' : 'disabled'}>Débloquer · ${fmt(price)} ${EM}</button>`}
+        ${have ? toggle(id, 'il') : `<button class="small ${em >= price ? 'gold' : 'secondary'}" data-unlock="passive:${id}" ${em >= price ? '' : 'disabled'}>Débloquer · ${fmt(price)} ${EM}</button>`}
       </div>`;
     }).join('');
     $('sv-meta').innerHTML = `<h2>${EM} Méta-progression <span class="sub">${EM} ${fmt(em)} émeraudes</span></h2>
       <p class="muted" style="font-size:13px">Ces améliorations ne comptent qu'au Survivor (jamais dans les autres modes). Les armes et objets à débloquer
-        rejoignent les tirages des montées de niveau ; une arme peut aussi devenir ton arme de départ.</p>
+        rejoignent les tirages des montées de niveau ; une arme peut aussi devenir ton arme de départ.
+        Décoche une arme ou un objet pour qu'il ne soit plus jamais proposé pendant tes parties (montées de niveau et coffres).</p>
       <h3>📈 Stats de départ</h3><div class="sv-meta-grid">${metaCards}</div>
       <h3>⚔️ Armes</h3><div class="sv-meta-grid">${weaponCards}</div>
       <h3>🎒 Objets</h3><div class="sv-meta-grid">${passiveCards}</div>`;
     $('sv-meta').querySelectorAll('[data-meta]').forEach((b) => { b.onclick = () => buy('/api/survivor/meta', { id: b.dataset.meta }); });
+    $('sv-meta').querySelectorAll('[data-enable]').forEach((b) => {
+      b.onchange = async () => {
+        try { await api('/api/survivor/enabled', { id: b.dataset.enable, on: b.checked }); await loadState(); } catch (e) { toast('⚠️ ' + e.message); b.checked = !b.checked; }
+      };
+    });
     $('sv-meta').querySelectorAll('[data-unlock]').forEach((b) => {
       const [kind, id] = b.dataset.unlock.split(':');
       b.onclick = () => buy('/api/survivor/unlock', { kind, id });

@@ -160,7 +160,7 @@ test('[SV-4] survivor : gemmes d\'XP, pause pendant le choix, armes jusqu\'au ni
   assert.strictEqual(Rules.survivorXpToNext(1), 4);
   assert.deepStrictEqual(Rules.survivorWeaponStats('epee', 2).amount, 2);
   assert.deepStrictEqual([Rules.survivorWeaponStats('dagues', 1).amount, Rules.survivorWeaponStats('dagues', 8).amount], [3, 10]);
-  assert.deepStrictEqual(Object.values(Rules.SURVIVOR_BOSSES).map((b) => b.speed), [87, 99, 93, 96, 87, 93, 96, 108, 90], 'boss ×1,5 plus rapides');
+  assert.deepStrictEqual(Object.values(Rules.SURVIVOR_BOSSES).map((b) => b.speed), [87, 99, 93, 96, 87, 93, 106, 108, 90], 'boss ×1,5 plus rapides (Ether +10 %)');
   // Dagues : une volée tout autour du joueur
   const dr = new sv.SurvivorRun({});
   dr.weapons = [];
@@ -1101,4 +1101,29 @@ test('[SV-16] survivor : Ether au marais et Lilith à la prairie, avec les attaq
     assert.ok(Math.hypot(e.x - leap.x, e.y - leap.y) < 60, 'elle a bondi');
     assert.ok(Math.abs(run.boss.x - bx) < 200, 'le boss n\'a pas bondi à sa place');
   }
+});
+
+test('[SV-25] survivor : armes et objets décochés jamais proposés pendant la partie (montées de niveau, coffres)', () => {
+  const u = player(5000);
+  const c = u.character;
+  assert.deepStrictEqual(c.survivor.disabled, []);
+  assert.throws(() => sv.setEnabled(c, 'bazooka', false), /inconnu/);
+  assert.deepStrictEqual(sv.setEnabled(c, 'dagues', false), { id: 'dagues', enabled: false, disabled: ['dagues'] });
+  sv.setEnabled(c, 'coeur', false);
+  sv.setEnabled(c, 'coeur', false); // (pas de doublon)
+  assert.deepStrictEqual(c.survivor.disabled, ['dagues', 'coeur']);
+  assert.deepStrictEqual(sv.stateOf(u).disabled, ['dagues', 'coeur']);
+  const run = sv.start(u);
+  assert.ok(!run.pool.weapons.includes('dagues') && run.pool.weapons.includes('baguette'));
+  assert.ok(!run.pool.passives.includes('coeur'));
+  for (let i = 0; i < 300; i++) for (const o of run.options(4)) assert.ok(!['dagues', 'coeur'].includes(o.id), 'jamais proposé');
+  run.openChest(3);
+  assert.ok(!run.weapons.some((w) => w.id === 'dagues') && !run.passives.coeur, 'ni dans les coffres');
+  sv.abandon(u.id);
+  // Recochée : de nouveau proposée
+  sv.setEnabled(c, 'dagues', true);
+  assert.deepStrictEqual(c.survivor.disabled, ['coeur']);
+  const run2 = sv.start(u);
+  assert.ok(run2.pool.weapons.includes('dagues'));
+  sv.abandon(u.id);
 });

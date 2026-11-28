@@ -1,6 +1,7 @@
 /*
  * Onglet Pêche : une barque sur un lac, son personnage et son familier, une ambiance tranquille (ciel selon l'heure
  * réelle, nuages, libellules ou lucioles, nénuphars, roseaux). Un seul bouton (clic ou Espace) pour tout :
+ * (la touche E fait la même chose que le clic et Espace)
  *  - lancer la ligne ;
  *  - une forme approche du bouchon, le tapote… et quand il COULE, cliquer pour ferrer (trop tôt ou trop tard : raté) ;
  *  - remontée : maintenir le clic fait monter la zone verte (sinon elle retombe, elle a de l'élan) ; la garder sur le
@@ -1005,7 +1006,7 @@
     ctx.fillRect(px + 3, y + h - pc * h, 10, pc * h);
     // aide
     ctx.font = '800 13px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4;
-    const tip = 'Maintiens le clic (ou Espace)';
+    const tip = 'Maintiens le clic (ou Espace / E)';
     ctx.strokeText(tip, x + w / 2 - 60, y + h + 26); ctx.fillText(tip, x + w / 2 - 60, y + h + 26);
   }
 
@@ -1070,7 +1071,7 @@
 
   function drawHint(ctx, t) {
     let text = null;
-    if (S.phase === 'idle' && performance.now() >= S.calmUntil) text = '🎣 Clique (ou Espace) pour lancer ta ligne';
+    if (S.phase === 'idle' && performance.now() >= S.calmUntil) text = '🎣 Clique (ou Espace / E) pour lancer ta ligne';
     else if (S.phase === 'wait') text = S.cast && castT() >= S.cast.appear ? 'Quelque chose approche… attends que le bouchon coule !' : 'Le bouchon flotte… tout est calme.';
     else if (S.phase === 'bite') text = 'IL A MORDU ! Clique vite !';
     else if ((S.phase === 'result' || S.phase === 'escape' || S.phase === 'idle') && performance.now() < S.calmUntil) text = `🐟 Les poissons se méfient… relance dans ${Math.ceil((S.calmUntil - performance.now()) / 1000)} s`;
@@ -1262,7 +1263,7 @@
     } finally { S.busy = false; renderSide(); }
   }
 
-  // Un seul bouton pour tout (clic gauche ou Espace) : lancer, ferrer, tenir la zone verte, relancer
+  // Un seul bouton pour tout (clic gauche, Espace ou E) : lancer, ferrer, tenir la zone verte, relancer
   function press() {
     // (1 s de pause après la fin d'une prise : un clic de trop ne fait pas disparaître la carte du poisson)
     if ((S.phase === 'result' || S.phase === 'escape') && performance.now() < S.lockUntil) return;
@@ -1507,12 +1508,14 @@
     window.addEventListener('mouseup', release);
     S.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); press(); }, { passive: false });
     S.canvas.addEventListener('touchend', release);
+    // Espace ou E : comme le clic gauche (lancer, ferrer, tenir la zone verte, relancer)
+    const KEYS = ['Space', 'KeyE'];
     document.addEventListener('keydown', (e) => {
-      if (!S.active || e.code !== 'Space' || e.repeat || /input|textarea/i.test(e.target.tagName)) return;
+      if (!S.active || !KEYS.includes(e.code) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
       e.preventDefault();
       press();
     });
-    document.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
+    document.addEventListener('keyup', (e) => { if (KEYS.includes(e.code)) release(); });
     S.jumpAt = performance.now() + 4000;
     // Tchat sous l'étang (salon Pêche par défaut) ; ses messages s'affichent aussi en bulles au-dessus des barques
     S.chat = Chat.mount($('fish-chat'), 'pond', { room: 'peche' });

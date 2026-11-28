@@ -1546,7 +1546,9 @@ function start(user, starter) {
   c.gold -= SV.price;
   S.starter = weapon;
   c.survivorActive = { at: Date.now(), price: SV.price };
-  const run = new SurvivorRun({ meta: S.meta, weapons: unlockedWeapons(c), passives: unlockedPassives(c), starter: weapon });
+  // Armes et objets décochés par le joueur : jamais proposés pendant la partie (montées de niveau, coffres)
+  const off = S.disabled || [];
+  const run = new SurvivorRun({ meta: S.meta, weapons: unlockedWeapons(c).filter((id) => !off.includes(id)), passives: unlockedPassives(c).filter((id) => !off.includes(id)), starter: weapon });
   runs.set(user.id, { run, user, lastPos: Date.now(), seen: Date.now(), pausedAt: 0 });
   return run;
 }
@@ -1719,6 +1721,15 @@ function buyUnlock(c, kind, id) {
   return { kind, id, cost };
 }
 
+// Coche / décoche une arme ou un objet du Survivor (on = false : il ne sera plus proposé dans les parties).
+function setEnabled(c, id, on) {
+  const S = svOf(c);
+  if (!Rules.SURVIVOR_WEAPONS[id] && !Rules.SURVIVOR_PASSIVES[id]) throw new Error('Arme ou objet inconnu');
+  S.disabled = (S.disabled || []).filter((x) => x !== id);
+  if (!on) S.disabled.push(id);
+  return { id, enabled: !!on, disabled: S.disabled };
+}
+
 function setStarter(c, id) {
   if (!starters(c).includes(id)) throw new Error('Cette arme de départ n\'est pas débloquée');
   svOf(c).starter = id;
@@ -1746,6 +1757,7 @@ function stateOf(user, now = Date.now()) {
     unlocked: { weapons: unlockedWeapons(c), passives: unlockedPassives(c) },
     starters: starters(c),
     starter: S.starter,
+    disabled: S.disabled || [],
     best: S.best,
     runs: S.runs,
     dailyDone: S.dailyDate === Rules.parisDay(now),
@@ -1758,6 +1770,6 @@ function stateOf(user, now = Date.now()) {
 
 module.exports = {
   SurvivorRun, runs, start, input, setPause, finish, abandon, current, tickAll, refundActive,
-  buyMeta, buyUnlock, setStarter, leaderboard, stateOf, unlockedWeapons, unlockedPassives, starters,
+  buyMeta, buyUnlock, setStarter, setEnabled, leaderboard, stateOf, unlockedWeapons, unlockedPassives, starters,
   random: () => crypto.randomBytes(6).readUIntBE(0, 6) / 2 ** 48,
 };
