@@ -304,6 +304,13 @@
         se déclenche qu'une fois. En entraînement, elle s'active sans être consommée.</p>
       <div class="potion-grid" id="potion-grid"></div>
     </div>
+    <div class="panel" id="emote-shop">
+      <h2>😀 Émotes du tchat <span class="sub">À acheter une fois pour toutes, ou à débloquer par un exploit</span><button class="help-btn" type="button">?</button></h2>
+      <p class="muted help">Les émotes s'écrivent <b>:nom:</b> dans le tchat (ou avec le bouton 😀). Les émotes de base sont gratuites ;
+        celles-ci s'achètent ici en golds, ou se débloquent toutes seules en réussissant l'exploit indiqué. Une émote qui ne t'appartient
+        pas reste grisée dans le sélecteur du tchat.</p>
+      <div class="emote-shop" id="emote-shop-list"></div>
+    </div>
     <div class="panel" id="shop">
       <h2>🛍️ Boutique <span class="sub">Cosmétiques purement visuels, payés en golds</span><button class="help-btn" type="button">?</button></h2>
       <p class="muted help">Les cosmétiques ne changent pas tes stats : ils changent seulement ton look en bataille. Un
@@ -613,6 +620,10 @@
       <div id="leaderboard"></div>
     </div>
 
+    </section>
+
+    <section class="tab" data-tab="charte">
+    <div class="panel charter-panel" id="charter-panel"></div>
     </section>
 
     <section class="tab" data-tab="regles">

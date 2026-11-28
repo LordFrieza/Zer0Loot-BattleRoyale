@@ -2557,6 +2557,64 @@
     poisson: { label: 'Prise du jour', item: 'fish' },
     coeur: { label: 'Cœur', item: 'heart' },
     potion: { label: 'Potion', item: 'potion' },
+    // ----- Émotes de la boutique (achetées une fois en golds : `price`) -----
+    grokk_love: { label: 'Grokk amoureux', boss: 'troll', mood: 'love', price: 2000 },
+    pyrax_cool: { label: 'Pyrax trop cool', boss: 'dragon', mood: 'cool', price: 3000 },
+    lilith_love: { label: 'Lilith câline', boss: 'lilith', mood: 'love', price: 2500 },
+    ether_bou: { label: 'Ether fait BOU !', boss: 'ether', mood: 'boo', price: 2000 },
+    daedra_rage: { label: 'Daedra furieuse', boss: 'daedra', mood: 'rage', price: 3000 },
+    givrenoire_fete: { label: 'Givrenoire en fête', boss: 'liche', mood: 'party', price: 2500 },
+    malvorath_wow: { label: 'Malvorath ébahi', boss: 'sorcier', mood: 'wow', price: 2000 },
+    maexxna_love: { label: 'Maexxna énamourée', boss: 'maexxna', mood: 'love', price: 2000 },
+    grignotor_roi: { label: 'Grignotor, roi du loot', boss: 'mimic', mood: 'crown', price: 5000 },
+    gobelin_lol: { label: 'Gobelin hilare', monster: 'gobelin', mood: 'lol', price: 1000 },
+    slime_love: { label: 'Slime fondant d\'amour', monster: 'slime', mood: 'love', price: 1000 },
+    rat_peur: { label: 'Rat terrifié', monster: 'rat', mood: 'scared', price: 800 },
+    squelette_snif: { label: 'Squelette en larmes', monster: 'squelette', mood: 'cry', price: 1200 },
+    dragonnet_timide: { label: 'Dragonnet timide', monster: 'dragonnet', mood: 'shy', price: 1500 },
+    chaton_love: { label: 'Chaton de Lilith', monster: 'chaton', mood: 'love', price: 1500 },
+    demon_rage: { label: 'Démon enragé', monster: 'demon', mood: 'rage', price: 1500 },
+    follet_magie: { label: 'Feu follet magique', monster: 'feu_follet', mood: 'magic', price: 1200 },
+    riche: { label: 'Je suis riche !', item: 'riche', price: 25000 },
+    jackpot: { label: 'Jackpot 777', item: 'jackpot', price: 10000 },
+    couronne: { label: 'Couronne royale', item: 'couronne', price: 8000 },
+    gg_or: { label: 'GG en or', item: 'gg_or', price: 5000 },
+    popcorn: { label: 'Popcorn', item: 'popcorn', price: 1500 },
+    sel: { label: 'C\'est salé !', item: 'sel', price: 1500 },
+    // ----- Émotes d'exploit (gratuites une fois l'exploit réussi : `unlock`) -----
+    pyrax_ko: { label: 'Pyrax K.O.', boss: 'dragon', mood: 'ko', unlock: { metric: 'dragonWins', goal: 1, desc: 'Vaincre le Dragon' } },
+    zen: { label: 'Imperturbable', boss: 'ether', mood: 'zen', unlock: { metric: 'fishStreak', goal: 100, desc: 'Pêcher 100 poissons d\'affilée' } },
+    champion: { label: 'Champion !', item: 'trophee', unlock: { metric: 'tourneyWins', goal: 1, desc: 'Gagner un tournoi' } },
+    poisson_or: { label: 'Prise légendaire', item: 'poisson_or', unlock: { metric: 'fishLegend', goal: 1, desc: 'Pêcher un poisson légendaire' } },
+    roi_etang: { label: 'Roi de l\'étang', item: 'roi_etang', unlock: { metric: 'fishContest', goal: 1, desc: 'Gagner un concours de pêche du jour' } },
+    increvable: { label: 'Increvable', item: 'crane', unlock: { metric: 'svBestWave', goal: 30, desc: 'Atteindre la vague 30 au Survivor' } },
+    veteran: { label: 'Vétéran', item: 'medaille', unlock: { metric: 'battles', goal: 100, desc: 'Jouer 100 batailles' } },
+  };
+  // Une émote est-elle verrouillée pour ce personnage ? (à acheter et pas achetée, ou exploit pas encore réussi)
+  function emoteLocked(character, id) {
+    const E = CHAT_EMOTES[id];
+    if (!E) return true;
+    if (E.price) return !((character && character.emotes) || []).includes(id);
+    if (E.unlock) return achievementValue(character || {}, E.unlock.metric) < E.unlock.goal;
+    return false;
+  }
+
+  // ---------- Charte du joueur ----------
+  // À accepter (version en cours) avant d'entrer dans un mode de jeu : file du stream (site ou !join), Solo, Entraînement,
+  // Survivor, Pêche, Casino. Changer le texte de façon importante = augmenter `version` (tout le monde la revalide).
+  const CHARTER = {
+    version: 1,
+    title: 'Charte du joueur Zer0Loot',
+    intro: 'Zer0Loot est un jeu communautaire : on y joue ensemble, débutants comme vétérans. Pour que tout le monde s\'amuse, chaque joueur s\'engage à respecter cette charte. Elle doit être acceptée pour entrer dans un mode de jeu.',
+    rules: [
+      { icon: '🤝', title: 'Respect entre joueurs', text: 'Sois courtois avec tout le monde, dans le tchat du site comme dans celui du stream. Pas d\'insulte, de moquerie, de harcèlement, de propos haineux ou discriminatoires.' },
+      { icon: '⏱️', title: 'Pas d\'entrée calculée à la dernière seconde', key: true, text: 'Ne guette pas une file pour la rejoindre au dernier moment, une fois sûr qu\'aucun joueur plus fort que toi n\'est inscrit, dans le seul but d\'écraser des joueurs plus faibles. Inscris-toi honnêtement, comme tout le monde, sans calculer qui est déjà là. Ce comportement gâche le jeu des autres et sera sanctionné.' },
+      { icon: '🎮', title: 'Respecter l\'expérience des autres', key: true, text: 'Les modes sont faits pour s\'amuser ensemble. Ne choisis pas tes parties pour « farmer » les petits niveaux, ne sabote pas une partie coopérative, ne bloque pas un vote et ne gâche pas volontairement la partie de quelqu\'un. Un joueur bien équipé est un modèle : fais-en profiter les autres, pas l\'inverse.' },
+      { icon: '🚫', title: 'Pas de triche', text: 'Pas de logiciel tiers, de script, de robot ou d\'automatisation, pas de bug exploité volontairement (signale-le au streamer), pas de multi-comptes pour s\'avantager, se faire des cadeaux ou fausser les classements et les paris.' },
+      { icon: '🛒', title: 'Échanges honnêtes', text: 'Au marché et dans les échanges, pas d\'arnaque ni de transfert d\'objets ou de golds entre ses propres comptes.' },
+      { icon: '💬', title: 'Tchat et contenus', text: 'Pas de spam, de publicité ni de contenu choquant (messages, pseudos, visages dessinés). Utilise le bon salon du tchat.' },
+      { icon: '⚖️', title: 'Sanctions', text: 'Le streamer et la modération peuvent avertir, mettre en sourdine, retirer des gains obtenus en trichant ou bannir un joueur qui ne respecte pas la charte. En cas de doute, demande !' },
+    ],
   };
   // Découpe un message en morceaux de texte et d'émotes connues (« :pyrax: »). Partagé serveur / navigateur.
   function chatTokens(text) {
@@ -3985,7 +4043,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, chatTokens,
+    CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,
     SURVIVOR, SURVIVOR_ZONES, SURVIVOR_EXPLORE, survivorZoneFx, SURVIVOR_CURSE, SURVIVOR_RING, SURVIVOR_CART, SURVIVOR_DAY, survivorDaylight, survivorZone, survivorZoneNear, survivorWarp, survivorMap, survivorWater, survivorRoad, survivorGround, survivorHash, SURVIVOR_ENEMIES, SURVIVOR_ENEMY_KINDS, SURVIVOR_BOSSES, SURVIVOR_BOSS_ORDER, survivorWallBlock, SURVIVOR_GUARDIAN, SURVIVOR_GUARDIANS, survivorWave, survivorBoss,

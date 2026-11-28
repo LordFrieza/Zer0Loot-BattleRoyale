@@ -60,6 +60,7 @@ test('[DB-8] migration V1 → V2 : toute la progression est conservée, les nouv
     assert.strictEqual(c.casinoTickets, 0, 'tickets de casino');
     assert.deepStrictEqual(c.fishing, { dex: {}, streak: 0, baits: {}, bait: null }, 'Pêchédex vide, pas de série ni d\'appât');
     assert.deepStrictEqual(c.boat, { owned: [], equip: Rules.BOAT_DEFAULT }, 'barque d\'origine');
+    assert.deepStrictEqual([c.emotes, c.charter], [[], null], 'aucune émote achetée, charte à accepter');
     assert.deepStrictEqual(c.forgePity, {}, 'forge : aucun échec compté');
     assert.deepStrictEqual(c.survivor, { meta: {}, unlocks: [], starters: [], starter: 'epee', best: null, dailyDate: '', runs: 0, evos: [], secrets: { legends: [], legendKills: 0, carts: 0, curses: 0 }, challenges: { day: '', done: [] }, disabled: [] });
     assert.strictEqual(c.survivorActive, null);

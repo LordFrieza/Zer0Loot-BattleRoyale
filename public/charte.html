@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Charte du joueur — Zer0Loot</title>
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><img src="/img/logo.png" alt="Zer0Loot"><small>BATTLE ROYALE</small></a>
+    <div class="right"><a href="/character.html#charte">Mon personnage</a></div>
+  </header>
+  <!-- Charte du joueur, lisible sans compte (lien donné par le bot Twitch) : le texte vient de Rules.CHARTER -->
+  <main class="container" style="max-width:900px;margin:20px auto;padding:0 16px">
+    <div class="panel charter-panel" id="charter"></div>
+  </main>
+  <script src="/shared/rules.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    const C = Rules.CHARTER;
+    document.getElementById('charter').innerHTML = `<h2>📜 ${esc(C.title)} <span class="sub">Version ${C.version}</span></h2>
+      <p class="charter-intro">${esc(C.intro)}</p>
+      <ol class="charter-rules">${C.rules.map((r) => `<li class="${r.key ? 'key' : ''}"><span class="charter-ico">${r.icon}</span><div><b>${esc(r.title)}</b>${r.key ? ' <span class="charter-key">Important</span>' : ''}<p>${esc(r.text)}</p></div></li>`).join('')}</ol>
+      <div class="charter-accept"><b>Comment l'accepter ?</b>
+        <span>Sur Twitch : tape <b>!charte</b> dans le chat du stream, puis <b>!join</b> pour rejoindre les parties.</span>
+        <span>Sur le site : connecte-toi, puis Guide → <a href="/character.html#charte">Charte</a>.</span>
+        <span class="muted">Sans la charte acceptée, impossible d'entrer dans un mode de jeu.</span></div>`;
+  </script>
+</body>
+</html>

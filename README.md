@@ -234,13 +234,23 @@ de la file, confirme les `!join` et annonce le vainqueur.
   récupérer son compte, et changer de mot de passe. Sur la page d'accueil, **« Mot de passe oublié ? »** envoie un lien
   (1 h, une seule fois) à l'adresse confirmée ; **« Se connecter avec Twitch »** marche pour les comptes dont le Twitch
   est lié. Sans e-mail, l'admin peut créer un **lien de nouveau mot de passe** (48 h) depuis la liste des joueurs.
+- **Charte du joueur** (Guide → Charte, ou `/charte.html` sans compte) : respect, pas de triche, pas d'entrée calculée
+  à la dernière seconde pour écraser les plus faibles, respect de l'expérience des autres, échanges honnêtes… Elle **doit
+  être acceptée** (version en cours) pour entrer dans un mode de jeu : parties du stream, Solo, Entraînement, Survivor,
+  Pêche, Casino. Une fenêtre la présente tant qu'elle ne l'est pas. Sur Twitch, `!join` sans charte est refusé (le bot
+  donne le lien) : le viewer tape **`!charte`** pour l'accepter, puis `!join`. Changer `Rules.CHARTER.version` la fait
+  revalider par tout le monde.
 - **Tchat (la Taverne)** : quatre **salons** en onglets : 🍺 Général (avec les annonces du jeu), 🎣 Pêche (aussi sous l'étang de
   pêche, avec les prises en direct), ⚔️ Strat & builds et 💰 Commerce. On les trouve sur la carte (la Taverne) et dans une
   **bulle 💬** flottante pour discuter sans quitter son activité ; une pastille compte les messages non lus des autres salons. Le pseudo prend la couleur du personnage, avec l'icône de sa classe et son titre.
   **Émotes** des boss dessinées dans le style du jeu (`:pyrax:` en colère, `:ether:` timide, `:snif:` en larmes, `:daedra:`
   coquine, `:lilith:` malicieuse, `:grokk:` mort de rire, `:malvorath:`, `:grignotor:`, `:givrenoire:`, `:maexxna:`,
   `:dodo:`) et du jeu (`:coffre:`, `:loot:`, `:gg:`, `:rip:`, `:poisson:`, `:coeur:`, `:potion:`). Commandes : `/me`, `/roll [max]`,
-  `/pile`, `/aide` ; `@pseudo` interpelle un joueur (pastille, son et alerte). Les grands moments du jeu y sont annoncés
+  `/pile`, `/aide`. En plus des émotes de base, **30 émotes** à débloquer dans le rayon « Émotes du tchat » de la boutique :
+  boss et monstres avec une humeur (Grokk amoureux, Pyrax trop cool, Gobelin hilare, Rat terrifié…) et objets (Popcorn,
+  Couronne royale, Jackpot 777, « Je suis riche ! » à 25 000 golds…), achetées une fois pour toutes en golds, ou
+  **d'exploit**, débloquées toutes seules (Pyrax K.O., Champion !, Prise légendaire, Imperturbable, Vétéran…). Une émote
+  qu'on n'a pas reste grisée dans le sélecteur. `@pseudo` interpelle un joueur (pastille, son et alerte). Les grands moments du jeu y sont annoncés
   (file ouverte, vainqueurs, boss vaincus, familiers, jackpots du casino, poissons légendaires…). Le tchat s'affiche aussi
   **en transparence sur l'arène en direct** (`/arena.html?tchat=0` pour le masquer) ; connecté, un bouton 💬 y ouvre une
   barre de saisie (émotes comprises) pour écrire **sans quitter l'arène**, sur PC comme sur téléphone. Pendant un

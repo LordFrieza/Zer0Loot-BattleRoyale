@@ -47,6 +47,7 @@ const alice = client();
 async function register(c, username) {
   const r = await c.post('/api/register', { username, password: 'secret1' });
   assert.strictEqual(r.status, 200, JSON.stringify(r.data));
+  await c.post('/api/charter/accept'); // (charte du joueur : obligatoire pour entrer dans un mode)
   return r.data.me;
 }
 const meOf = async (c) => (await c.get('/api/me')).data;
@@ -553,6 +554,7 @@ test('[CLAN-1, CLAN-8, CLAN-9, ACH-4] Guerre des clans : !rouge / !bleu, changem
   assert.strictEqual((await a.post('/api/queue/join', { clan: 'rouge' })).data.switched, true);
   await b.post('/api/queue/join', { clan: 'bleu' });
   // Chat : !rouge inscrit chez les Rouges, !bleu fait changer de camp
+  chatCommand('!charte', { login: 'clan_viewer', displayName: 'Clan_Viewer' });
   chatCommand('!rouge', { login: 'clan_viewer', displayName: 'Clan_Viewer' });
   const viewer = db.findUserByTwitch('clan_viewer');
   assert.strictEqual(battle.participants.get('u' + viewer.id).clan, 'rouge');
@@ -1417,6 +1419,36 @@ test('[TCH-7, FISH-12, FISH-13] salons par HTTP, concours du jour, banc de poiss
   fishTick();
   assert.ok((await anon.get('/api/chat')).data.rooms.peche.some((m) => m.kind === 'school' && /banc de poissons/.test(m.text)));
   pond.reset();
+});
+
+test('[CHART-2, TCH-9] charte : aucun mode de jeu sans elle (file, Solo, Entraînement, Survivor, Pêche, Casino) ; émotes achetées par l\'API', async () => {
+  await admin.post('/api/login', { username: 'admin', password: 'test-admin-pass' });
+  const p = client();
+  const r = await p.post('/api/register', { username: 'pl_charte', password: 'secret1' });
+  const id = r.data.me.id;
+  assert.strictEqual(r.data.me.character.charter, null);
+  await p.post('/api/class', { cls: 'guerrier' });
+  await give(id, { gold: 30000 });
+  await admin.post('/api/admin/battle/reset');
+  await admin.post('/api/admin/queue/open', { seconds: 60, mode: 'br' });
+  const refused = await p.post('/api/queue/join');
+  assert.deepStrictEqual([refused.status, refused.data.charter], [400, true]);
+  assert.match(refused.data.error, /charte du joueur/);
+  for (const [url, body] of [['/api/solo/start', { kind: 'expedition' }], ['/api/training/start', { opponent: 'dummy' }], ['/api/survivor/start', {}], ['/api/fishing/cast', {}], ['/api/casino/slots', { bet: 10 }]]) {
+    const res = await p.post(url, body);
+    assert.strictEqual(res.status, 400, url);
+    assert.match(res.data.error, /charte du joueur/, url);
+  }
+  // Acceptée : on peut jouer
+  const ok = await p.post('/api/charter/accept');
+  assert.strictEqual(ok.data.charter.version, Rules.CHARTER.version);
+  assert.strictEqual((await p.post('/api/queue/join')).data.joined, true);
+  await admin.post('/api/admin/battle/reset');
+  // Émotes de la boutique
+  assert.strictEqual((await p.post('/api/emote/buy', { id: 'riche' })).status, 200);
+  assert.deepStrictEqual((await meOf(p)).character.emotes, ['riche']);
+  assert.strictEqual((await p.post('/api/chat', { text: ':riche: :popcorn:' })).status, 400);
+  assert.strictEqual((await p.post('/api/chat', { text: ':riche:' })).status, 200);
 });
 
 test('[ACC-17, ACC-18, ACC-19, ACC-20, ACC-21] compte : e-mail confirmé par lien, mot de passe oublié, lien admin, changement de mot de passe, Twitch', async () => {

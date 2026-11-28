@@ -128,3 +128,35 @@ test('[TCH-8] actions des pêcheurs dans le salon Pêche : pseudo de l\'auteur, 
   assert.deepStrictEqual(chat.history('peche').map((x) => [x.text, x.fish.rarity]), [['a pêché Kraken (8 m)', 'legendaire']]);
   assert.ok(eph.id < keep.id, 'numérotation commune');
 });
+
+test('[TCH-9] émotes de la boutique (golds) et d\'exploit : seulement celles du joueur dans ses messages', () => {
+  const paid = Object.entries(Rules.CHAT_EMOTES).filter(([, E]) => E.price);
+  const exploit = Object.entries(Rules.CHAT_EMOTES).filter(([, E]) => E.unlock);
+  assert.ok(paid.length >= 20 && exploit.length >= 6, `${paid.length} à acheter, ${exploit.length} d'exploit`);
+  assert.strictEqual(Rules.CHAT_EMOTES.riche.price, 25000, '« Je suis riche ! » coûte cher');
+  assert.ok(paid.some(([, E]) => E.monster) && paid.some(([, E]) => E.boss) && paid.some(([, E]) => E.item), 'boss, monstres et objets');
+  const u = player();
+  const c = u.character;
+  let t = T0 + 2e9;
+  assert.strictEqual(Rules.emoteLocked(c, 'gg'), false, 'les émotes de base restent gratuites');
+  assert.strictEqual(Rules.emoteLocked(c, 'riche'), true);
+  assert.throws(() => chat.send(u, 'trop bien :riche:', (t += 5000)), /:riche: s'achète à la boutique \(25000 golds\)/);
+  assert.throws(() => chat.send(u, '/me danse :jackpot:', (t += 5000)), /pas l'émote :jackpot:/);
+  // Achat
+  assert.throws(() => game.buyEmote(c, 'riche'), /Il te faut 25000 golds/);
+  assert.throws(() => game.buyEmote(c, 'nope'), /inconnue/);
+  assert.throws(() => game.buyEmote(c, 'gg'), /gratuite/);
+  assert.throws(() => game.buyEmote(c, 'champion'), /exploit : Gagner un tournoi/);
+  c.gold = 30000;
+  assert.deepStrictEqual(game.buyEmote(c, 'riche'), { id: 'riche', cost: 25000 });
+  assert.deepStrictEqual([c.gold, c.emotes], [5000, ['riche']]);
+  assert.throws(() => game.buyEmote(c, 'riche'), /déjà/);
+  assert.strictEqual(chat.send(u, 'trop bien :riche:', (t += 5000)).message.text, 'trop bien :riche:');
+  // Exploit : débloquée toute seule quand le compteur est atteint
+  assert.throws(() => chat.send(u, ':champion:', (t += 5000)), /se débloque par un exploit : Gagner un tournoi/);
+  c.counters.tourneyWins = 1;
+  assert.strictEqual(Rules.emoteLocked(c, 'champion'), false);
+  chat.send(u, ':champion:', (t += 5000));
+  c.record.battles = 100;
+  assert.strictEqual(Rules.emoteLocked(c, 'veteran'), false, 'Vétéran : 100 batailles');
+});

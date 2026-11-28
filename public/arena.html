@@ -46,7 +46,7 @@
       }
       if (params.get('tchat') !== '0') {
         Chat.mount(document.getElementById('arena-chat'), 'overlay', { input: !!me });
-        Chat.init(socket, { name: () => me && (me.twitchDisplayName || me.username), id: () => me && me.id });
+        Chat.init(socket, { name: () => me && (me.twitchDisplayName || me.username), id: () => me && me.id, canUse: (id) => !!me && me.character && !Rules.emoteLocked(me.character, id) });
       } else document.getElementById('arena-chat').remove();
     });
     // Sondage affiché : le tchat incrusté se fait discret pour laisser voir les cartes

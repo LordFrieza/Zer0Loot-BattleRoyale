@@ -92,6 +92,8 @@ function send(user, raw, now = Date.now(), roomId = 'general') {
       case 'aide': case 'help': return { private: HELP };
       case 'me': {
         if (!arg) throw new Error('/me <ce que tu fais>');
+        const lockedMe = Rules.chatTokens(arg).find((t) => t.t === 'emote' && Rules.emoteLocked(user.character, t.id));
+        if (lockedMe) throw new Error(`Tu n'as pas l'émote :${lockedMe.id}:`);
         checkRate(user, now);
         return { message: push({ ...base, text: arg, me: true }, room) };
       }
@@ -109,7 +111,14 @@ function send(user, raw, now = Date.now(), roomId = 'general') {
       default: throw new Error(`Commande inconnue : /${cmd} (tape /aide)`);
     }
   }
-  if (Rules.chatTokens(text).filter((t) => t.t === 'emote').length > C.maxEmotes) throw new Error(`${C.maxEmotes} émotes au plus par message`);
+  const emotes = Rules.chatTokens(text).filter((t) => t.t === 'emote');
+  if (emotes.length > C.maxEmotes) throw new Error(`${C.maxEmotes} émotes au plus par message`);
+  // Émotes de la boutique (à acheter) ou d'exploit (à débloquer) : seulement celles du joueur
+  const locked = emotes.find((t) => Rules.emoteLocked(user.character, t.id));
+  if (locked) {
+    const E = Rules.CHAT_EMOTES[locked.id];
+    throw new Error(E.price ? `L'émote :${locked.id}: s'achète à la boutique (${E.price} golds)` : `L'émote :${locked.id}: se débloque par un exploit : ${E.unlock.desc}`);
+  }
   checkRate(user, now);
   return { message: push({ ...base, text }, room) };
 }

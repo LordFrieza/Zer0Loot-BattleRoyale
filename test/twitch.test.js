@@ -84,7 +84,7 @@ test('[CHAT-7] bot : identité avec TWITCH_BOT_USERNAME et TWITCH_BOT_OAUTH, éc
 
 // ---------- Serveur complet avec bot et OAuth ----------
 
-test('[CHAT-5, CHAT-8, CHAT-9, TWL-1, TWL-2, TWL-3, TWL-4, TWL-5] serveur : annonces du bot, !join et liaison OAuth', async (t) => {
+test('[CHAT-5, CHAT-8, CHAT-9, CHART-3, TWL-1, TWL-2, TWL-3, TWL-4, TWL-5] serveur : annonces du bot, !join et liaison OAuth', async (t) => {
   Object.assign(process.env, BOT_ENV, { TWITCH_CLIENT_ID: 'cid', TWITCH_CLIENT_SECRET: 'csecret', ALLOW_DEV_LINK: '1' });
   const { server, io, battle, start } = require('../server/index');
   t.mock.timers.enable({ apis: ['setInterval'] });
@@ -123,19 +123,32 @@ test('[CHAT-5, CHAT-8, CHAT-9, TWL-1, TWL-2, TWL-3, TWL-4, TWL-5] serveur : anno
   await post('/api/admin/queue/open', { seconds: 90 });
   assert.deepStrictEqual(said(), ['⚔️ La file du Battle Royale est ouverte pour 1.5 min ! Tapez !join pour participer.']);
 
+  // CHART-3 : sans la charte, !join est refusé (sans compte fantôme créé) ; !charte l'accepte depuis le chat
+  chat('ghost_a', 'Ghost_A');
+  assert.match(said().at(-1), /^@Ghost_A avant de jouer, lis la charte du joueur \(.*charte\.html\) et tape !charte pour l'accepter, puis !join/);
+  assert.strictEqual(db.findUserByTwitch('ghost_a'), null, 'pas de fantôme avant la charte');
+  chat('ghost_a', 'Ghost_A', '!charte');
+  assert.strictEqual(said().at(-1), '📜 Merci @Ghost_A, charte acceptée ! Tu peux rejoindre les parties avec !join.');
+  assert.strictEqual(db.findUserByTwitch('ghost_a').character.charter.version, Rules.CHARTER.version);
+  chat('ghost_a', 'Ghost_A', '!charte');
+  assert.strictEqual(said().at(-1), '@Ghost_A tu as déjà accepté la charte, bon jeu !');
+  const before = said().length;
   // CHAT-8 : confirmation, avec l'invitation à créer un compte pour un fantôme
   chat('ghost_a', 'Ghost_A');
   assert.strictEqual(said().at(-1), '@Ghost_A rejoint la bataille ⚔️ Crée ton compte sur le site et lie ton Twitch pour garder ton loot !');
   chat('ghost_a', 'Ghost_A');
-  assert.strictEqual(said().length, 2, 'doublon : pas de réponse');
+  assert.strictEqual(said().length, before + 1, 'doublon : pas de réponse');
+  chat('ghost_b', 'Ghost_B', '!charte');
   chat('ghost_b', 'Ghost_B');
   const real = client();
   const reg = await real.call('POST', '/api/register', { username: 'real_viewer', password: 'secret1' });
   assert.strictEqual((await real.call('POST', '/api/twitch/link-dev', { login: 'Real_Viewer' })).status, 200);
+  await real.call('POST', '/api/charter/accept');
   chat('real_viewer', 'Real_Viewer');
-  assert.strictEqual(said().at(-1), '@Real_Viewer rejoint la bataille ⚔️', 'pas d\'invitation pour un compte réel');
+  assert.strictEqual(said().at(-1), '@Real_Viewer rejoint la bataille ⚔️', 'pas d\'invitation pour un compte réel (charte acceptée sur le site)');
+  const n = said().length;
   chat('ghost_a', 'Ghost_A', 'bonjour');
-  assert.strictEqual(said().length, 4, 'ce n\'est pas une commande');
+  assert.strictEqual(said().length, n, 'ce n\'est pas une commande');
 
   // CHAT-9 : lancement (sans, puis avec événement)
   const ghostA = db.findUserByTwitch('ghost_a');

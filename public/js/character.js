@@ -45,6 +45,8 @@ function render() {
     : ci ? `<span style="color:${ci.color}">${ci.icon} ${ci.label}</span>` : '<span class="muted">Sans classe</span>';
   $('change-class').textContent = c.cls ? `🔄 Changer de classe (${Rules.CLASS_CHANGE_PRICE} 🪙)` : '🎭 Choisir ma classe';
   if (!c.cls && !classModalShown) { classModalShown = true; openClassModal(); }
+  renderCharter();
+  if (c.cls && !charterOk()) showCharterModal(); // charte à accepter avant de jouer (une fois par visite)
   $('level').textContent = 'Niveau ' + c.level + (c.level >= Rules.MAX_LEVEL ? ' (max)' : '');
   const maxed = c.level >= Rules.MAX_LEVEL;
   $('xp-fill').style.width = (maxed ? 100 : (c.xp / c.xpToNext) * 100) + '%';
@@ -1994,7 +1996,7 @@ const PLACES = [
   { id: 'hall', icon: '🏆', label: 'Hall des héros', desc: 'Classements, succès, statistiques et historique',
     tabs: [['classements', '🏆', 'Classements'], ['succes', '🏅', 'Succès'], ['statistiques', '📊', 'Stats'], ['historique', '📜', 'Historique']] },
   { id: 'taverne', icon: '🍺', label: 'Taverne', desc: 'Le tchat : discute avec tous les joueurs, émotes des boss comprises', tabs: [['tchat', '💬', 'Tchat']] },
-  { id: 'guide', icon: '📖', label: 'Guide', desc: 'Toutes les règles du jeu', tabs: [['regles', '📖', 'Règles']] },
+  { id: 'guide', icon: '📖', label: 'Guide', desc: 'La charte du joueur et toutes les règles du jeu', tabs: [['charte', '📜', 'Charte'], ['regles', '📖', 'Règles']] },
   { id: 'arene', icon: '📺', label: 'Arène en direct', desc: 'Le combat du stream, en direct (nouvel onglet)', href: '/arena.html' },
 ];
 const TABS = ['carte', ...PLACES.flatMap((p) => (p.tabs || []).map((t) => t[0]))];
@@ -2182,6 +2184,7 @@ function renderBadges() {
   const claim = Rules.ACHIEVEMENTS.filter((a) => { const st = Rules.achievementState(c, a); return st.done && !st.claimed; }).length;
   const set = (tab, n) => { tabBadges[tab] = Math.max(0, n || 0); };
   set('perso', c.skillPoints);
+  set('charte', c.charter && c.charter.version >= Rules.CHARTER.version ? 0 : 1); // charte à accepter avant de jouer
   set('inventaire', c.chests);
   set('arbre', Math.max(0, c.talentState.available));
   set('combat', Math.max(0, Rules.techSlots(c.level) - c.techs.length));
@@ -2274,10 +2277,94 @@ $('draw-save').onclick = async () => {
   if (r) toast('🎨 Visage enregistré : il apparaîtra en bataille !');
 };
 
+// ---------- Charte du joueur ----------
+// À accepter (version en cours) pour entrer dans un mode de jeu ; proposée au chargement tant qu'elle ne l'est pas.
+const charterOk = () => !!(me && me.character.charter && me.character.charter.version >= Rules.CHARTER.version);
+function charterHtml() {
+  const C = Rules.CHARTER;
+  return `<p class="charter-intro">${esc(C.intro)}</p>
+    <ol class="charter-rules">${C.rules.map((r) => `<li class="${r.key ? 'key' : ''}"><span class="charter-ico">${r.icon}</span><div><b>${esc(r.title)}</b>${r.key ? ' <span class="charter-key">Important</span>' : ''}<p>${esc(r.text)}</p></div></li>`).join('')}</ol>`;
+}
+function renderCharter() {
+  const box = $('charter-panel');
+  if (!box || !me) return;
+  const ok = charterOk();
+  const c = me.character;
+  box.innerHTML = `<h2>📜 ${esc(Rules.CHARTER.title)} <span class="sub">Version ${Rules.CHARTER.version}</span></h2>${charterHtml()}
+    <div class="charter-accept ${ok ? 'done' : ''}">${ok
+    ? `✅ Tu as accepté la charte le ${new Date(c.charter.at).toLocaleDateString('fr-FR')}. Merci, et bon jeu !`
+    : `<label><input type="checkbox" id="charter-check"> J'ai lu la charte et je m'engage à la respecter</label>
+       <button class="gold" id="charter-ok" disabled>📜 J'accepte la charte</button>
+       <p class="muted">Sans la charte acceptée, tu ne peux entrer dans aucun mode de jeu (parties du stream, Solo, Entraînement, Survivor, Pêche, Casino). Sur Twitch, tu peux aussi l'accepter en tapant <b>!charte</b>.</p>`}</div>`;
+  wireCharterAccept(box);
+}
+function wireCharterAccept(root, after) {
+  const check = root.querySelector('#charter-check');
+  const btn = root.querySelector('#charter-ok');
+  if (!check || !btn) return;
+  check.onchange = () => { btn.disabled = !check.checked; };
+  btn.onclick = async () => {
+    const r = await act('/api/charter/accept', {}, 'buy');
+    if (!r) return;
+    toast('📜 Charte acceptée : bon jeu !', 4000);
+    if (after) after();
+  };
+}
+// Fenêtre au chargement (et quand un mode refuse l'entrée) tant que la charte n'est pas acceptée
+let charterShown = false;
+function showCharterModal(force) {
+  if (!me || charterOk() || (charterShown && !force)) return;
+  charterShown = true;
+  let el = $('charter-modal');
+  if (!el) { el = document.createElement('div'); el.id = 'charter-modal'; el.className = 'modal charter-modal'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="modal-box charter-box"><h2>📜 ${esc(Rules.CHARTER.title)}</h2>
+    <p class="muted">${Rules.CHARTER.version > 1 && me.character.charter ? 'La charte a changé : relis-la et accepte la nouvelle version pour continuer à jouer.' : 'Avant de jouer, lis et accepte la charte du joueur.'}</p>
+    <div class="charter-scroll">${charterHtml()}</div>
+    <div class="charter-accept"><label><input type="checkbox" id="charter-check"> J'ai lu la charte et je m'engage à la respecter</label>
+      <div class="row"><button class="gold" id="charter-ok" disabled>📜 J'accepte la charte</button><button class="secondary" data-later>Plus tard</button></div>
+      <p class="muted">Sans elle, tu ne peux entrer dans aucun mode de jeu.</p></div></div>`;
+  el.classList.add('open');
+  el.querySelector('[data-later]').onclick = () => el.classList.remove('open');
+  wireCharterAccept(el, () => el.classList.remove('open'));
+}
+window.onCharterRequired = () => showCharterModal(true);
+
 // ---------- Boutique ----------
 let trying = null; // cosmétique essayé sur l'aperçu de la boutique
 
+// Émotes du tchat : à acheter (golds) ou d'exploit (débloquées toutes seules)
+function renderEmoteShop() {
+  const box = $('emote-shop-list');
+  if (!box) return;
+  const c = me.character;
+  const fmtN = (n) => Number(n).toLocaleString('fr-FR');
+  const all = Object.entries(Rules.CHAT_EMOTES).filter(([, E]) => E.price || E.unlock);
+  const card = ([id, E]) => {
+    const owned = !Rules.emoteLocked(c, id);
+    let foot;
+    if (E.price) foot = owned ? '<span class="up">✓ À toi</span>' : `<button class="small gold" data-emote-buy="${id}" ${c.gold < E.price ? 'disabled' : ''}>${fmtN(E.price)} 🪙</button>`;
+    else {
+      const v = Math.min(Rules.achievementValue(c, E.unlock.metric), E.unlock.goal);
+      foot = owned ? '<span class="up">🏆 Débloquée</span>' : `<span class="muted">🏆 ${esc(E.unlock.desc)} · <b>${fmtN(v)} / ${fmtN(E.unlock.goal)}</b></span>`;
+    }
+    return `<div class="emote-card ${owned ? 'owned' : ''} ${E.unlock ? 'exploit' : ''}"><img src="${Emotes.url(id)}" alt=":${id}:"><b>${esc(E.label)}</b><code>:${id}:</code>${foot}</div>`;
+  };
+  const paid = all.filter(([, E]) => E.price).sort((a, b) => a[1].price - b[1].price);
+  const exploits = all.filter(([, E]) => E.unlock);
+  box.innerHTML = `<h3>🛒 À acheter</h3><div class="emote-grid">${paid.map(card).join('')}</div>
+    <h3>🏆 Émotes d'exploit</h3><div class="emote-grid">${exploits.map(card).join('')}</div>`;
+  box.querySelectorAll('[data-emote-buy]').forEach((b) => {
+    b.onclick = async () => {
+      const E = Rules.CHAT_EMOTES[b.dataset.emoteBuy];
+      if (!await confirmBox(`Acheter l'émote « ${E.label} » pour ${E.price} golds ?`)) return;
+      const r = await act('/api/emote/buy', { id: b.dataset.emoteBuy }, 'buy');
+      if (r) toast(`😀 Émote « ${E.label} » à toi : écris :${b.dataset.emoteBuy}: dans le tchat !`, 5000);
+    };
+  });
+}
+
 function renderShop() {
+  renderEmoteShop();
   const c = me.character;
   $('shop-gold').textContent = c.gold;
   const t = trying && Rules.COSMETICS[trying];
@@ -2937,7 +3024,7 @@ socket.on('me', (m) => { me = m; render(); });
 // Tchat : la Taverne (vue complète) et la bulle flottante (vue compacte), branchées sur le même salon
 Chat.mount($('chat-full'), 'full');
 Chat.mount($('chat-pop-body'), 'bubble');
-Chat.init(socket, { name: () => me && (me.twitchDisplayName || me.username), id: () => me && me.id });
+Chat.init(socket, { name: () => me && (me.twitchDisplayName || me.username), id: () => me && me.id, canUse: (id) => !!me && !Rules.emoteLocked(me.character, id) });
 socket.on('queue', (q) => { queue = q; if (me) { renderQueue(); renderBets(); } });
 const REWARD_LABELS = {
   win: '🏆 VICTOIRE !', kill: '⚔️ Kill !', participation: '🎖️ Participation à la bataille',

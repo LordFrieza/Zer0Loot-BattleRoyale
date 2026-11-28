@@ -5,7 +5,11 @@ async function api(path, body) {
     : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+  if (!res.ok) {
+    // Charte du joueur pas encore acceptée : la page peut proposer de la lire (window.onCharterRequired)
+    if (/charte du joueur/i.test(data.error || '') && typeof window.onCharterRequired === 'function') setTimeout(() => window.onCharterRequired(), 0);
+    throw new Error(data.error || 'Erreur ' + res.status);
+  }
   return data;
 }
 

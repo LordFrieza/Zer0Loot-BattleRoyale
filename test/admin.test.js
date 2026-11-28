@@ -52,6 +52,7 @@ async function register(name) {
   const c = client();
   const r = await c.post('/api/register', { username: name, password: 'secret1' });
   assert.strictEqual(r.status, 200, JSON.stringify(r.data));
+  await c.post('/api/charter/accept'); // (charte du joueur : obligatoire pour entrer dans un mode)
   return { c, id: r.data.me.id };
 }
 

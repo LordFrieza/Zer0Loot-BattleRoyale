@@ -13,7 +13,7 @@
 (function () {
   const C = () => Rules.CHAT;
   const ROOMS = () => Rules.CHAT_ROOM_IDS;
-  const S = { rooms: {}, online: { n: 0, names: [] }, views: [], name: () => null, id: () => null, unread: 0, mentions: 0, ready: false, listeners: [] };
+  const S = { rooms: {}, online: { n: 0, names: [] }, views: [], name: () => null, id: () => null, unread: 0, mentions: 0, ready: false, listeners: [], canUse: () => true };
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; };
   let showActs = store('zl_chat_acts') !== '0'; // lignes d'action des pêcheurs (salon Pêche)
   const listOf = (room) => S.rooms[room] || (S.rooms[room] = []);
@@ -62,11 +62,30 @@
   const visibleOf = (room) => listOf(room).filter((m) => showActs || !m.act);
 
   // ---------- Vues ----------
+  // Sélecteur d'émotes : celles du joueur d'abord ; les autres (boutique ou exploit) grisées avec un cadenas
   function emotePicker(view) {
     const pick = document.createElement('div');
     pick.className = 'ct-picker';
-    pick.innerHTML = Emotes.ids().map((id) => `<button type="button" data-emote="${id}" title="${esc(Rules.CHAT_EMOTES[id].label)} — :${id}:">${Emotes.img(id)}</button>`).join('');
-    pick.querySelectorAll('[data-emote]').forEach((b) => {
+    pick.render = () => {
+      const ids = Emotes.ids();
+      const mine = ids.filter((id) => S.canUse(id));
+      const locked = ids.filter((id) => !S.canUse(id));
+      pick.innerHTML = mine.map((id) => `<button type="button" data-emote="${id}" title="${esc(Rules.CHAT_EMOTES[id].label)} — :${id}:">${Emotes.img(id)}</button>`).join('')
+        + (locked.length ? `<div class="ct-picker-sep">🔒 À débloquer (boutique ou exploits)</div>${locked.map((id) => {
+          const E = Rules.CHAT_EMOTES[id];
+          const how = E.price ? `${E.price} golds à la boutique` : `exploit : ${E.unlock.desc}`;
+          return `<button type="button" class="locked" data-locked="${id}" title="${esc(E.label)} — ${esc(how)}">${Emotes.img(id)}<i>🔒</i></button>`;
+        }).join('')}` : '');
+      pick.querySelectorAll('[data-emote]').forEach(wire);
+      pick.querySelectorAll('[data-locked]').forEach((b) => {
+        b.onclick = (e) => {
+          e.preventDefault();
+          const E = Rules.CHAT_EMOTES[b.dataset.locked];
+          toast(E.price ? `🔒 « ${E.label} » s'achète à la boutique (${E.price} golds)` : `🔒 « ${E.label} » se débloque par un exploit : ${E.unlock.desc}`, 4500);
+        };
+      });
+    };
+    const wire = (b) => {
       b.onclick = (e) => {
         e.preventDefault();
         const inp = view.input;
@@ -75,7 +94,8 @@
         inp.value = (inp.value.slice(0, pos) + (pos && !/\s$/.test(inp.value.slice(0, pos)) ? ' ' : '') + add + inp.value.slice(pos)).slice(0, C().maxLen);
         inp.focus();
       };
-    });
+    };
+    pick.render();
     return pick;
   }
 
@@ -92,7 +112,7 @@
     v.input = root.querySelector('.ct-input');
     const picker = emotePicker(v);
     root.querySelector('.ct-form').appendChild(picker);
-    root.querySelector('.ct-emo-btn').onclick = (e) => { e.stopPropagation(); picker.classList.toggle('open'); };
+    root.querySelector('.ct-emo-btn').onclick = (e) => { e.stopPropagation(); if (!picker.classList.contains('open')) picker.render(); picker.classList.toggle('open'); };
     document.addEventListener('click', (e) => { if (!e.target.closest('.ct-picker') && !e.target.closest('.ct-emo-btn')) picker.classList.remove('open'); });
     root.querySelector('.ct-form').onsubmit = (e) => { e.preventDefault(); send(v); };
     v.input.addEventListener('keydown', (e) => {
@@ -291,6 +311,7 @@
   function init(socket, o = {}) {
     if (o.name) S.name = o.name;
     if (o.id) S.id = o.id;
+    if (o.canUse) S.canUse = o.canUse; // émotes utilisables par le joueur (boutique, exploits)
     socket.on('chat', onEvent);
     socket.on('chatOnline', (on) => { S.online = on; for (const v of S.views) if (v.mode === 'full') renderView(v, false); });
     const join = () => { socket.emit('chat:join'); load(); };

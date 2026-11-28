@@ -2001,6 +2001,10 @@ img.emote.big { width: 56px; height: 56px; vertical-align: middle; }
   border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
 }
 .ct-picker.open { display: grid; }
+.ct-picker { max-height: min(340px, 55vh); overflow-y: auto; scrollbar-width: thin; }
+.ct-picker-sep { grid-column: 1 / -1; font-size: 11px; color: var(--muted); padding: 6px 2px 2px; border-top: 1px solid rgba(150, 100, 255, .25); margin-top: 4px; }
+.ct-picker button.locked { position: relative; opacity: .42; filter: grayscale(.6); }
+.ct-picker button.locked i { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 12px; }
 .ct-picker button { width: 44px; height: 44px; padding: 0; justify-content: center; background: transparent; border: 1px solid transparent; box-shadow: none; }
 .ct-picker button:hover { background: rgba(184, 60, 255, .2); border-color: rgba(184, 60, 255, .5); }
 .ct-picker img.emote { width: 36px; height: 36px; vertical-align: middle; }
@@ -2153,3 +2157,28 @@ body.sidenav-closed main.container { margin-left: max(calc(var(--sn-w-closed) + 
   .fish-reacts button { width: 36px; min-height: 32px; font-size: 17px; }
   .ct-pond .ct-list { height: 180px; }
 }
+
+/* Émotes du tchat (boutique) */
+.emote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); gap: 8px; margin-bottom: 12px; }
+.emote-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); text-align: center; font-size: 13px; }
+.emote-card img { width: 64px; height: 64px; }
+.emote-card code { font-size: 11px; color: #29e7ff; }
+.emote-card.owned { border-color: rgba(124, 255, 79, .45); }
+.emote-card.exploit:not(.owned) img { filter: grayscale(.8); opacity: .6; }
+.emote-card button { width: 100%; justify-content: center; }
+
+/* Charte du joueur (onglet Charte, fenêtre au chargement, page publique) */
+.charter-intro { font-size: 15px; }
+.charter-rules { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.charter-rules li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); }
+.charter-rules li.key { border-color: rgba(255, 194, 26, .7); background: rgba(255, 194, 26, .08); box-shadow: inset 4px 0 0 #ffc21a; }
+.charter-rules li p { margin: 4px 0 0; font-size: 14px; }
+.charter-ico { font-size: 26px; line-height: 1; }
+.charter-key { font-size: 11px; font-weight: 900; color: #2a1a00; background: #ffc21a; border-radius: 6px; padding: 1px 6px; margin-left: 6px; text-transform: uppercase; }
+.charter-accept { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(41, 231, 255, .06); border: 1px dashed rgba(41, 231, 255, .45); display: flex; flex-direction: column; gap: 8px; }
+.charter-accept.done { border-style: solid; border-color: rgba(124, 255, 79, .5); background: rgba(124, 255, 79, .07); }
+.charter-accept label { display: flex; gap: 8px; align-items: center; font-weight: 700; cursor: pointer; }
+.charter-accept input { width: auto; margin: 0; }
+.charter-accept .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.charter-modal .charter-box { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.charter-scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: 4px; }

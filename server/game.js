@@ -78,6 +78,9 @@ function upgrade(character) {
   if (!Number.isFinite(character.fishing.streak)) character.fishing.streak = 0;
   if (!character.fishing.baits || typeof character.fishing.baits !== 'object') character.fishing.baits = {};
   if (character.fishing.bait !== null && !Rules.FISH_BAITS[character.fishing.bait]) character.fishing.bait = null;
+  // Émotes du tchat achetées à la boutique ; charte du joueur acceptée ({ version, at } ou null : à accepter)
+  if (!Array.isArray(character.emotes)) character.emotes = [];
+  if (character.charter === undefined) character.charter = null;
   if (!character.boat || typeof character.boat !== 'object') character.boat = newBoat();
   if (!Array.isArray(character.boat.owned)) character.boat.owned = [];
   if (!character.boat.equip || typeof character.boat.equip !== 'object') character.boat.equip = {};
@@ -166,6 +169,8 @@ function newCharacter() {
     casinoTickets: 0, // tickets de casino (Mini Lilith) : une partie gratuite à 50 golds
     fishing: { dex: {}, streak: 0, baits: {}, bait: null }, // Pêchédex, série de prises, appâts
     boat: newBoat(), // barque de la pêche (pièces achetées « pièce:option » et choisies)
+    emotes: [], // émotes du tchat achetées à la boutique
+    charter: null, // charte du joueur acceptée : { version, at } (null : à accepter avant de jouer)
     forgePity: {}, // forge : échecs d'affilée par rareté ({ commun: 2 } = +2 % à la prochaine fusion commune)
     survivor: newSurvivor(), // Survivor : méta-progression, déblocages, record, récompense du jour
     survivorActive: null, // partie de Survivor en cours (golds rendus si le serveur redémarre)
@@ -884,6 +889,31 @@ function setLook(character, part, value) {
  * Achat d'un cosmétique. Un cosmétique d'exploit (`unlock`) reste verrouillé tant que l'exploit n'est pas
  * accompli, puis se récupère gratuitement. Un skin de classe n'est porté directement que par cette classe.
  */
+// ---------- Émotes du tchat et charte du joueur ----------
+function buyEmote(character, id) {
+  upgrade(character);
+  const E = Rules.CHAT_EMOTES[id];
+  if (!E) throw new Error('Émote inconnue');
+  if (!E.price) throw new Error(E.unlock ? `Cette émote se débloque par un exploit : ${E.unlock.desc}` : 'Cette émote est gratuite');
+  if (character.emotes.includes(id)) throw new Error('Tu as déjà cette émote');
+  if (character.gold < E.price) throw new Error(`Il te faut ${E.price} golds`);
+  character.gold -= E.price;
+  character.emotes.push(id);
+  return { id, cost: E.price };
+}
+function charterOk(character) {
+  return !!(character && character.charter && character.charter.version >= Rules.CHARTER.version);
+}
+function acceptCharter(character, now = Date.now()) {
+  upgrade(character);
+  character.charter = { version: Rules.CHARTER.version, at: now };
+  return { charter: character.charter };
+}
+// Verrou des modes de jeu : la charte en cours doit être acceptée
+function requireCharter(character) {
+  if (!charterOk(character)) throw new Error('📜 Accepte d\'abord la charte du joueur (onglet Charte) pour entrer dans un mode de jeu');
+}
+
 function buyCosmetic(character, id) {
   upgrade(character);
   const item = Rules.COSMETICS[id];
@@ -1354,6 +1384,9 @@ function absorbGhost(user, ghost) {
   // Appâts additionnés, pièces de barque réunies
   for (const [id, n] of Object.entries((g.fishing && g.fishing.baits) || {})) c.fishing.baits[id] = (c.fishing.baits[id] || 0) + (n || 0);
   for (const k of (g.boat && g.boat.owned) || []) if (!c.boat.owned.includes(k)) c.boat.owned.push(k);
+  // Émotes réunies ; charte : la plus récente des deux acceptations
+  for (const id of g.emotes || []) if (!c.emotes.includes(id)) c.emotes.push(id);
+  if (g.charter && (!c.charter || g.charter.version > c.charter.version)) c.charter = { ...g.charter };
   delete db.state.users[ghost.id];
 }
 
@@ -1403,7 +1436,7 @@ function publicCharacter(user) {
 module.exports = {
   trackPeaks, learnTalentExtra, newCharacter, upgrade, gearBonus, powerOf, derived, addXp, grant, allocate, resetStats, rollRarity, makeItem, setTactics, setTechniques,
   openChest, buyChests, recycle, equip, unequip, chooseClass, fuse, fuseBatch, reroll, alchemy,
-  bump, claimAchievement, setTitle, titleOf, adminGive, setLook, buyCosmetic, setDrawing, clearDrawing, energyOf, spendEnergy, addEnergy, spendKey, addKeys,
+  bump, claimAchievement, setTitle, titleOf, adminGive, setLook, buyCosmetic, buyEmote, charterOk, acceptCharter, requireCharter, setDrawing, clearDrawing, energyOf, spendEnergy, addEnergy, spendKey, addKeys,
   newLifetime, addStat, snapshot, recordActivity, respecStats,
   newPets, newSurvivor, newHouse, petsTick, addPet, rollPetDrop, setActivePet, petAction, feedPet, buyPetFood, buyEnclos, collectFinds, renamePet, setPetFollow, petGainXp,
   getOrCreateTwitchUser, linkTwitch, publicCharacter,

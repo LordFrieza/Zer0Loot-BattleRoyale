@@ -368,6 +368,7 @@ app.post('/api/forge/batch', requirePlayer, action((req) => game.fuseBatch(req.u
 // Un coup de casino : le résultat est décidé ici ; un gros gain met à jour le fil diffusé à tous.
 function casinoAction(fn) {
   return action((req) => {
+    game.requireCharter(req.user.character); // (le casino est un mode de jeu : charte acceptée)
     const r = fn(req);
     if (r && r.feed) casinoFeedChanged();
     return r;
@@ -462,6 +463,7 @@ function fishSys(text, kind = 'fish') {
   io.to('chat').emit('chat', { add: chat.system(text, kind, 'peche') });
 }
 app.post('/api/fishing/cast', requirePlayer, light((req) => {
+  game.requireCharter(req.user.character);
   const r = fishing.cast(req.user);
   pond.act(req.user.id, 'cast');
   return r;
@@ -572,6 +574,7 @@ app.get('/api/survivor', requirePlayer, (req, res) => {
   res.json({ ...survivor.stateOf(req.user), board: survivor.leaderboard(req.user.id) });
 });
 app.post('/api/survivor/start', requirePlayer, action((req) => {
+  game.requireCharter(req.user.character);
   const run = survivor.start(req.user, req.body.starter);
   return { frame: run.frame() };
 }));
@@ -641,6 +644,10 @@ app.post('/api/look', requirePlayer, action((req) => {
   game.setLook(req.user.character, String(req.body.part || ''), req.body.value === null || req.body.value === undefined ? null : String(req.body.value));
 }));
 
+// Émotes du tchat achetées à la boutique ; charte du joueur
+app.post('/api/emote/buy', requirePlayer, action((req) => game.buyEmote(req.user.character, String(req.body.id || ''))));
+app.post('/api/charter/accept', requirePlayer, action((req) => game.acceptCharter(req.user.character)));
+const charterUrl = () => `${(process.env.PUBLIC_URL || '').replace(/\/$/, '')}/charte.html`.replace(/^\/charte/, 'le site, page /charte');
 app.post('/api/shop/buy', requirePlayer, action((req) => game.buyCosmetic(req.user.character, String(req.body.id || ''))));
 app.post('/api/drawing', requirePlayer, action((req) => game.setDrawing(req.user.character, req.body.pixels)));
 
@@ -901,8 +908,14 @@ function makeBot() {
 }
 
 // clan : équipe demandée en Guerre des clans (!rouge / !bleu) ; un inscrit qui la redemande change d'équipe.
-function joinFromTwitch(login, displayName, clan = null) {
+function joinFromTwitch(login, displayName, clan = null, checkCharter = true) {
   if (battle.phase !== 'queue' && !(clan && battle.phase === 'ready')) return { ok: false, reason: 'closed' };
+  // Charte du joueur : sans elle, pas d'inscription (et pas de compte fantôme créé) ; !charte l'accepte depuis le chat
+  if (checkCharter) {
+    const known = db.findUserByTwitch(String(login).toLowerCase());
+    if (known && known.banned) return { ok: false, reason: 'banned', user: known };
+    if (!known || !game.charterOk(known.character)) return { ok: false, reason: 'charter', user: known || null };
+  }
   const user = game.getOrCreateTwitchUser(login, displayName);
   if (user.banned) return { ok: false, reason: 'banned', user };
   if (clan && battle.participants.has('u' + user.id)) return { ok: false, switched: battle.setClan('u' + user.id, clan), user };
@@ -932,10 +945,25 @@ function rewardSub(login, displayName, kind) {
 
 // Commandes du chat Twitch : !join, et les votes du sondage du donjon (!vie, !or… ou !1 / !2).
 function chatCommand(command, from) {
+  // !charte : le viewer accepte la charte du joueur (compte fantôme créé au besoin), puis peut taper !join
+  if (command === '!charte') {
+    const user = game.getOrCreateTwitchUser(from.login, from.displayName);
+    if (user.banned) return;
+    if (game.charterOk(user.character)) { twitch.say(`@${from.displayName} tu as déjà accepté la charte, bon jeu !`); return; }
+    game.acceptCharter(user.character);
+    db.save();
+    pushMe(user);
+    twitch.say(`📜 Merci @${from.displayName}, charte acceptée ! Tu peux rejoindre les parties avec !join.`);
+    return;
+  }
   const clan = battle.mode === 'clans' && Object.keys(Rules.CLANS.teams).find((c) => Rules.CLANS.teams[c].cmd === command);
   if (command === '!join' || clan) {
     const r = joinFromTwitch(from.login, from.displayName, clan || null);
     const p = r.user && battle.participants.get('u' + r.user.id);
+    if (r.reason === 'charter') {
+      twitch.say(`@${from.displayName} avant de jouer, lis la charte du joueur (${charterUrl()}) et tape !charte pour l'accepter, puis !join 📜`);
+      return;
+    }
     if (r.ok) {
       const hint = r.user.ghost ? ' Crée ton compte sur le site et lie ton Twitch pour garder ton loot !' : '';
       twitch.say(`@${from.displayName} rejoint ${p && p.clan ? 'les ' + clanText(p.clan) : 'la bataille'} ⚔️${hint}`);
@@ -963,6 +991,7 @@ app.post('/api/queue/join', requirePlayer, (req, res) => {
     return res.json({ ok: true, joined: false, switched: battle.setClan(key, clan), clan });
   }
   if (battle.phase !== 'queue') return res.status(400).json({ error: 'La file n\'est pas ouverte' });
+  if (!game.charterOk(req.user.character)) return res.status(400).json({ error: '📜 Accepte d\'abord la charte du joueur (onglet Charte) pour entrer dans un mode de jeu', charter: true });
   const joined = battle.join({ ...participantFromUser(req.user), clan });
   const p = battle.participants.get(key);
   if (!p && battle.mode === 'tourney') return res.status(400).json({ error: `Le tableau du tournoi est complet (${Rules.TOURNEY.maxPlayers} joueurs)` });
@@ -1059,7 +1088,7 @@ app.post('/api/admin/queue/bots', requireAdmin, action((req) => {
 app.post('/api/admin/queue/simulate', requireAdmin, action((req) => {
   const login = String(req.body.login || '').trim();
   if (!/^[A-Za-z0-9_]{3,25}$/.test(login)) throw new Error('Pseudo Twitch invalide');
-  const r = joinFromTwitch(login.toLowerCase(), login);
+  const r = joinFromTwitch(login.toLowerCase(), login, null, false); // (outil de test de l'admin : sans la charte)
   if (r.reason === 'closed') throw new Error('Ouvrez la file d\'abord');
   return { joined: r.ok };
 }));
@@ -1678,6 +1707,7 @@ app.get('/api/training/opponents', requirePlayer, (req, res) => {
 app.post('/api/training/start', requirePlayer, (req, res) => {
   try {
     const user = req.user;
+    game.requireCharter(user.character);
     if (!user.character.cls) throw new Error('Choisis d\'abord une classe');
     stopTraining(user.id);
     if (trainings.size >= Rules.TRAINING.maxConcurrent) throw new Error('Trop d\'entraînements en cours, réessaie dans un instant');
@@ -1900,6 +1930,7 @@ app.post('/api/solo/start', requirePlayer, (req, res) => {
   try {
     const user = req.user;
     const c = user.character;
+    game.requireCharter(c);
     if (!c.cls) throw new Error('Choisis d\'abord une classe');
     if (solos.has(user.id) || c.soloActive) throw new Error('Tu as déjà une partie solo en cours');
     const kind = String(req.body.kind || '');
