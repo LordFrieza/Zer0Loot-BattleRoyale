@@ -53,11 +53,11 @@ test('[SCH-2] planification : créneaux ajoutés, modifiés, supprimés par l\'a
   schedule.remove(br.id);
   assert.throws(() => schedule.remove(br.id), /introuvable/);
   const view = schedule.publicView(NOW);
-  assert.deepStrictEqual([view.items.length, view.queueSeconds, view.live], [1, 300, null]);
+  assert.deepStrictEqual([view.items.length, view.queueSeconds, view.live], [1, 900, null]);
   assert.strictEqual(view.next[0].at, Date.UTC(2026, 10, 18, 20, 0));
 });
 
-test('[SCH-3] planification : file ouverte à l\'heure dite pour 5 min, puis lancement automatique', () => {
+test('[SCH-3] planification : file ouverte à l\'heure dite pour 15 min, puis lancement automatique', () => {
   db.state.schedule = { items: [], fired: {} };
   schedule.reset();
   schedule.add({ days: [3], time: '21:00', mode: 'dungeon' });
@@ -66,14 +66,15 @@ test('[SCH-3] planification : file ouverte à l\'heure dite pour 5 min, puis lan
   const at = Date.UTC(2026, 10, 18, 20, 0);
   assert.strictEqual(schedule.check(ctl, at + 2000), 'opened');
   assert.deepStrictEqual(log[0], ['open', 'dungeon', null, S.queueSeconds]);
-  assert.deepStrictEqual(schedule.publicView(at + 3000).live, { mode: 'dungeon', boss: null, startAt: at + 2000 + 300000 });
-  assert.strictEqual(schedule.check(ctl, at + 60000), null, 'la file reste ouverte 5 min');
+  assert.deepStrictEqual(schedule.publicView(at + 3000).live, { mode: 'dungeon', boss: null, startAt: at + 2000 + 900000 });
+  assert.strictEqual(S.queueSeconds, 15 * 60);
+  assert.strictEqual(schedule.check(ctl, at + 600000), null, 'la file reste ouverte 15 min');
   ctl.players = 3;
   ctl.phaseValue = 'ready'; // la file s'est fermée toute seule
-  assert.strictEqual(schedule.check(ctl, at + 302000), 'started');
+  assert.strictEqual(schedule.check(ctl, at + 902000), 'started');
   assert.ok(log.some((l) => l[0] === 'start'));
   ctl.phaseValue = 'ended';
-  assert.strictEqual(schedule.check(ctl, at + 400000), null, 'un créneau ne s\'ouvre qu\'une fois');
+  assert.strictEqual(schedule.check(ctl, at + 1000000), null, 'un créneau ne s\'ouvre qu\'une fois');
 });
 
 test('[SCH-4] planification : annulée sans joueurs, reportée si une partie est en cours, abandonnée si l\'admin reprend la main', () => {

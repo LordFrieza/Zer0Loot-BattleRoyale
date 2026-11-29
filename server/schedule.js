@@ -1,6 +1,6 @@
 /*
  * Planification des parties : créneaux hebdomadaires choisis par l'admin (heure de Paris).
- * À l'heure dite, la file du mode s'ouvre pour SCHEDULE.queueSeconds (5 min), puis la partie se lance toute seule.
+ * À l'heure dite, la file du mode s'ouvre pour SCHEDULE.queueSeconds (15 min), puis la partie se lance toute seule.
  * L'état est dans db.state.schedule = { items: [...], fired: { "id@instant": quand } }.
  * check() est appelé régulièrement par index.js (start()) ; ctl fait le lien avec la bataille (ouvrir, lancer, annuler).
  */

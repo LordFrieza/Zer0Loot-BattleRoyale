@@ -4140,7 +4140,7 @@
   // ---------- Planification des parties (admin) ----------
   // Créneaux hebdomadaires en heure de Paris : { id, days: [1..7] (1 = lundi), time: 'HH:MM', mode, boss }.
   // À l'heure dite, la file s'ouvre pour SCHEDULE.queueSeconds, puis la partie se lance toute seule.
-  const SCHEDULE = { queueSeconds: 300, maxItems: 40, lateMinutes: 15, horizonDays: 7, days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] };
+  const SCHEDULE = { queueSeconds: 900, maxItems: 40, lateMinutes: 15, horizonDays: 7, days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] };
   const PARIS_DOW = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
   // Date et heure de Paris d'un instant : { y, m, d, h, min, dow (1 = lundi) }.
   function parisParts(ts) {
