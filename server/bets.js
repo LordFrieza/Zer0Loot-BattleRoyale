@@ -57,7 +57,7 @@ class Bets {
   // Paris seulement dans les modes où l'on s'affronte (pas en coopération ni dans le mode bonus).
   open() {
     const m = Rules.GAME_MODES[this.battle.mode];
-    return (this.battle.phase === 'queue' || this.battle.phase === 'ready') && !m.coop && !m.bonus;
+    return (this.battle.phase === 'queue' || this.battle.phase === 'ready') && !m.coop && !m.bonus && !m.party; // (ni sur les mini-jeux de Looteur-Party)
   }
 
   myBet(userId) {

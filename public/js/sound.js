@@ -746,6 +746,8 @@
     rush: '/audio/boss.mp3', // Boss Rush : même musique que le Combat de Boss
     casino: '/audio/casino.mp3', // Luigi's Casino (onglet Casino)
     survivor: '/audio/survivor.mp3', // Last Battle — Cave Story (Survivor)
+    worldboss: '/audio/boss.mp3', // World Boss : musique du Combat de Boss
+    party: '/audio/ruee.mp3', // Looteur-Party : musique entraînante de la Ruée vers l'or
   };
   // Listes de lecture : les morceaux s'enchaînent dans l'ordre, puis la liste recommence (onglet Pêche, lo-fi).
   const PLAYLISTS = {

@@ -1096,14 +1096,15 @@ function openQueueFor(seconds, mode, boss, difficulty = null) {
   const m = Rules.GAME_MODES[mode];
   const against = mode === 'boss' ? ` contre ${Rules.bossInfo(battle.bossId).icon} ${Rules.bossInfo(battle.bossId).name}`
     : mode === 'worldboss' ? ` contre le 🎅 Père Grokk (${Math.round(worldboss.view().ratio * 1000) / 10} % de vie)`
-    : mode === 'rush' ? ' (les boss s\'enchaînent, de plus en plus forts !)' : '';
+    : mode === 'rush' ? ' (les boss s\'enchaînent, de plus en plus forts !)'
+    : mode === 'party' ? ` : ${Rules.PARTY.games[battle.partyGame].icon} ${Rules.PARTY.games[battle.partyGame].label} (on joue depuis sa fiche, ZQSD + Espace)` : '';
   announce(`${m.icon} La file du ${m.label}${against} est ouverte pour ${Math.round(seconds / 60 * 10) / 10} min ! Tapez !join pour participer.`);
   if (mode === 'boss') {
     const D = battle.bossDiffFixed && Rules.BOSS_RAID_DIFF[battle.bossDiffFixed];
     announce(D ? `${D.icon} Difficulté imposée : ${D.label} (récompense ×${String(D.reward).replace('.', ',')}).`
       : `🗳️ Votez la difficulté : ${Rules.BOSS_RAID_ORDER.map((d) => Rules.BOSS_RAID_DIFF[d].cmd).join(' ')} — plus c'est dur, plus ça rapporte !`);
   }
-  return { boss: mode === 'boss' ? battle.bossId : null, difficulty: mode === 'boss' ? battle.bossDiffFixed || 'vote' : undefined };
+  return { boss: mode === 'boss' ? battle.bossId : null, difficulty: mode === 'boss' ? battle.bossDiffFixed || 'vote' : undefined, party: battle.partyGame || undefined };
 }
 
 app.post('/api/admin/queue/open', requireAdmin, action((req) => {
@@ -1153,6 +1154,7 @@ function startBattle() {
     announce(battle.mode === 'boss' ? `${B.icon} ${B.name} débarque en ${RD.icon} ${RD.label} ! Tous ensemble contre lui ! (récompense ×${String(RD.reward).replace('.', ',')})`
       : battle.mode === 'worldboss' ? `🎅 WORLD BOSS ! Le Père Grokk vous attend : ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !`
       : battle.mode === 'rush' ? `💀 BOSS RUSH ! Premier boss : ${B.icon} ${B.name}. Entre chaque boss, le chat vote : !1, !2 ou !3 !`
+      : battle.mode === 'party' ? `🎉 LOOTEUR-PARTY : ${Rules.PARTY.games[battle.partyGame].icon} ${Rules.PARTY.games[battle.partyGame].label} ! ${Rules.PARTY.games[battle.partyGame].desc}`
       : battle.mode === 'gold' ? `🪙 RUÉE VERS L'OR ! Il pleut des pièces et des coffres pendant ${Rules.GOLD.duration} s : chacun garde ce qu'il ramasse !`
       : battle.mode === 'clans' ? '⚔️ Guerre des clans : détruisez le cristal adverse ! 🔴 Rouges contre 🔵 Bleus !'
       : battle.mode === 'tourney' ? `🏆 Le TOURNOI commence : ${battle.players.length} combattants, ${battle.tourney.rounds.length} tour${battle.tourney.rounds.length > 1 ? 's' : ''}. Que le meilleur gagne !`
@@ -1737,10 +1739,41 @@ battle.on('worldBossEnd', (result, fighters) => {
   io.emit('leaderboard', leaderboard());
 });
 
+// Looteur-Party : récompense au classement (ou selon la médaille de l'équipe en coopération), compteurs, historique
+battle.on('partyEnd', (result, fighters) => {
+  const G = Rules.PARTY.games[result.game];
+  const medal = result.coop ? result.coop.medal : null;
+  for (const f of fighters) {
+    const user = f.userId && db.state.users[f.userId];
+    if (!user) continue;
+    game.upgrade(user.character);
+    const row = result.ranking.find((r) => r.key === f.key);
+    const rank = row ? row.rank : result.ranking.length;
+    const reward = Rules.partyReward(rank, medal);
+    user.character.record.battles += 1;
+    const levels = grantBattle(user, reward);
+    game.bump(user.character, 'partyGames');
+    const won = medal ? medal === 'or' : rank === 1;
+    if (won) game.bump(user.character, 'partyWins');
+    io.to('user:' + user.id).emit('reward', { type: 'party', reward, levels, rank, medal });
+    recordBattle(f, user, won ? 'win' : 'end', { party: result.game, rank, score: row ? row.score : 0, medal: medal || undefined });
+    pushMe(user);
+  }
+  db.save();
+  if (medal) {
+    const M = Rules.PARTY.medals[medal];
+    announce(`🎉 ${G.icon} ${G.label} terminé : ${M.icon} médaille ${M.label.toLowerCase()} pour l'équipe (${result.game === 'cuisine' ? `${result.coop.served} plats servis` : `château à ${result.coop.value} %`}) !`);
+  } else {
+    const top = result.ranking.filter((r) => r.rank === 1).map((r) => r.name);
+    announce(`🎉 ${G.icon} ${G.label} terminé : victoire de ${top.join(' et ')} !`);
+  }
+  io.emit('leaderboard', leaderboard());
+});
+
 // Au lancement d'une partie, la potion équipée par chaque joueur est utilisée (elle quitte son emplacement).
 battle.on('start', (fighters) => {
   battleGains.clear();
-  if (battle.mode === 'gold') return; // pas de combat dans le mode bonus : la potion reste pour la prochaine partie
+  if (battle.mode === 'gold' || battle.mode === 'party') return; // pas de combat (mode bonus, mini-jeux) : la potion reste pour la prochaine partie
   for (const f of fighters) {
     const user = f.userId && db.state.users[f.userId];
     if (!user || !f.consumable) continue;
@@ -2107,6 +2140,7 @@ io.on('connection', (socket) => {
   }
   // Survivor : position du joueur (ZQSD), jusqu'à 30 fois par seconde
   if (user) socket.on('sv:pos', (msg) => survivor.input(user.id, msg));
+  if (user) socket.on('party:in', (msg) => battle.partyInput('u' + user.id, msg || {})); // Looteur-Party : direction et appuis
   socket.emit('queue', queueView());
   socket.emit('frame', battle.frame());
 });

@@ -2224,3 +2224,19 @@ body.xmas .place-bar, body.xmas .topbar { box-shadow: inset 0 3px 0 rgba(255, 25
 @keyframes wonderRtl { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-360px); } }
 @media (max-width: 700px) { .xmas-tree { display: none; } }
 .shop-legend.xmas { left: auto; right: 6px; background: linear-gradient(90deg, #ff5a5a, #2fae5a); color: #fff; }
+/* Looteur-Party : fenêtre de jeu du joueur */
+.party-ov { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; background: rgba(4, 2, 14, .82); backdrop-filter: blur(4px); padding: 12px; }
+.party-ov.open { display: flex; }
+.party-box { width: min(1280px, 100%, calc((100vh - 150px) * 16 / 9)); display: flex; flex-direction: column; gap: 8px; }
+.party-head { display: flex; align-items: center; gap: 12px; }
+.party-head b { font-family: Orbitron, sans-serif; color: #ff7ad9; }
+.party-head .muted { flex: 1; font-size: 13px; }
+.party-box canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; border: 2px solid rgba(255, 122, 217, .5); box-shadow: 0 0 30px rgba(255, 122, 217, .25); background: #000; touch-action: none; }
+.party-pad { display: none; justify-content: space-between; align-items: center; padding: 0 10px; }
+.party-stick { width: 110px; height: 110px; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .25); position: relative; touch-action: none; }
+.party-stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255, 122, 217, .7); }
+.party-act { width: 96px; height: 96px; border-radius: 50%; font-weight: 900; background: linear-gradient(#ff7ad9, #b83cff); border: 0; color: #fff; touch-action: none; }
+.party-back { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 119; display: none; }
+.party-back.show { display: block; }
+body.party-on { overflow: hidden; }
+@media (pointer: coarse), (max-width: 700px) { .party-pad { display: flex; } }

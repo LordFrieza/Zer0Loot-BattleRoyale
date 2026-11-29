@@ -439,6 +439,20 @@ de la file, confirme les `!join` et annonce le vainqueur.
     Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent 5 000 golds,
     10 coffres, le succès **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
     Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers).
+  - **🎉 Looteur-Party** (dès 2 joueurs, bots compris) : un **mini-jeu** où les stats ne comptent pas, tiré au hasard
+    à l'ouverture de la file (et annoncé dedans) ou choisi par l'admin. Au lancement, une fenêtre de jeu s'ouvre sur la
+    fiche de chaque participant : **ZQSD / flèches** pour bouger, **Espace / E** pour l'action (joystick et bouton sur
+    téléphone) ; l'arène montre la vue d'ensemble. Dix mini-jeux de 2 min au plus :
+    🔴 **Laser mortel** (esquiver les lasers par leur ouverture, dernier debout), 📦 **Tapis trieur** (armes dans le bac
+    A, potions dans le bac B ; ton tapis s'agrandit, puis tous les scores à la fin), 🦔 **Boule à piques** (un joueur
+    pilote la boule et écrase les autres, qui marquent en survivant), 🍔 **Cuisine en folie** (coopération : ingrédients,
+    gril, assiettes, service des commandes), 🧊 **Sol fragile** (les dalles s'usent et s'effondrent), 💣 **Patate chaude**
+    (la bombe passe au contact), 🔮 **Runes de Simon** (mémoriser la suite, 3 vies), 🤠 **Dégaine !** (tirer le premier
+    après « FEU ! »), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
+    (coopération contre des vagues de monstres). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
+    2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
+    l'équipe (or, argent, bronze). Pas de paris, pas de potion consommée. Succès « Fêtard », « Roi de la fête »… et le
+    chapeau de fête (5 victoires).
   - **Tournoi** (dès 2 joueurs, 32 au plus) : un **tableau à élimination directe**. Les combattants sont classés par
     puissance et appariés dans l'ordre (les plus forts ensemble, les plus faibles ensemble) ; avec un nombre impair, les
     trois plus faibles se départagent dans un **1v1v1** (même règle aux tours suivants : 7 joueurs → 2 duels + 1v1v1, puis

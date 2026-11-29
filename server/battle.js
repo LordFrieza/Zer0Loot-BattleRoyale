@@ -9,6 +9,7 @@
  */
 const EventEmitter = require('events');
 const Rules = require('../shared/rules');
+const party = require('./party'); // mini-jeux de Looteur-Party
 
 const ARENA = { w: 1280, h: 720 };
 const TICK_MS = 50;
@@ -86,6 +87,7 @@ class Battle extends EventEmitter {
       tourney: this.publicTourney(),
       diffVote: this.publicDiffVote(),
       bossDiff: this.mode === 'boss' && !this.solo && (this.phase === 'battle' || this.phase === 'ended') ? this.bossDiff : undefined,
+      party: this.mode === 'party' ? this.partyGame : undefined, // mini-jeu tiré à l'ouverture de la file
     };
   }
 
@@ -102,6 +104,9 @@ class Battle extends EventEmitter {
     this.bossDiffFixed = mode === 'boss' && difficulty && difficulty !== 'vote' ? difficulty : null;
     this.bossDiff = this.bossDiffFixed || 'normal';
     this.bossId = mode === 'boss' ? bossId : mode === 'worldboss' ? Rules.WORLD_BOSS.def.id : 'troll';
+    // Looteur-Party : le mini-jeu choisi par l'admin (3e paramètre), sinon tiré au hasard
+    this.partyGame = mode === 'party' ? (Rules.PARTY.games[bossId] ? bossId : Rules.PARTY_GAMES[Math.floor(Math.random() * Rules.PARTY_GAMES.length)]) : null;
+    this.party = null;
     this.rush = null;
     this.stopLoop();
     this.emit('cleared'); // la bataille précédente n'aura pas lieu : paris remboursés
@@ -142,6 +147,7 @@ class Battle extends EventEmitter {
     this.gold = null;
     this.rush = null;
     this.tourney = null;
+    this.party = null;
     this.webs = [];
     this.slams = [];
     this.result = null;
@@ -290,6 +296,8 @@ class Battle extends EventEmitter {
       this.setupBoss();
     } else if (this.mode === 'worldboss') {
       this.setupWorldBoss();
+    } else if (this.mode === 'party') {
+      this.party = party.create(this.partyGame, this.players); // (les stats ne servent pas)
     } else if (this.mode === 'rush') {
       this.setupRush();
     } else {
@@ -348,6 +356,7 @@ class Battle extends EventEmitter {
     return fighter({
       key: p.key,
       userId: p.userId || null,
+      bot: p.bot ? true : undefined,
       name: p.name,
       title: p.title || null,
       app: p.app || null,
@@ -2001,6 +2010,7 @@ class Battle extends EventEmitter {
     else if (this.mode === 'rush' && this.rush.stage !== 'fight') this.tickRushStage(dt);
     else if (this.mode === 'tourney' && this.tourney.stage !== 'fight') this.tickTourneyStage(dt);
     else if (this.mode === 'gold') this.tickGold(dt);
+    else if (this.mode === 'party') this.tickParty(dt);
     else this.tickFight(dt);
     this.tally();
     this.emit('frame', this.frame());
@@ -2456,6 +2466,30 @@ class Battle extends EventEmitter {
       duration: Math.round(this.time),
     };
     this.emit('goldEnd', this.result, this.players);
+    this.changed();
+  }
+
+  // ---------- Looteur-Party ----------
+
+  tickParty(dt) {
+    const S = this.party;
+    party.tick(S, dt);
+    if (S.events.length) { this.events.push(...S.events); S.events = []; }
+    if (S.done) this.finishParty();
+  }
+
+  // Entrée d'un joueur (socket `party:in`) pendant la partie
+  partyInput(key, msg) {
+    if (this.phase !== 'battle' || this.mode !== 'party' || !this.party) return false;
+    return party.input(this.party, key, msg);
+  }
+
+  finishParty() {
+    this.stopLoop();
+    this.phase = 'ended';
+    const r = party.result(this.party);
+    this.result = { mode: 'party', ...r, label: Rules.PARTY.games[r.game].label };
+    this.emit('partyEnd', this.result, this.players);
     this.changed();
   }
 
@@ -3539,6 +3573,7 @@ class Battle extends EventEmitter {
       walls: this.firewalls && this.firewalls.length ? this.firewalls.map((w) => (w.ring
         ? { id: w.id, ring: true, x: Math.round(w.x), y: Math.round(w.y), r: w.r, w: w.w, left: Math.round((w.until - this.time) * 10) / 10 }
         : { id: w.id, x1: Math.round(w.x1), y1: Math.round(w.y1), x2: Math.round(w.x2), y2: Math.round(w.y2), w: w.w, left: Math.round((w.until - this.time) * 10) / 10 })) : undefined,
+      party: this.party ? party.view(this.party) : null,
       gold: this.gold ? {
         chests: this.gold.chests.map((c) => ({ id: c.id, x: Math.round(c.x), y: Math.round(c.y), fall: Math.max(0, Math.round((c.land - this.time) * 100) / 100) })),
         items: this.gold.items.map((c) => ({ id: c.id, kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), fall: Math.max(0, Math.round((c.land - this.time) * 100) / 100) })),

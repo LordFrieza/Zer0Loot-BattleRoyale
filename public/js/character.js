@@ -2820,9 +2820,11 @@ function renderQueue() {
     });
     tickCountdown();
   } else if (queue.phase === 'queue') {
-    box.innerHTML = `<div class="row"><b style="font-size:18px">⚔️ La file est ouverte !</b>
+    const QP = queue.mode === 'party' && Rules.PARTY.games[queue.party];
+    box.innerHTML = `<div class="row"><b style="font-size:18px">${QP ? `🎉 Looteur-Party : ${QP.icon} ${esc(QP.label)}` : '⚔️ La file est ouverte !'}</b>
       <span class="countdown" id="cd"></span><span class="muted">${n} combattant(s) inscrit(s)</span><span class="spacer"></span>
       ${inQueue ? '<b class="up">✅ Tu es inscrit !</b>' : '<span class="muted">Tape <b>!join</b> sur le stream ou</span> <button id="join">Rejoindre</button>'}</div>`;
+    if (QP) box.insertAdjacentHTML('beforeend', `<div class="muted" style="margin-top:4px">${esc(QP.desc)} 🎮 ${esc(QP.controls)} — la fenêtre de jeu s'ouvre ici au lancement.</div>`);
     if ($('join')) $('join').onclick = () => act('/api/queue/join', {}, 'join');
     if (queue.diffVote) renderDiffVote(box);
     tickCountdown();
@@ -2832,13 +2834,15 @@ function renderQueue() {
   } else if (queue.phase === 'battle') {
     const ev = queue.event && Rules.BATTLE_EVENTS[queue.event];
     const QB = Rules.BOSSES[queue.boss];
-    const what = queue.mode === 'worldboss' ? '🎅 World Boss en cours : tout le monde contre le Père Grokk !' : queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
+    const QPB = queue.mode === 'party' && Rules.PARTY.games[queue.party];
+    const what = QPB ? `🎉 Looteur-Party en cours : ${QPB.icon} ${QPB.label} !` : queue.mode === 'worldboss' ? '🎅 World Boss en cours : tout le monde contre le Père Grokk !' : queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
     box.innerHTML = `<b>${what}</b> ${ev ? `<span class="tag" style="color:${ev.color}">${ev.icon} ${ev.label}</span>` : ''} <a href="/arena.html" target="_blank">Regarder l'arène</a> ${inQueue ? '<span class="up">Ton perso se bat !</span>' : ''}`;
     if (queue.poll) renderPollVote(box);
   } else if (queue.phase === 'ended' && queue.result) {
     const r = queue.result;
     let text;
-    if (r.mode === 'worldboss') text = r.world.defeated ? '🎄 Le Père Grokk est tombé ! Merci à tous les héros !' : `🎅 ${Math.round(r.world.dealt).toLocaleString('fr-FR')} PV arrachés au Père Grokk cette partie !`;
+    if (r.mode === 'party') text = r.coop ? `🎉 ${r.label} : ${Rules.PARTY.medals[r.coop.medal].icon} médaille ${Rules.PARTY.medals[r.coop.medal].label.toLowerCase()} pour l'équipe !` : `🎉 ${r.label} : victoire de ${r.ranking.filter((x) => x.rank === 1).map((x) => esc(x.name)).join(' et ')} !`;
+    else if (r.mode === 'worldboss') text = r.world.defeated ? '🎄 Le Père Grokk est tombé ! Merci à tous les héros !' : `🎅 ${Math.round(r.world.dealt).toLocaleString('fr-FR')} PV arrachés au Père Grokk cette partie !`;
     else if (r.mode === 'boss') text = r.victory ? `🏆 ${r.boss.name} est vaincu ! Tous les participants sont récompensés.` : `💀 ${r.boss.name} a gagné… Retentez votre chance !`;
     else if (r.mode === 'dungeon') text = `🏰 Le raid s'est arrêté en salle ${r.room}${r.reward ? ' : récompense pour tous les participants !' : '.'}`;
     else if (r.mode === 'gold') text = `🪙 Fin du Golden Shower : ${r.totals.gold} golds ramassés !${r.best ? ` Roi du butin : ${esc(r.best.name)} (${r.best.gold} golds).` : ''}`;
@@ -3092,6 +3096,7 @@ socket.on('svFrame', (f) => Survivor.onFrame(f));
 socket.on('fishing', (e) => Fishing.onEvent(e)); // étapes du lancer de pêche, en direct
 Fishing.bind(socket); // étang partagé : les autres pêcheurs, leurs actions
 Season.init(socket); // décembre : barre de vie du World Boss, décor de Noël
+Party.init(socket, () => me); // Looteur-Party : fenêtre de jeu et commandes quand on participe à un mini-jeu
 Season.onLoad = () => { if (me && document.querySelector('.tab.active[data-tab="boutique"]')) renderShop(); }; // (articles de Noël)
 socket.on('svEnd', (r) => Survivor.onEnd(r));
 socket.on('svBoard', () => Survivor.onBoard());

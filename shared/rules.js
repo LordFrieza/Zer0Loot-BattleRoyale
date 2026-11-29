@@ -471,6 +471,10 @@
     { id: 'santa1', metric: 'xmasSanta', goal: 1, name: 'J\'ai vu le Père Grokk !', desc: 'Attraper le Père Grokk dans son traîneau', gold: 1500 },
     { id: 'santa3', metric: 'xmasSanta', goal: 3, name: 'Ami du Père Grokk', desc: 'Attraper le Père Grokk 3 fois', gold: 4000 },
     { id: 'worldboss1', metric: 'worldBoss', goal: 1, name: 'Tombeur du Père Grokk', desc: 'Participer à la chute du Père Grokk (World Boss de décembre)', gold: 2000 },
+    { id: 'party1', metric: 'partyGames', goal: 1, name: 'Fêtard', desc: 'Jouer une partie de Looteur-Party', gold: 200 },
+    { id: 'party25', metric: 'partyGames', goal: 25, name: 'Pilier de la fête', desc: 'Jouer 25 parties de Looteur-Party', gold: 2000 },
+    { id: 'partywin1', metric: 'partyWins', goal: 1, name: 'Roi de la fête', desc: 'Gagner un mini-jeu de Looteur-Party (ou décrocher l\'or en coopération)', gold: 500 },
+    { id: 'partywin10', metric: 'partyWins', goal: 10, name: 'Légende de la fête', desc: 'Gagner 10 mini-jeux de Looteur-Party', gold: 3000 },
     { id: 'contest1', metric: 'fishContest', goal: 1, name: 'Roi de l\'étang', desc: 'Gagner le concours de pêche du jour', gold: 500 },
     { id: 'contest10', metric: 'fishContest', goal: 10, name: 'Légende du ponton', desc: 'Gagner 10 concours de pêche du jour', gold: 3000 },
   ];
@@ -482,7 +486,7 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta'];
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'partyGames', 'partyWins'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
   const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss'];
   // Exploit « vaincre ce boss seul » : compteur incrémenté par boss.
@@ -554,6 +558,10 @@
     worldboss: {
       label: 'World Boss', icon: '🎅', color: '#e8343a', coop: true, minPlayers: 1, world: true,
       desc: 'Le Père Grokk et son milliard de PV ! Tous les joueurs du site le combattent ensemble, partie après partie (2 min chacune) : sa vie baisse pour de bon. Ceux qui ont participé à sa chute gagnent des récompenses uniques.',
+    },
+    party: {
+      label: 'Looteur-Party', icon: '🎉', color: '#ff7ad9', coop: false, party: true, minPlayers: 2,
+      desc: 'Un mini-jeu tiré au hasard (annoncé dans la file) où tes stats ne comptent pas : seuls tes réflexes ! Joue depuis ta fiche avec ZQSD (ou les flèches) et Espace.',
     },
     gold: {
       label: 'Golden Shower', icon: '🪙', color: '#ffd23f', coop: false, bonus: true, minPlayers: 1,
@@ -1128,6 +1136,108 @@
       enrageAt: 9999,
     },
   };
+  /*
+   * Looteur-Party : un mini-jeu par partie, tiré au hasard à l'ouverture de la file (ou choisi par l'admin). Les stats
+   * des personnages ne comptent pas : tout le monde va à la même vitesse, seuls les réflexes et la coordination comptent.
+   * Les joueurs jouent depuis leur fiche (ZQSD / flèches + Espace ou E, boutons tactiles sur téléphone) ; les bots ont
+   * leur propre petite IA. Simulation dans server/party.js, terrain de 1280 × 720 comme l'arène.
+   * Récompenses : au classement (places 1 à 3, puis les autres) ; en coopération, selon la médaille de l'équipe.
+   */
+  const PARTY = {
+    speed: 230, // px/s, pour tous
+    radius: 14, // taille au sol d'un joueur
+    intro: 5, // s : présentation du mini-jeu (règles et touches) avant le départ
+    field: { x0: 60, y0: 100, x1: 1220, y1: 690 },
+    rewards: {
+      places: [{ xp: 500, gold: 100, chests: 3 }, { xp: 350, gold: 70, chests: 2 }, { xp: 250, gold: 50, chests: 1 }],
+      others: { xp: 150, gold: 25, chests: 0 },
+      coop: { or: { xp: 450, gold: 90, chests: 3 }, argent: { xp: 320, gold: 60, chests: 2 }, bronze: { xp: 220, gold: 40, chests: 1 }, aucune: { xp: 130, gold: 20, chests: 0 } },
+    },
+    medals: { or: { label: 'Or', icon: '🥇' }, argent: { label: 'Argent', icon: '🥈' }, bronze: { label: 'Bronze', icon: '🥉' }, aucune: { label: 'Aucune médaille', icon: '💤' } },
+    games: {
+      lasers: {
+        label: 'Laser mortel', icon: '🔴', color: '#ff3b5c', duration: 90, survival: true,
+        controls: 'ZQSD / flèches : esquiver', desc: 'Des lasers balaient l\'arène, de plus en plus vite. Touché, tu es éliminé : le dernier debout gagne !',
+      },
+      tri: {
+        label: 'Tapis trieur', icon: '📦', color: '#ffb84d', duration: 75,
+        controls: 'Q / ← : bac A (armes) · D / → : bac B (potions)', desc: 'Le butin défile sur ton tapis : les armes dans le bac A, les potions dans le bac B. Une erreur coûte un point, une série en rapporte plus !',
+        zone: 0.5, // un objet se range quand il a fait la moitié du tapis
+      },
+      boule: {
+        label: 'Boule à piques', icon: '🦔', color: '#b07cff', duration: 60, asym: true,
+        controls: 'ZQSD : rouler (la boule) ou fuir (les autres)', desc: 'Un joueur pilote une énorme boule à piques et doit écraser tout le monde. Les autres fuient : chaque seconde de survie rapporte !',
+        ballRadius: 46, ballMax: 265, ballAccel: 380, runSpeed: 1.1, ballWait: 2, // la boule s'élance après 2 s
+      },
+      cuisine: {
+        label: 'Cuisine en folie', icon: '🍔', color: '#4dd97a', duration: 120, coop: true,
+        controls: 'ZQSD : bouger · Espace / E : prendre, poser, servir', desc: 'Tous en cuisine ! Prenez les ingrédients, faites griller la viande, assemblez les plats commandés sur les assiettes et servez-les au comptoir.',
+        recipes: {
+          burger: { label: 'Burger', icon: '🍔', items: ['pain', 'viande_cuite', 'salade'], points: 30 },
+          sandwich: { label: 'Sandwich', icon: '🥪', items: ['pain', 'tomate', 'viande_cuite'], points: 30 },
+          salade: { label: 'Salade composée', icon: '🥗', items: ['salade', 'tomate'], points: 20 },
+          brochette: { label: 'Brochette', icon: '🍢', items: ['viande_cuite', 'tomate'], points: 20 },
+        },
+        ingredients: { pain: '🍞', viande: '🥩', viande_cuite: '🍖', salade: '🥬', tomate: '🍅', charbon: '⚫' },
+        layout: {
+          crates: [{ id: 'pain', x: 130, y: 200 }, { id: 'viande', x: 130, y: 330 }, { id: 'salade', x: 130, y: 460 }, { id: 'tomate', x: 130, y: 590 }],
+          grills: [{ x: 470, y: 160 }, { x: 640, y: 160 }, { x: 810, y: 160 }],
+          plates: [{ x: 470, y: 420 }, { x: 640, y: 420 }, { x: 810, y: 420 }],
+          trash: { x: 400, y: 630 },
+          window: { x: 1150, y: 400 },
+        },
+        reach: 75, cook: 4, burn: 12, orderLife: 55, orderEvery: 11,
+        tiers: { bronze: 3, argent: 6, or: 10 }, // plats servis, × (0,75 + 0,25 par joueur), ×2,5 au plus
+      },
+      sol: {
+        label: 'Sol fragile', icon: '🧊', color: '#7fd8ff', duration: 90, survival: true,
+        controls: 'ZQSD : bouger', desc: 'Les dalles s\'usent sous vos pieds et s\'effondrent, et d\'autres tombent au hasard. Ne restez pas sur place : le dernier debout gagne !',
+        cols: 16, rows: 8, tile: 70, x0: 80, y0: 120, wear: 1.6, warn: 1.4,
+      },
+      patate: {
+        label: 'Patate chaude', icon: '💣', color: '#ff8a3a', duration: 100, survival: true,
+        controls: 'ZQSD : touche quelqu\'un pour lui refiler la bombe', desc: 'Une bombe passe de main en main au moindre contact. Quand elle explose, celui qui la tient est éliminé !',
+        fuse: [9, 15], speedMult: 1.12,
+      },
+      runes: {
+        label: 'Runes de Simon', icon: '🔮', color: '#9a7bff', duration: 110, survival: true, lives: 3,
+        controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur chacune, dans l\'ordre. Trois erreurs et c\'est fini !',
+        pads: [{ id: 'feu', label: 'Feu', color: '#ff5a3a', x: 330, y: 250 }, { id: 'eau', label: 'Eau', color: '#3aa8ff', x: 950, y: 250 }, { id: 'terre', label: 'Terre', color: '#4ccf5a', x: 330, y: 560 }, { id: 'foudre', label: 'Foudre', color: '#ffd23f', x: 950, y: 560 }],
+        padRadius: 95,
+      },
+      duel: {
+        label: 'Dégaine !', icon: '🤠', color: '#e0a35a', duration: 75, rounds: 8,
+        controls: 'Espace / E : tirer dès que « FEU ! » s\'affiche', desc: 'Attendez le signal… et tirez le premier ! Trop tôt, et vous perdez la manche.',
+      },
+      sumo: {
+        label: 'Sumo glissant', icon: '🥋', color: '#ff6b9a', duration: 90, survival: true,
+        controls: 'ZQSD : bouger · Espace / E : charger', desc: 'Poussez les autres hors du ring qui rétrécit, à coups de charge. Le dernier sur le ring gagne !',
+        ring: { x: 640, y: 400, r0: 300, r1: 130 }, dash: 600, dashCd: 1.6,
+      },
+      chateau: {
+        label: 'Défense du château', icon: '🏰', color: '#c9a050', duration: 90, coop: true,
+        controls: 'ZQSD : bouger · Espace / E : frapper', desc: 'Les monstres marchent sur le château : frappez-les avant qu\'ils n\'atteignent les remparts. Tous ensemble !',
+        wall: 150, castleHp: 100, reach: 72, cooldown: 0.3,
+        monsters: { rat: { hp: 1, speed: 105, dmg: 4, points: 1 }, gobelin: { hp: 3, speed: 62, dmg: 6, points: 1 }, troll: { hp: 9, speed: 34, dmg: 15, points: 3 } },
+        tiers: { bronze: 1, argent: 35, or: 70 }, // % de vie du château à la fin
+      },
+    },
+  };
+  const PARTY_GAMES = Object.keys(PARTY.games);
+  // Médaille d'une partie en coopération (Cuisine : plats servis ; Château : % de vie restante)
+  function partyMedal(gameId, value, players = 1) {
+    const G = PARTY.games[gameId];
+    if (!G || !G.coop) return null;
+    const k = gameId === 'cuisine' ? Math.min(2.5, 0.75 + 0.25 * Math.max(1, players)) : 1;
+    for (const m of ['or', 'argent', 'bronze']) if (value >= Math.ceil(G.tiers[m] * k)) return m;
+    return 'aucune';
+  }
+  // Récompense d'une place (1 = premier ; ex aequo : même place) ou d'une médaille de coopération
+  function partyReward(rank, medal = null) {
+    if (medal) return { ...PARTY.rewards.coop[medal] };
+    return { ...(PARTY.rewards.places[rank - 1] || PARTY.rewards.others) };
+  }
+
   /*
    * Saison de Noël (décembre) : merveilles rares qui traversent l'écran, à attraper d'un clic (récompense tirée par le
    * serveur). Flocon d'or ou étoile filante : pour chaque joueur connecté, environ une fois par heure (entre 40 et 80 min
@@ -3874,6 +3984,7 @@
     bois_dores: { slot: 'hat', label: 'Bois de renne dorés', price: 0, color: '#ffcc33', trim: '#fff4b0', unlock: { metric: 'xmasStars', goal: 5, desc: 'Attraper 5 étoiles filantes (décembre)' } },
     aura_flocons: { slot: 'aura', label: 'Tourbillon de flocons', price: 0, color: '#e8f8ff', unlock: { metric: 'xmasFlakes', goal: 10, desc: 'Attraper 10 flocons d\'or (décembre)' } },
     cape_neige: { slot: 'cape', label: 'Cape des neiges', price: 0, color: '#eef6ff', trim: '#8ac8ff', unlock: { metric: 'xmasEvents', goal: 25, desc: 'Attraper 25 merveilles de Noël (décembre)' } },
+    chapeau_fete: { slot: 'hat', label: 'Chapeau de fête', price: 0, color: '#ff7ad9', trim: '#ffd23f', unlock: { metric: 'partyWins', goal: 5, desc: 'Gagner 5 mini-jeux de Looteur-Party' } },
     grokk_noel: { slot: 'body', label: 'Grokk de Noël', price: 0, color: '#e8343a', transform: 'pere_grokk', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     peau_spectre: { slot: 'body', label: 'Forme spectrale', price: 0, color: '#b8d8ff', unlock: { metric: 'heroSorcier', goal: 1, desc: 'Vaincre le Magicien des ténèbres en Défi des boss, en Héroïque ou Légendaire' } },
     peau_mimic: { slot: 'body', label: 'Gueule de mimic', price: 0, color: '#b9813f', unlock: { metric: 'heroMimic', goal: 1, desc: 'Vaincre le Mimic en Défi des boss, en Héroïque ou Légendaire' } },
@@ -4118,7 +4229,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, bossInfo, PET_SKINS, XMAS,
+    WORLD_BOSS, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

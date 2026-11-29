@@ -874,6 +874,18 @@
         if (id === 'bonnet_pere_grokk') { ctx.save(); ctx.shadowColor = '#ffd34a'; ctx.shadowBlur = 8; ctx.fillStyle = '#ffd34a'; ctx.fillRect(-11, -23.4, 22, 1.4); ctx.restore(); }
         break;
       }
+      case 'chapeau_fete': {
+        // chapeau pointu de fête à rayures, pompon doré
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(-8, -23); ctx.lineTo(1, -44); ctx.lineTo(9, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.clip();
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 2.4;
+        for (let y = -40; y < -20; y += 6) { ctx.beginPath(); ctx.moveTo(-10, y + 4); ctx.lineTo(12, y - 3); ctx.stroke(); }
+        ctx.restore();
+        ctx.fillStyle = c.trim; ctx.beginPath(); ctx.arc(1, -45, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#29e7ff'; for (const [x, y] of [[-12, -38], [13, -40], [-14, -28]]) ctx.fillRect(x + Math.sin(performance.now() / 300 + x) * 1.5, y, 2, 2); // confettis
+        break;
+      }
       case 'bois_renne':
       case 'bois_dores': {
         // bois de renne en serre-tête ; les dorés brillent

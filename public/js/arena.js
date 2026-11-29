@@ -479,6 +479,10 @@
     }
 
     onFrame(f) {
+      if (f.party) { // Looteur-Party : effets des mini-jeux
+        if (!this.partyR || (this.frame && this.frame.phase !== 'battle' && f.phase === 'battle')) this.partyR = PartyDraw.create();
+        this.partyR.events(f.events);
+      }
       if (f.phase === 'battle' && (!this.frame || this.frame.phase !== 'battle')) {
         this.disp.clear(); this.feed = []; this.floaters = []; this.sparks = [];
         // (les annonces ne sont pas effacées : celle de l'événement arrive juste avant cette image)
@@ -944,6 +948,11 @@
 
       if (phase === 'ended' && this.queue.result && this.queue.result.mode === 'tourney') {
         this.drawResult(t); // (l'arbre occupe tout l'écran)
+      } else if ((phase === 'battle' || phase === 'ended') && this.frame && this.frame.party && this.partyR) {
+        // Looteur-Party : le mini-jeu (vue d'ensemble), puis le classement
+        this.partyR.draw(ctx, this.frame, { t, dt });
+        if (phase === 'battle') PartyDraw.hud(ctx, this.frame, {});
+        else this.drawPartyResult(t, this.queue.result);
       } else if (phase === 'battle' || (phase === 'ended' && this.frame && this.frame.fighters.length)) {
         this.drawBattle(dt, t);
         if (phase === 'ended') this.drawResult(t);
@@ -1009,7 +1018,9 @@
       }
       // Mode de jeu choisi par le streamer
       const QB = q.mode === 'boss' && Rules.bossInfo(q.boss);
+      const QP = q.mode === 'party' && Rules.PARTY.games[q.party];
       if (QB) this.title(`${QB.icon} COMBAT DE BOSS : ${QB.name.toUpperCase()}`, 128, 30, QB.color, QB.color, W - 360);
+      else if (QP) this.title(`🎉 LOOTEUR-PARTY : ${QP.icon} ${QP.label.toUpperCase()}`, 128, 30, QP.color, '#ff7ad9', W - 360);
       else this.title(`${mode.icon} MODE : ${mode.label.toUpperCase()}`, 128, 30, mode.color, mode.color, W - 360);
       this.drawLogo(100, 80, 110);
       const pot = q.bets && q.bets.pool ? `   ·   💰 ${q.bets.pool} golds pariés sur le site` : '';
@@ -3590,6 +3601,46 @@
     }
 
     // Écran de fin des modes coopératifs : victoire / défaite commune, récompense et meilleurs combattants.
+    // Fin d'un mini-jeu de Looteur-Party : podium (ou médaille de l'équipe en coopération) et classement
+    drawPartyResult(t, r) {
+      if (!r || r.mode !== 'party') return;
+      const ctx = this.ctx;
+      const G = Rules.PARTY.games[r.game];
+      const byKey = new Map((this.frame.fighters || []).map((f) => [f.key, f]));
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.68)';
+      ctx.fillRect(0, 0, W, H);
+      this.title(`🎉 ${G.icon} ${G.label.toUpperCase()} : TERMINÉ !`, 70, 40, G.color, '#ff7ad9');
+      if (r.coop) {
+        const M = Rules.PARTY.medals[r.coop.medal];
+        this.title(`${M.icon} MÉDAILLE ${M.label.toUpperCase()}`, 160, 54, r.coop.medal === 'or' ? '#ffd23f' : r.coop.medal === 'argent' ? '#e0e6ff' : r.coop.medal === 'bronze' ? '#e09a5a' : '#cfc6ff', '#ff7ad9');
+        this.title(r.game === 'cuisine' ? `${r.coop.served} plats servis · ${r.coop.score} points` : `Château à ${r.coop.value} % · ${r.coop.kills} monstres repoussés`, 230, 26, '#fff', '#b83cff');
+        const rw = Rules.partyReward(1, r.coop.medal);
+        this.title(`🎁 Pour toute l'équipe : +${rw.xp} XP · +${rw.gold} golds${rw.chests ? ` · +${rw.chests} coffre${rw.chests > 1 ? 's' : ''}` : ''}`, 285, 22, '#3ddc5a', '#3ddc5a');
+      } else {
+        // podium
+        const podium = [[1, 640, 300], [2, 440, 340], [3, 840, 360]];
+        for (const [rank, x, y] of podium) {
+          const rows = r.ranking.filter((p) => p.rank === rank);
+          if (!rows.length) continue;
+          ctx.fillStyle = ['#ffd23f', '#d8deea', '#d89a5a'][rank - 1];
+          ctx.fillRect(x - 80, y, 160, H - y - 150);
+          this.label(['🥇', '🥈', '🥉'][rank - 1], x, y + 30, 34, '#000');
+          rows.slice(0, 3).forEach((row, i) => {
+            const f = byKey.get(row.key);
+            const px = x + (i - (Math.min(3, rows.length) - 1) / 2) * 50;
+            if (f && window.drawFighter) drawFighter(ctx, px, y - 34, f, { scale: 1.3, facing: 1 });
+            this.label(`${row.name}`, px, y - 92 - (i % 2) * 18, 16, '#fff');
+          });
+        }
+      }
+      // classement complet
+      const unit = G.survival ? ' s' : ' pts';
+      const list = r.ranking.slice(0, 8);
+      list.forEach((row, i) => this.label(`${row.rank}. ${row.name}${row.ball ? ' 🦔' : ''} — ${row.score}${unit}`, i < 4 ? 400 : 880, 600 + (i % 4) * 26, 17, row.rank === 1 ? '#ffe27a' : '#ddd'));
+      ctx.restore();
+    }
+
     // Fin d'une partie de World Boss : PV arrachés, vie restante du Père Grokk, meilleurs dégâts
     drawWorldBossResult(t, r) {
       const ctx = this.ctx;

@@ -25,6 +25,7 @@ async function run(url, body = {}) {
 let selectedMode = 'br';
 let selectedBoss = 'troll';
 let selectedDiff = 'vote'; // difficulté du Combat de Boss : votée par le chat, ou imposée
+let selectedParty = 'random'; // mini-jeu de Looteur-Party : au hasard, ou choisi
 try { if (Rules.GAME_MODES[localStorage.getItem('zl_admin_mode')]) selectedMode = localStorage.getItem('zl_admin_mode'); } catch (e) { /* ignore */ }
 try { if (Rules.BOSSES[localStorage.getItem('zl_admin_boss')]) selectedBoss = localStorage.getItem('zl_admin_boss'); } catch (e) { /* ignore */ }
 
@@ -52,8 +53,17 @@ function renderModes() {
       renderModes();
     };
   });
+  // Choix du mini-jeu, une fois « Looteur-Party » sélectionné
+  if (selectedMode === 'party') {
+    $('boss-pick').style.display = '';
+    $('boss-pick').innerHTML = '<div class="boss-pick-title">Mini-jeu</div>' + [['random', { icon: '🎲', label: 'Au hasard', color: '#ff7ad9', desc: 'Tiré au hasard à l\'ouverture de la file' }]].concat(Object.entries(Rules.PARTY.games)).map(([id, G]) =>
+      `<button class="${selectedParty === id ? 'active' : ''}" data-party="${id}" style="--c:${G.color}" title="${esc(G.desc)}">${G.icon} ${esc(G.label)}${G.coop ? ' 🤝' : ''}</button>`).join('');
+    $('boss-pick').querySelectorAll('[data-party]').forEach((b) => { b.onclick = () => { selectedParty = b.dataset.party; renderModes(); }; });
+  }
   const m = Rules.GAME_MODES[selectedMode];
   let desc = `<b style="color:${m.color}">${m.icon} ${m.label}</b> — ${m.desc}`;
+  if (selectedMode === 'party' && Rules.PARTY.games[selectedParty]) desc += `<br><b style="color:${Rules.PARTY.games[selectedParty].color}">${Rules.PARTY.games[selectedParty].label}</b> : ${Rules.PARTY.games[selectedParty].desc}`;
+  if (queue && queue.mode === 'party' && queue.party && ['queue', 'ready', 'battle'].includes(queue.phase)) desc += `<br>🎉 Mini-jeu de la file : <b>${Rules.PARTY.games[queue.party].icon} ${Rules.PARTY.games[queue.party].label}</b>`;
   if (selectedMode === 'boss') desc += `<br><b style="color:${Rules.BOSSES[selectedBoss].color}">${Rules.BOSSES[selectedBoss].name}</b> : ${Rules.BOSSES[selectedBoss].desc}`;
   const dv = queue && queue.diffVote;
   if (dv) {
@@ -71,10 +81,10 @@ function renderModes() {
   // Le bouton de lancement suit le mode de la file ouverte (ou le mode choisi s'il n'y a pas de file).
   const live = queue && ['queue', 'ready', 'battle'].includes(queue.phase) ? queue.mode : selectedMode;
   const liveBoss = Rules.BOSSES[queue && queue.boss && ['queue', 'ready', 'battle'].includes(queue.phase) ? queue.boss : selectedBoss];
-  $('start').textContent = live === 'boss' ? `${liveBoss.icon} LANCER LE COMBAT CONTRE ${liveBoss.short.toUpperCase()}` : live === 'dungeon' ? '🏰 LANCER LE RAID' : live === 'koth' ? '👑 LANCER LE ROI DE LA COLLINE' : live === 'clans' ? '⚔️ LANCER LA GUERRE DES CLANS' : live === 'gold' ? '🪙 LANCER LA RUÉE VERS L\'OR' : live === 'rush' ? '💀 LANCER LE BOSS RUSH' : live === 'tourney' ? '🏆 LANCER LE TOURNOI' : '⚔️ LANCER LA BATAILLE';
+  $('start').textContent = live === 'boss' ? `${liveBoss.icon} LANCER LE COMBAT CONTRE ${liveBoss.short.toUpperCase()}` : live === 'dungeon' ? '🏰 LANCER LE RAID' : live === 'koth' ? '👑 LANCER LE ROI DE LA COLLINE' : live === 'clans' ? '⚔️ LANCER LA GUERRE DES CLANS' : live === 'gold' ? '🪙 LANCER LA RUÉE VERS L\'OR' : live === 'rush' ? '💀 LANCER LE BOSS RUSH' : live === 'tourney' ? '🏆 LANCER LE TOURNOI' : live === 'party' ? '🎉 LANCER LA LOOTEUR-PARTY' : live === 'worldboss' ? '🎅 LANCER LE WORLD BOSS' : '⚔️ LANCER LA BATAILLE';
 }
 
-$('open').onclick = async () => (queue && queue.participants.length && queue.phase !== 'ended' && !await confirmBox('Rouvrir la file ? Les inscrits actuels seront retirés.')) || run('/api/admin/queue/open', { seconds: Math.round(Number($('duration').value) * 60), mode: selectedMode, boss: selectedBoss, difficulty: selectedMode === 'boss' ? selectedDiff : undefined });
+$('open').onclick = async () => (queue && queue.participants.length && queue.phase !== 'ended' && !await confirmBox('Rouvrir la file ? Les inscrits actuels seront retirés.')) || run('/api/admin/queue/open', { seconds: Math.round(Number($('duration').value) * 60), mode: selectedMode, boss: selectedMode === 'party' ? selectedParty : selectedBoss, difficulty: selectedMode === 'boss' ? selectedDiff : undefined });
 $('close').onclick = () => run('/api/admin/queue/close');
 $('reset').onclick = async () => {
   if (queue && queue.phase === 'battle' && !await confirmBox('Annuler la bataille en cours ? Aucune récompense de victoire ne sera donnée.')) return;
