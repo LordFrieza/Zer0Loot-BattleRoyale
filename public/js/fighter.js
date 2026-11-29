@@ -170,7 +170,7 @@
     if (!c) return;
     const t = performance.now();
     if (id === 'aura_or' || id === 'aura_malvorath' || id === 'aura_immortel' || id === 'aura_ether') { drawLegendAura(ctx, id, c, t); return; }
-    const rainbow = id === 'aura_arcenciel';
+    const rainbow = id === 'aura_arcenciel' || id === 'aura_fete';
     const col = (k) => (rainbow ? `hsl(${(t / 8 + k * 70) % 360}, 90%, 62%)` : c.color);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -191,7 +191,13 @@
       const py = 16 - ph * 34;
       ctx.globalAlpha = (1 - ph) * 0.9;
       ctx.fillStyle = col(k);
-      if (id === 'aura_flocons') {
+      if (id === 'aura_fete') {
+        // confettis multicolores qui tournoient
+        ctx.save(); ctx.translate(px, py); ctx.rotate(t / 300 + k);
+        ctx.fillStyle = ['#ff7ad9', '#ffd23f', '#29e7ff', '#7cff4f', '#ff6a5a', '#b07cff'][k];
+        ctx.fillRect(-2, -1, 4 * (1 - ph) + 1, 2.2);
+        ctx.restore();
+      } else if (id === 'aura_flocons') {
         // petits flocons à six branches qui tourbillonnent
         ctx.save(); ctx.translate(px, py); ctx.rotate(t / 500 + k);
         ctx.strokeStyle = col(k); ctx.lineWidth = 0.8; const r = 3 * (1 - ph) + 1;
@@ -334,6 +340,15 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    if (id === 'cape_artificier') {
+      ctx.save(); ctx.clip();
+      // rayures de pétards et bas qui fume
+      ctx.fillStyle = c.trim; for (let k = 0; k < 4; k++) ctx.fillRect(-22 + k * 7, -9, 2.4, 30);
+      ctx.restore();
+      const t = performance.now();
+      for (let k = 0; k < 4; k++) { const ph = ((t / 500) + k / 4) % 1; ctx.globalAlpha = 1 - ph; ctx.fillStyle = k % 2 ? '#ffd23f' : '#ff6a1f'; ctx.beginPath(); ctx.arc(-22 + wave + Math.sin(k * 2 + t / 200) * 3, 15 - ph * 14, 1.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
     if (id === 'manteau_abysses' || id === 'cape_conquerant') {
       ctx.save();
       ctx.clip();
@@ -380,6 +395,15 @@
       roundRect(ctx, 0.5, 13.5, 8.5, 6, 2); ctx.fill();
       ctx.fillStyle = shade(c.color, 0.35); ctx.fillRect(-8.5, 13.5, 8, 1.4); ctx.fillRect(0.5, 13.5, 8.5, 1.4);
       ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(-6.8, 15.2, 1.2, 2.8); ctx.fillRect(2.2, 15.2, 1.2, 2.8);
+    }
+    if (id === 'patins_glace') {
+      // bottines blanches à lacets et lames qui brillent
+      ctx.fillStyle = c.color;
+      roundRect(ctx, -8.5, 12.5, 8, 6.5, 2); ctx.fill(); roundRect(ctx, 0.5, 12.5, 8.5, 6.5, 2); ctx.fill();
+      ctx.strokeStyle = '#9aa0b0'; ctx.lineWidth = 0.6;
+      for (const x of [-6, 3]) for (let y = 13.5; y < 17; y += 1.5) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3, y); ctx.stroke(); }
+      ctx.save(); ctx.shadowColor = c.trim; ctx.shadowBlur = 4; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-9.5, 20.6); ctx.lineTo(0, 20.6); ctx.moveTo(-0.2, 20.6); ctx.lineTo(10.5, 20.6); ctx.stroke(); ctx.restore();
     }
     if (id === 'chaussons_palais') {
       // pompons dorés
@@ -535,6 +559,26 @@
         ctx.fillStyle = 'rgba(255,255,255,.4)';
         ctx.fillRect(1.4, -18.4, 1.2, 1); ctx.fillRect(6.4, -18.4, 1.2, 1);
         break;
+      case 'visiere_laser': {
+        // visière rouge qui balaie
+        ctx.save();
+        ctx.fillStyle = '#1a1a24'; roundRect(ctx, -1, -20.2, 12.5, 6, 2.5); ctx.fill();
+        ctx.shadowColor = c.color; ctx.shadowBlur = 7;
+        ctx.fillStyle = c.color; roundRect(ctx, 0, -19, 10.5, 3.6, 1.6); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(0.5 + ((performance.now() / 120) % 9), -18.6, 1.4, 2.8);
+        ctx.restore();
+        break;
+      }
+      case 'masque_runique': {
+        // demi-masque violet, runes qui luisent
+        ctx.save();
+        ctx.fillStyle = c.color; ctx.beginPath(); ctx.moveTo(-1, -21); ctx.lineTo(11, -21); ctx.lineTo(11, -14); ctx.quadraticCurveTo(5, -11.5, -1, -14); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1a0a2a'; ctx.beginPath(); ctx.ellipse(2.8, -17, 1.6, 1.2, 0, 0, Math.PI * 2); ctx.ellipse(7.8, -17, 1.6, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = c.trim; ctx.shadowBlur = 5 + Math.sin(performance.now() / 250) * 3; ctx.strokeStyle = c.trim; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(5.3, -20.5); ctx.lineTo(5.3, -18.5); ctx.moveTo(4.3, -19.5); ctx.lineTo(6.3, -19.5); ctx.moveTo(0.5, -14.6); ctx.lineTo(2, -15.6); ctx.moveTo(10, -14.6); ctx.lineTo(8.6, -15.6); ctx.stroke();
+        ctx.restore();
+        break;
+      }
       case 'monocle':
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(7.6, -16.8, 2.8, 0, Math.PI * 2); ctx.stroke();
@@ -874,6 +918,30 @@
         if (id === 'bonnet_pere_grokk') { ctx.save(); ctx.shadowColor = '#ffd34a'; ctx.shadowBlur = 8; ctx.fillStyle = '#ffd34a'; ctx.fillRect(-11, -23.4, 22, 1.4); ctx.restore(); }
         break;
       }
+      case 'casque_pique': {
+        // casque rond à pointes (comme la boule)
+        drawHelmet(ctx, c.color);
+        ctx.fillStyle = c.trim; ctx.strokeStyle = INK; ctx.lineWidth = 0.8;
+        for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { ctx.save(); ctx.translate(0, -17); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.lineTo(0, -16); ctx.lineTo(2, -9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        break;
+      }
+      case 'toque_chef': {
+        // toque de chef bien gonflée
+        ctx.fillStyle = c.color;
+        roundRect(ctx, -8, -28, 16, 7, 1.5); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-5, -31, 5, 0, Math.PI * 2); ctx.arc(0, -34, 6, 0, Math.PI * 2); ctx.arc(5, -31, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = c.color; ctx.fillRect(-7.3, -30, 14.6, 6);
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 0.8; for (const x of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(x, -27.5); ctx.lineTo(x, -22); ctx.stroke(); }
+        break;
+      }
+      case 'chapeau_cowboy': {
+        // chapeau de shérif : bord large, étoile dorée
+        ctx.beginPath(); ctx.ellipse(0, -22.5, 16, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-9, -23); ctx.quadraticCurveTo(-10, -35, -3, -34); ctx.lineTo(0, -31); ctx.lineTo(3, -34); ctx.quadraticCurveTo(10, -35, 9, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3a2210'; ctx.fillRect(-9, -26.5, 18, 2.6);
+        ctx.fillStyle = c.trim; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k / 10) * Math.PI * 2; const r = k % 2 ? 1.1 : 2.6; ctx.lineTo(Math.cos(a) * r, -29 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+        break;
+      }
       case 'chapeau_fete': {
         // chapeau pointu de fête à rayures, pompon doré
         ctx.save();
@@ -1006,6 +1074,14 @@
         ctx.fillStyle = '#e8343a'; ctx.beginPath(); ctx.arc(-6, -6, 1.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(-6, -4.8); ctx.lineTo(-5, -2.5); ctx.lineTo(-7, -2.5); ctx.closePath(); ctx.fill();
         break;
+      case 'armure_rempart':
+        // plastron de pierre taillée, rivets dorés, créneaux en haut
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.8;
+        for (let y = -8; y < 10; y += 4) for (let x = (y / 4) % 2 ? -12 : -10; x < 10; x += 5) ctx.strokeRect(x, y, 5, 4);
+        ctx.fillStyle = shade(c.color, 0.25); for (const x of [-8, -3, 2, 7]) ctx.fillRect(x - 1.5, -8, 3, 2.4);
+        ctx.fillStyle = c.trim; for (const [x, y] of [[-7, -2], [7, -2], [-7, 6], [7, 6]]) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(3, 0); ctx.lineTo(0, 5); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill();
+        break;
       case 'pull_noel':
         // pull jacquard : bandes de motifs blancs, sapin vert au milieu
         ctx.fillStyle = c.trim;
@@ -1101,6 +1177,14 @@
         ctx.fillStyle = INK;
         ctx.fillRect(-1.5, 4.4, 1.1, 1.1); ctx.fillRect(0.5, 4.4, 1.1, 1.1);
         break;
+      case 'mawashi':
+        // large ceinture de sumo, nœud dans le dos et franges (sagari)
+        ctx.fillStyle = c.color; ctx.fillRect(-10.5, 2.5, 21, 6);
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-10.5, 2.5, 21, 1.5);
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 0.9;
+        for (let x = -7; x <= 7; x += 2.3) { ctx.beginPath(); ctx.moveTo(x, 8.5); ctx.lineTo(x + Math.sin(performance.now() / 300 + x) * 0.6, 13); ctx.stroke(); }
+        ctx.fillStyle = shade(c.color, -0.25); roundRect(ctx, -12, 3, 4, 5, 1.5); ctx.fill();
+        break;
       case 'ceinture_tresor':
         // ceinture garnie de pièces et de gemmes
         ctx.fillStyle = c.color; ctx.fillRect(-10, 4, 20, 3);
@@ -1143,6 +1227,11 @@
       ctx.restore();
       ctx.fillStyle = '#d8d8e0';
       for (const a of [-0.9, 0, 0.9]) { ctx.beginPath(); ctx.moveTo(x + Math.cos(a - 1.57) * 3.4, y + Math.sin(a - 1.57) * 3.4); ctx.lineTo(x + Math.cos(a - 1.57) * 6.5, y + Math.sin(a - 1.57) * 6.5); ctx.lineTo(x + Math.cos(a - 1.3) * 3.4, y + Math.sin(a - 1.3) * 3.4); ctx.fill(); }
+    } else if (id === 'gants_trieur') {
+      // gants dorés avec un petit nœud de ruban
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - 1.2, y - 1.2, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c.trim;
+      ctx.beginPath(); ctx.ellipse(x - 1.6, y + 3.4, 1.6, 0.9, -0.5, 0, Math.PI * 2); ctx.ellipse(x + 1.6, y + 3.4, 1.6, 0.9, 0.5, 0, Math.PI * 2); ctx.fill();
     } else if (id === 'griffes') {
       ctx.fillStyle = c.trim;
       for (const dy of [-2, 0, 2]) { ctx.beginPath(); ctx.moveTo(x + 2.5, y + dy - 0.7); ctx.lineTo(x + 7, y + dy); ctx.lineTo(x + 2.5, y + dy + 0.7); ctx.fill(); }

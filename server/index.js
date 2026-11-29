@@ -1755,6 +1755,10 @@ battle.on('partyEnd', (result, fighters) => {
     game.bump(user.character, 'partyGames');
     const won = medal ? medal === 'or' : rank === 1;
     if (won) game.bump(user.character, 'partyWins');
+    // succès propres au mini-jeu (victoires, records, monstres démasqués, plats servis…)
+    const cu = Rules.partyCounterUpdates(result.game, row, won);
+    for (const [k, n] of Object.entries(cu.add)) game.bump(user.character, k, n);
+    for (const [k, v] of Object.entries(cu.max)) user.character.counters[k] = Math.max(user.character.counters[k] || 0, v);
     io.to('user:' + user.id).emit('reward', { type: 'party', reward, levels, rank, medal });
     recordBattle(f, user, won ? 'win' : 'end', { party: result.game, rank, score: row ? row.score : 0, medal: medal || undefined });
     pushMe(user);

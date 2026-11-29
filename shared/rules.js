@@ -475,6 +475,40 @@
     { id: 'party25', metric: 'partyGames', goal: 25, name: 'Pilier de la fête', desc: 'Jouer 25 parties de Looteur-Party', gold: 2000 },
     { id: 'partywin1', metric: 'partyWins', goal: 1, name: 'Roi de la fête', desc: 'Gagner un mini-jeu de Looteur-Party (ou décrocher l\'or en coopération)', gold: 500 },
     { id: 'partywin10', metric: 'partyWins', goal: 10, name: 'Légende de la fête', desc: 'Gagner 10 mini-jeux de Looteur-Party', gold: 3000 },
+    // Looteur-Party : un groupe de succès par mini-jeu
+    { id: 'laser1', metric: 'pwLasers', goal: 1, name: 'Ninja des lasers', desc: 'Gagner une partie de Laser mortel', gold: 300 },
+    { id: 'laser10', metric: 'pwLasers', goal: 10, name: 'Fantôme rouge', desc: 'Gagner 10 parties de Laser mortel', gold: 2000 },
+    { id: 'laser80', metric: 'pLaserBest', goal: 80, name: 'Inarrêtable', desc: 'Survivre 80 secondes au Laser mortel', gold: 1200 },
+    { id: 'tri40', metric: 'pTriBest', goal: 40, name: 'Lutin trieur', desc: 'Marquer 40 points au Tapis trieur', gold: 300 },
+    { id: 'tri100', metric: 'pTriBest', goal: 100, name: 'Maître trieur', desc: 'Marquer 100 points au Tapis trieur', gold: 2000 },
+    { id: 'trihidden', metric: 'pTriHidden', goal: 50, name: 'Détecteur de monstres', desc: 'Démasquer 50 monstres cachés dans les paquets du Tapis trieur', gold: 1500 },
+    { id: 'tri5', metric: 'pwTri', goal: 5, name: 'Champion du tri', desc: 'Gagner 5 parties de Tapis trieur', gold: 1200 },
+    { id: 'boule25', metric: 'pBouleCrush', goal: 25, name: 'Rouleau compresseur', desc: 'Écraser 25 joueurs avec la Boule à piques', gold: 600 },
+    { id: 'boule100', metric: 'pBouleCrush', goal: 100, name: 'Écrabouilleur', desc: 'Écraser 100 joueurs avec la Boule à piques', gold: 2500 },
+    { id: 'boulesurv', metric: 'pBouleSurvive', goal: 10, name: 'Insaisissable', desc: 'Tenir jusqu\'au bout face à la Boule à piques 10 fois', gold: 1200 },
+    { id: 'cuisine20', metric: 'pCuisineServed', goal: 20, name: 'Commis de cuisine', desc: 'Servir 20 plats en Cuisine en folie', gold: 400 },
+    { id: 'cuisine200', metric: 'pCuisineServed', goal: 200, name: 'Toque d\'or', desc: 'Servir 200 plats en Cuisine en folie', gold: 3000 },
+    { id: 'cuisinegold', metric: 'pwCuisine', goal: 5, name: 'Chef étoilé', desc: 'Décrocher 5 médailles d\'or en Cuisine en folie', gold: 2000 },
+    { id: 'sol1', metric: 'pwSol', goal: 1, name: 'Patineur', desc: 'Gagner une partie de Sol fragile', gold: 300 },
+    { id: 'sol10', metric: 'pwSol', goal: 10, name: 'Roi de la banquise', desc: 'Gagner 10 parties de Sol fragile', gold: 2000 },
+    { id: 'sol60', metric: 'pSolBest', goal: 60, name: 'Pied léger', desc: 'Tenir 60 secondes sur le Sol fragile', gold: 800 },
+    { id: 'patate50', metric: 'pPatatePass', goal: 50, name: 'Patate brûlante', desc: 'Refiler la bombe 50 fois à la Patate chaude', gold: 500 },
+    { id: 'patate200', metric: 'pPatatePass', goal: 200, name: 'Jongleur d\'explosifs', desc: 'Refiler la bombe 200 fois à la Patate chaude', gold: 2000 },
+    { id: 'patate5', metric: 'pwPatate', goal: 5, name: 'Démineur', desc: 'Gagner 5 parties de Patate chaude', gold: 1200 },
+    { id: 'runes6', metric: 'pRunesBest', goal: 6, name: 'Bonne mémoire', desc: 'Réussir 6 manches d\'affilée aux Runes de Simon', gold: 600 },
+    { id: 'runes10', metric: 'pRunesBest', goal: 10, name: 'Mémoire d\'éléphant', desc: 'Réussir 10 manches aux Runes de Simon', gold: 2500 },
+    { id: 'runeswin', metric: 'pwRunes', goal: 5, name: 'Mage des runes', desc: 'Gagner 5 parties de Runes de Simon', gold: 1200 },
+    { id: 'duel20', metric: 'pDuelRounds', goal: 20, name: 'Gâchette', desc: 'Gagner 20 manches de Dégaine !', gold: 500 },
+    { id: 'duelfast', metric: 'pDuelFast', goal: 10, name: 'Plus rapide que son ombre', desc: 'Gagner 10 manches de Dégaine ! en moins de 0,35 s', gold: 1500 },
+    { id: 'duelwin', metric: 'pwDuel', goal: 5, name: 'Shérif', desc: 'Gagner 5 parties de Dégaine !', gold: 1200 },
+    { id: 'sumo1', metric: 'pwSumo', goal: 1, name: 'Lutteur', desc: 'Gagner une partie de Sumo glissant', gold: 300 },
+    { id: 'sumo10', metric: 'pwSumo', goal: 10, name: 'Yokozuna', desc: 'Gagner 10 parties de Sumo glissant', gold: 2000 },
+    { id: 'chateau200', metric: 'pChateauKills', goal: 200, name: 'Gardien des remparts', desc: 'Abattre 200 monstres en Défense du château', gold: 600 },
+    { id: 'chateau1000', metric: 'pChateauKills', goal: 1000, name: 'Fléau des gobelins', desc: 'Abattre 1 000 monstres en Défense du château', gold: 3000 },
+    { id: 'chateaugold', metric: 'pwChateau', goal: 5, name: 'Héros du royaume', desc: 'Décrocher 5 médailles d\'or en Défense du château', gold: 2000 },
+    { id: 'partyall5', metric: 'partyAllWon', goal: 5, name: 'Polyvalent', desc: 'Gagner 5 mini-jeux différents de Looteur-Party', gold: 1500 },
+    { id: 'partyall10', metric: 'partyAllWon', goal: 10, name: 'Touche-à-tout', desc: 'Gagner chacun des 10 mini-jeux de Looteur-Party', gold: 5000 },
+    { id: 'party100', metric: 'partyGames', goal: 100, name: 'Âme de la fête', desc: 'Jouer 100 parties de Looteur-Party', gold: 4000 },
     { id: 'contest1', metric: 'fishContest', goal: 1, name: 'Roi de l\'étang', desc: 'Gagner le concours de pêche du jour', gold: 500 },
     { id: 'contest10', metric: 'fishContest', goal: 10, name: 'Légende du ponton', desc: 'Gagner 10 concours de pêche du jour', gold: 3000 },
   ];
@@ -486,9 +520,11 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'partyGames', 'partyWins'];
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'partyGames', 'partyWins',
+    'pwLasers', 'pwTri', 'pwBoule', 'pwCuisine', 'pwSol', 'pwPatate', 'pwRunes', 'pwDuel', 'pwSumo', 'pwChateau',
+    'pLaserBest', 'pTriBest', 'pTriHidden', 'pBouleCrush', 'pBouleSurvive', 'pCuisineServed', 'pSolBest', 'pPatatePass', 'pRunesBest', 'pDuelRounds', 'pDuelFast', 'pChateauKills'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
-  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss'];
+  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss', 'pLaserBest', 'pTriBest', 'pSolBest', 'pRunesBest'];
   // Exploit « vaincre ce boss seul » : compteur incrémenté par boss.
   const SOLO_BOSS_COUNTER = { troll: 'soloTroll', dragon: 'soloDragon', sorcier: 'soloSorcier', mimic: 'soloMimic', liche: 'soloLiche', maexxna: 'soloMaexxna', ether: 'soloEther', lilith: 'soloLilith', daedra: 'soloDaedra' };
   // Victoires contre chaque boss (Combat de Boss et Défi des boss confondus).
@@ -503,6 +539,7 @@
     if (metric === 'level') return character.level || 1;
     if (metric === 'cosmetics') return (character.owned || []).filter((id) => !(COSMETICS[id] && COSMETICS[id].empty)).length; // les articles « Vide » ne comptent pas
     if (metric === 'setPieces') return Math.max(0, ...setBonus(character.equipment).sets.map((x) => x.pieces));
+    if (metric === 'partyAllWon') return Object.values(PARTY_WIN_COUNTER).filter((k) => character.counters && character.counters[k] > 0).length; // mini-jeux différents gagnés
     return (character.counters && character.counters[metric]) || 0;
   }
 
@@ -1245,6 +1282,37 @@
     },
   };
   const PARTY_GAMES = Object.keys(PARTY.games);
+  // Compteur des victoires de chaque mini-jeu (en coopération : médaille d'or)
+  const PARTY_WIN_COUNTER = { lasers: 'pwLasers', tri: 'pwTri', boule: 'pwBoule', cuisine: 'pwCuisine', sol: 'pwSol', patate: 'pwPatate', runes: 'pwRunes', duel: 'pwDuel', sumo: 'pwSumo', chateau: 'pwChateau' };
+  /*
+   * Compteurs de succès d'un joueur à la fin d'un mini-jeu : row = sa ligne du classement (avec `stats` : survie, points,
+   * monstres démasqués, écrasés, plats servis, passes, manches, réactions, monstres abattus), won = victoire.
+   * Renvoie { add: { compteur: n }, max: { compteur: valeur } } (max : record, gardé s'il est meilleur).
+   */
+  // Succès de la Looteur-Party : mini-jeu de chaque compteur (« party » = tout le mode), pour le filtre de l'onglet Succès
+  const PARTY_METRIC_GAME = {
+    partyGames: 'party', partyWins: 'party', partyAllWon: 'party',
+    pLaserBest: 'lasers', pTriBest: 'tri', pTriHidden: 'tri', pBouleCrush: 'boule', pBouleSurvive: 'boule', pCuisineServed: 'cuisine',
+    pSolBest: 'sol', pPatatePass: 'patate', pRunesBest: 'runes', pDuelRounds: 'duel', pDuelFast: 'duel', pChateauKills: 'chateau',
+  };
+  for (const [g, k] of Object.entries(PARTY_WIN_COUNTER)) PARTY_METRIC_GAME[k] = g;
+  for (const a of ACHIEVEMENTS) if (PARTY_METRIC_GAME[a.metric]) a.party = PARTY_METRIC_GAME[a.metric];
+  function partyCounterUpdates(game, row, won) {
+    const st = (row && row.stats) || {};
+    const add = {}; const max = {};
+    if (won && PARTY_WIN_COUNTER[game]) add[PARTY_WIN_COUNTER[game]] = 1;
+    const put = (k, v) => { if (v > 0) add[k] = (add[k] || 0) + v; };
+    if (game === 'lasers') max.pLaserBest = st.survived || 0;
+    if (game === 'sol') max.pSolBest = st.survived || 0;
+    if (game === 'tri') { max.pTriBest = st.score || 0; put('pTriHidden', st.hidden || 0); }
+    if (game === 'boule') { put('pBouleCrush', st.crush || 0); if (st.lasted) put('pBouleSurvive', 1); }
+    if (game === 'cuisine') put('pCuisineServed', st.served || 0);
+    if (game === 'patate') put('pPatatePass', st.passes || 0);
+    if (game === 'runes') max.pRunesBest = st.rounds || 0;
+    if (game === 'duel') { put('pDuelRounds', st.rounds || 0); put('pDuelFast', st.fast || 0); }
+    if (game === 'chateau') put('pChateauKills', st.kills || 0);
+    return { add, max };
+  }
   // Médaille d'une partie en coopération (Cuisine : plats servis ; Château : % de vie restante)
   function partyMedal(gameId, value, players = 1) {
     const G = PARTY.games[gameId];
@@ -4005,6 +4073,18 @@
     bois_dores: { slot: 'hat', label: 'Bois de renne dorés', price: 0, color: '#ffcc33', trim: '#fff4b0', unlock: { metric: 'xmasStars', goal: 5, desc: 'Attraper 5 étoiles filantes (décembre)' } },
     aura_flocons: { slot: 'aura', label: 'Tourbillon de flocons', price: 0, color: '#e8f8ff', unlock: { metric: 'xmasFlakes', goal: 10, desc: 'Attraper 10 flocons d\'or (décembre)' } },
     cape_neige: { slot: 'cape', label: 'Cape des neiges', price: 0, color: '#eef6ff', trim: '#8ac8ff', unlock: { metric: 'xmasEvents', goal: 25, desc: 'Attraper 25 merveilles de Noël (décembre)' } },
+    // Looteur-Party : un skin d'exploit par mini-jeu
+    visiere_laser: { slot: 'face', label: 'Visière laser', price: 0, color: '#ff3b5c', unlock: { metric: 'pwLasers', goal: 10, desc: 'Gagner 10 parties de Laser mortel' } },
+    gants_trieur: { slot: 'gloves', label: 'Gants du trieur', price: 0, color: '#ffd23f', trim: '#c8302a', unlock: { metric: 'pTriHidden', goal: 50, desc: 'Démasquer 50 monstres cachés au Tapis trieur' } },
+    casque_pique: { slot: 'hat', label: 'Casque à pointes', price: 0, color: '#6a6a80', trim: '#e8e8f8', unlock: { metric: 'pBouleCrush', goal: 100, desc: 'Écraser 100 joueurs avec la Boule à piques' } },
+    toque_chef: { slot: 'hat', label: 'Toque de chef', price: 0, color: '#ffffff', trim: '#e0e0e8', unlock: { metric: 'pwCuisine', goal: 5, desc: 'Décrocher 5 médailles d\'or en Cuisine en folie' } },
+    patins_glace: { slot: 'shoes', label: 'Patins à glace', price: 0, color: '#f2f6ff', trim: '#9ad8ff', unlock: { metric: 'pwSol', goal: 10, desc: 'Gagner 10 parties de Sol fragile' } },
+    cape_artificier: { slot: 'cape', label: 'Cape de l\'artificier', price: 0, color: '#2a2a3a', trim: '#ff8a3a', unlock: { metric: 'pPatatePass', goal: 200, desc: 'Refiler la bombe 200 fois à la Patate chaude' } },
+    masque_runique: { slot: 'face', label: 'Masque runique', price: 0, color: '#9a7bff', trim: '#e0d0ff', unlock: { metric: 'pRunesBest', goal: 10, desc: 'Réussir 10 manches aux Runes de Simon' } },
+    chapeau_cowboy: { slot: 'hat', label: 'Chapeau du shérif', price: 0, color: '#7a4a22', trim: '#ffd23f', unlock: { metric: 'pwDuel', goal: 5, desc: 'Gagner 5 parties de Dégaine !' } },
+    mawashi: { slot: 'belt', label: 'Mawashi du yokozuna', price: 0, color: '#2a2a6a', trim: '#f2f2f2', unlock: { metric: 'pwSumo', goal: 10, desc: 'Gagner 10 parties de Sumo glissant' } },
+    armure_rempart: { slot: 'chest', label: 'Armure des remparts', price: 0, color: '#8a8a96', trim: '#ffd23f', unlock: { metric: 'pChateauKills', goal: 1000, desc: 'Abattre 1 000 monstres en Défense du château' } },
+    aura_fete: { slot: 'aura', label: 'Aura de la fête', price: 0, legend: true, color: '#ff7ad9', unlock: { metric: 'partyAllWon', goal: 10, desc: 'Gagner chacun des 10 mini-jeux de Looteur-Party' } },
     chapeau_fete: { slot: 'hat', label: 'Chapeau de fête', price: 0, color: '#ff7ad9', trim: '#ffd23f', unlock: { metric: 'partyWins', goal: 5, desc: 'Gagner 5 mini-jeux de Looteur-Party' } },
     grokk_noel: { slot: 'body', label: 'Grokk de Noël', price: 0, color: '#e8343a', transform: 'pere_grokk', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     peau_spectre: { slot: 'body', label: 'Forme spectrale', price: 0, color: '#b8d8ff', unlock: { metric: 'heroSorcier', goal: 1, desc: 'Vaincre le Magicien des ténèbres en Défi des boss, en Héroïque ou Légendaire' } },
@@ -4250,7 +4330,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward,
+    WORLD_BOSS, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

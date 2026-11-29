@@ -2392,7 +2392,7 @@ function renderShop() {
       const fmtN = (n) => Number(n).toLocaleString('fr-FR');
       const ci = it.cls && Rules.CLASS_INFO[it.cls];
       return `<div class="shop-item ${owned ? 'owned' : ''} ${locked ? 'locked' : ''} ${it.unlock ? 'exploit' : ''} ${it.legend ? 'legend' : ''} ${trying === id ? 'trying' : ''}" data-try="${id}">
-        ${it.legend ? '<div class="shop-legend">✦ Légende</div>' : ''}${it.season === 'xmas' ? '<div class="shop-legend xmas">🎄 Noël</div>' : ''}
+        ${it.legend ? '<div class="shop-legend">✦ Légende</div>' : ''}${it.season === 'xmas' ? '<div class="shop-legend xmas">🎄 Noël</div>' : ''}${it.unlock && Rules.PARTY_METRIC_GAME[it.unlock.metric] ? `<div class="shop-legend party">${(Rules.PARTY.games[Rules.PARTY_METRIC_GAME[it.unlock.metric]] || { icon: '🎉' }).icon} Party</div>` : ''}
         <canvas width="110" height="100" data-shopcv="${id}"></canvas>
         <div class="shop-name">${esc(it.label)}</div>
         ${ci ? `<div class="shop-cls" style="color:${ci.color}">${ci.icon} ${ci.label}</div>` : ''}
@@ -2501,7 +2501,7 @@ function renderAchievements() {
     + (c.title ? ' <button class="secondary small" id="title-clear">Retirer le titre</button>' : '');
   if ($('title-clear')) $('title-clear').onclick = () => act('/api/title', { id: null }, 'unequip');
 
-  const filters = [['next', 'À suivre'], ['claim', 'À récupérer'], ['progress', 'En cours'], ['done', 'Terminés'], ['all', 'Tous']];
+  const filters = [['next', 'À suivre'], ['claim', 'À récupérer'], ['progress', 'En cours'], ['done', 'Terminés'], ['party', '🎉 Looteur-Party'], ['all', 'Tous']];
   // « À suivre » : les récompenses à récupérer + le prochain palier non terminé de chaque série.
   const nextIds = new Set();
   const seen = new Set();
@@ -2516,7 +2516,8 @@ function renderAchievements() {
     || (achFilter === 'next' && nextIds.has(a.id))
     || (achFilter === 'claim' && st.done && !st.claimed)
     || (achFilter === 'progress' && !st.done)
-    || (achFilter === 'done' && st.done))
+    || (achFilter === 'done' && st.done)
+    || (achFilter === 'party' && a.party))
     .sort((x, y) => (y.st.done && !y.st.claimed) - (x.st.done && !x.st.claimed));
   $('ach-grid').innerHTML = shown.map(({ a, st }) => {
     const pctDone = Math.round((st.value / a.goal) * 100);
@@ -2529,7 +2530,7 @@ function renderAchievements() {
         : `<button class="small secondary" data-title="${a.id}">🏷️ Porter le titre</button>`);
     }
     return `<div class="ach ${st.done ? 'done' : ''} ${st.done && !st.claimed ? 'claimable' : ''}">
-      <div class="ach-name"><span>${st.done ? '🏅' : '🔒'} ${esc(a.name)}</span><span class="muted">${a.gold} 🪙</span></div>
+      <div class="ach-name"><span>${st.done ? '🏅' : '🔒'} ${a.party ? `<span title="Looteur-Party${Rules.PARTY.games[a.party] ? ' : ' + esc(Rules.PARTY.games[a.party].label) : ''}">${Rules.PARTY.games[a.party] ? Rules.PARTY.games[a.party].icon : '🎉'}</span> ` : ''}${esc(a.name)}</span><span class="muted">${a.gold} 🪙</span></div>
       <div class="muted">${esc(a.desc)}</div>
       <div class="bar"><div style="width:${pctDone}%"></div></div>
       <div class="muted" style="font-size:12px">${st.value} / ${a.goal}</div>

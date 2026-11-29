@@ -456,7 +456,11 @@ de la file, confirme les `!join` et annonce le vainqueur.
     (coopération contre des groupes de monstres et des hordes). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
     2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
     l'équipe (or, argent, bronze). Pas de paris, pas de potion consommée. Succès « Fêtard », « Roi de la fête »… et le
-    chapeau de fête (5 victoires).
+    chapeau de fête (5 victoires). Chaque mini-jeu a aussi ses propres succès (filtre « 🎉 Looteur-Party » de l'onglet
+    Succès : victoires, records de survie ou de points, monstres démasqués, joueurs écrasés, plats servis, passes de la
+    bombe, manches de runes, tirs éclair, monstres abattus) et son skin d'exploit : visière laser, gants du trieur, casque
+    à pointes, toque de chef, patins à glace, cape de l'artificier, masque runique, chapeau du shérif, mawashi du
+    yokozuna, armure des remparts. Gagner les 10 mini-jeux donne « Touche-à-tout » et la légendaire aura de la fête.
   - **Tournoi** (dès 2 joueurs, 32 au plus) : un **tableau à élimination directe**. Les combattants sont classés par
     puissance et appariés dans l'ordre (les plus forts ensemble, les plus faibles ensemble) ; avec un nombre impair, les
     trois plus faibles se départagent dans un **1v1v1** (même règle aux tours suivants : 7 joueurs → 2 duels + 1v1v1, puis

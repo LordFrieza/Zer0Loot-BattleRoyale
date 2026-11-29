@@ -2248,3 +2248,4 @@ body.party-on { overflow: hidden; }
 .party-stage.fs-on:fullscreen .party-pad, .party-stage.pseudo-fs .party-pad { position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 5; pointer-events: none; padding: 0; }
 .party-stage.fs-on .party-pad > *, .party-stage.pseudo-fs .party-pad > * { pointer-events: auto; opacity: .8; }
 @media (max-width: 700px) { .party-head .muted { display: none; } .party-ov { padding: 6px; } }
+.shop-legend.party { left: auto; right: 6px; background: linear-gradient(90deg, #ff7ad9, #b83cff); color: #fff; }

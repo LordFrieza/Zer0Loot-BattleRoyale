@@ -331,3 +331,73 @@ test('[PARTY-9] fin : classement ex aequo, récompenses par place ou médaille, 
   battle.result = null;
   require('../server/index').io.close();
 });
+
+test('[PARTY-11] succès par mini-jeu : statistiques de fin de partie, compteurs, records, mini-jeux différents gagnés', () => {
+  // au moins deux succès par mini-jeu, et des succès du mode entier
+  for (const g of Rules.PARTY_GAMES) assert.ok(Rules.ACHIEVEMENTS.filter((a) => a.party === g).length >= 2, g);
+  assert.ok(Rules.ACHIEVEMENTS.filter((a) => a.party === 'party').length >= 5);
+  // statistiques remontées par le classement
+  let S = start('tri', humans(2));
+  S.players[0].score = 12; S.players[0].hiddenOk = 3; S.done = true;
+  let r = party.result(S);
+  assert.deepStrictEqual(r.ranking.find((x) => x.key === 'u0').stats, { score: 12, hidden: 3 });
+  S = start('duel', humans(2));
+  run(S, 1.3); S.d.stageT = S.d.fireAt; party.tick(S, 0.05);
+  const want = S.d.want;
+  party.input(S, 'u1', want === 'tir' ? { a: 1 } : { mx: want === 'droite' ? 1 : want === 'gauche' ? -1 : 0, my: want === 'bas' ? 1 : want === 'haut' ? -1 : 0 });
+  party.tick(S, 0.05);
+  S.done = true;
+  assert.deepStrictEqual(party.result(S).ranking.find((x) => x.key === 'u1').stats, { rounds: 1, fast: 1 });
+  S = start('patate', humans(3));
+  party.GAMES.patate.give(S, S.players[0]); S.d.lastAt = -9; S.d.next = 99;
+  Object.assign(S.players[0], { x: 300, y: 300 }); Object.assign(S.players[1], { x: 310, y: 300 }); Object.assign(S.players[2], { x: 900, y: 480 });
+  party.tick(S, 0.05); S.done = true;
+  assert.strictEqual(party.result(S).ranking.find((x) => x.key === 'u0').stats.passes, 1);
+  S = start('boule', humans(2));
+  S.t = P.games.boule.duration; S.done = true;
+  const runner = party.result(S).ranking.find((x) => !x.ball);
+  assert.strictEqual(runner.stats.lasted, true, 'tenu jusqu\'au bout');
+  // compteurs tirés du résultat
+  assert.deepStrictEqual(Rules.partyCounterUpdates('tri', { stats: { score: 42, hidden: 3 } }, true), { add: { pwTri: 1, pTriHidden: 3 }, max: { pTriBest: 42 } });
+  assert.deepStrictEqual(Rules.partyCounterUpdates('chateau', { stats: { kills: 17 } }, false), { add: { pChateauKills: 17 }, max: {} });
+  assert.deepStrictEqual(Rules.partyCounterUpdates('runes', { stats: { rounds: 7 } }, false), { add: {}, max: { pRunesBest: 7 } });
+  assert.deepStrictEqual(Rules.partyCounterUpdates('boule', { stats: { lasted: true } }, true), { add: { pwBoule: 1, pBouleSurvive: 1 }, max: {} });
+  // mini-jeux différents gagnés
+  const c = game.newCharacter();
+  c.counters.pwLasers = 3; c.counters.pwSumo = 1;
+  assert.strictEqual(Rules.achievementValue(c, 'partyAllWon'), 2);
+  for (const k of Object.values(Rules.PARTY_WIN_COUNTER)) c.counters[k] = 1;
+  assert.strictEqual(Rules.achievementValue(c, 'partyAllWon'), 10);
+  assert.ok(Rules.achievementState(c, Rules.achievementById('partyall10')).done);
+  // écouteur partyEnd : compteurs et records appliqués
+  const { battle, io } = require('../server/index');
+  const user = { id: 'pty2', username: 'Trieuse', role: 'player', character: game.newCharacter() };
+  db.state.users.pty2 = user;
+  user.character.counters.pTriBest = 50;
+  battle.mode = 'party';
+  battle.result = { mode: 'party', game: 'tri', ranking: [{ rank: 1, key: 'upty2', name: 'Trieuse', score: 30, stats: { score: 30, hidden: 4 } }] };
+  battle.emit('partyEnd', battle.result, [{ key: 'upty2', userId: 'pty2', name: 'Trieuse', kills: 0, dealt: 0, taken: 0, alive: true }]);
+  const k = user.character.counters;
+  assert.deepStrictEqual([k.pwTri, k.pTriHidden, k.pTriBest], [1, 4, 50], 'record gardé s\'il est meilleur');
+  battle.mode = 'br'; battle.result = null;
+  io.close();
+});
+
+test('[PARTY-12] un skin d\'exploit par mini-jeu, l\'aura de la fête pour les avoir tous gagnés ; migration sans perte', () => {
+  const skins = Object.entries(Rules.COSMETICS).filter(([, it]) => it.unlock && Rules.PARTY_METRIC_GAME[it.unlock.metric]);
+  const games = new Set(skins.map(([, it]) => Rules.PARTY_METRIC_GAME[it.unlock.metric]));
+  for (const g of Rules.PARTY_GAMES) assert.ok(games.has(g), g);
+  assert.ok(skins.every(([, it]) => it.price === 0));
+  const c = game.newCharacter();
+  for (const [id] of skins) assert.ok(Rules.cosmeticLocked(c, id), id);
+  c.counters.pwDuel = 5;
+  assert.ok(!Rules.cosmeticLocked(c, 'chapeau_cowboy'));
+  assert.ok(Rules.COSMETICS.aura_fete.legend && Rules.COSMETICS.aura_fete.unlock.metric === 'partyAllWon');
+  // anciennes sauvegardes : compteurs à 0 ; fantôme : record au maximum
+  const old = game.newCharacter();
+  delete old.counters.pTriBest; delete old.counters.pwSol;
+  old.gold = 321;
+  game.upgrade(old);
+  assert.deepStrictEqual([old.counters.pTriBest, old.counters.pwSol, old.gold], [0, 0, 321]);
+  assert.ok(Rules.MAX_COUNTERS.includes('pTriBest') && !Rules.MAX_COUNTERS.includes('pTriHidden'));
+});

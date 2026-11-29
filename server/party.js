@@ -234,7 +234,7 @@ const tri = {
         const front = p.belt.filter((x) => x.pos >= G.zone).sort((a, b) => b.pos - a.pos)[0];
         if (front) {
           const ok = (dir < 0 ? 'A' : 'B') === front.kind;
-          if (ok) { p.combo += 1; p.good += 1; p.score += 1 + Math.floor(p.combo / 5) + (front.part ? 1 : 0); } else { p.combo = 0; p.bad += 1; p.score -= 1; }
+          if (ok) { p.combo += 1; p.good += 1; p.score += 1 + Math.floor(p.combo / 5) + (front.part ? 1 : 0); if (front.part) p.hiddenOk = (p.hiddenOk || 0) + 1; } else { p.combo = 0; p.bad += 1; p.score -= 1; }
           p.belt = p.belt.filter((x) => x !== front);
           S.events.push({ t: 'triSort', key: p.key, id: front.id, ok, bin: dir < 0 ? 'A' : 'B', kind: front.kind, look: front.look, part: front.part, pos: Math.round(front.pos * 1000) / 1000 });
         }
@@ -620,7 +620,7 @@ const patate = {
     const h = d.holder && S.players.find((x) => x.key === d.holder);
     if (h && h.alive && S.t - d.lastAt > 0.5) {
       const to = aliveOf(S).find((o) => o !== h && dist(o, h) < R * 2.2 && !(o.key === d.last && S.t - d.lastAt < 1.2));
-      if (to) { d.last = h.key; d.lastAt = S.t; d.holder = to.key; S.events.push({ t: 'pass', from: h.key, to: to.key }); }
+      if (to) { d.last = h.key; d.lastAt = S.t; d.holder = to.key; h.passes = (h.passes || 0) + 1; S.events.push({ t: 'pass', from: h.key, to: to.key }); }
     }
     survivalEnd(S);
     if (S.t >= G.duration) S.done = true;
@@ -700,7 +700,7 @@ const runes = {
           if (this.inPad(p, want)) continue;
           p.lives -= 1;
           wrong.push(p.key);
-          if (p.lives <= 0) eliminate(S, p, 'rune');
+          if (p.lives <= 0) { p.rounds = d.round - 1; eliminate(S, p, 'rune'); }
         }
         d.check = { rune: want, wrong };
         S.events.push({ t: 'runeCheck', rune: want, wrong });
@@ -800,7 +800,7 @@ const duel = {
         p.react = d.stageT;
         if (!d.winner) {
           const pts = d.round === G.rounds ? 2 : 1; // manche décisive
-          d.winner = p.key; p.score += pts;
+          d.winner = p.key; p.score += pts; p.rounds = (p.rounds || 0) + 1; if (p.react < 0.35) p.fast = (p.fast || 0) + 1;
           p.best = p.best == null ? p.react : Math.min(p.best, p.react);
           S.events.push({ t: 'bang', key: p.key, react: r2(p.react), pts });
         }
@@ -1048,6 +1048,22 @@ function view(S) {
   };
 }
 
+// Statistiques d'un joueur pour les succès (Rules.partyCounterUpdates)
+function statsOf(S, p) {
+  const survived = Math.round(p.alive ? S.t : p.outAt || 0);
+  switch (S.id) {
+    case 'lasers': case 'sol': case 'sumo': return { survived };
+    case 'tri': return { score: Math.max(0, p.score || 0), hidden: p.hiddenOk || 0 };
+    case 'boule': return p.key === S.d.ball ? { crush: S.d.crush } : { lasted: p.alive && S.t >= P.games.boule.duration - 0.1 };
+    case 'cuisine': return { served: p.served || 0 };
+    case 'patate': return { passes: p.passes || 0, survived };
+    case 'runes': return { rounds: p.alive ? S.d.round - 1 : p.rounds || 0 };
+    case 'duel': return { rounds: p.rounds || 0, fast: p.fast || 0 };
+    case 'chateau': return { kills: p.kills || 0 };
+    default: return {};
+  }
+}
+
 // Classement final : survie (les derniers debout d'abord, puis le plus tard éliminé) ou score ; ex aequo = même place
 function result(S) {
   const G = P.games[S.id];
@@ -1060,7 +1076,7 @@ function result(S) {
     if (prev === null || v !== prev) rank = i + 1;
     prev = v;
     const score = G.survival ? Math.round(p.alive ? S.t : p.outAt || 0) : Math.round(p.score || 0);
-    return { rank, key: p.key, name: p.name, score, alive: p.alive, ball: S.id === 'boule' && p.key === S.d.ball ? true : undefined };
+    return { rank, key: p.key, name: p.name, score, alive: p.alive, ball: S.id === 'boule' && p.key === S.d.ball ? true : undefined, stats: statsOf(S, p) };
   });
   let coop = null;
   if (G.coop) {
