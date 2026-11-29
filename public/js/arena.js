@@ -21,12 +21,35 @@
   ];
   // Les boss sont dessinés plus grands que les combattants ; lift : décalage pour que leurs pieds touchent le sol.
   const BOSS_DRAW = {
-    troll: { scale: 1.35, lift: 40 }, dragon: { scale: 1.2, lift: 34 }, sorcier: { scale: 1.25, lift: 26 },
+    troll: { scale: 1.35, lift: 40 }, pere_grokk: { scale: 1.35, lift: 40 }, dragon: { scale: 1.2, lift: 34 }, sorcier: { scale: 1.25, lift: 26 },
     mimic: { scale: 1.2, lift: 22 }, liche: { scale: 1.25, lift: 26 }, maexxna: { scale: 1.15, lift: 6 },
     ether: { scale: 1.2, lift: 30 }, lilith: { scale: 1.15, lift: 18 }, daedra: { scale: 1.2, lift: 22 },
   };
   const FLY_HEIGHT = 150; // le Dragon en vol plane au-dessus de son ombre
   const isBossKind = (f) => !!BOSS_DRAW[f.kind];
+
+  // Cadeau piégé du Père Grokk (paquet rouge à ruban doré qui tombe sur sa cible)
+  function drawGiftBox(ctx, x, y, k, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(Math.sin(t / 120) * 0.08);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#d42a3a'; ctx.strokeStyle = '#5a0a14'; ctx.lineWidth = 2;
+    ctx.fillRect(-14, -24, 28, 24); ctx.strokeRect(-14, -24, 28, 24);
+    ctx.fillStyle = '#ffd34a'; ctx.fillRect(-3, -24, 6, 24); ctx.fillRect(-14, -14, 28, 5);
+    ctx.beginPath(); ctx.ellipse(-6, -28, 7, 4, -0.5, 0, Math.PI * 2); ctx.ellipse(6, -28, 7, 4, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // Un renne qui galope (charge du Père Grokk)
+  function drawReindeerSprite(ctx, x, y, dir, t, i) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+    const leg = Math.sin(t / 50 + i) * 6;
+    ctx.fillStyle = '#8a5a32'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-14, 8); ctx.lineTo(-14 - leg, 22); ctx.moveTo(-6, 8); ctx.lineTo(-6 + leg, 22); ctx.moveTo(10, 8); ctx.lineTo(10 + leg, 22); ctx.moveTo(16, 8); ctx.lineTo(16 - leg, 22); ctx.stroke();
+    ctx.fillStyle = '#8a5a32'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(24, -10, 9, 7, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(22, -16); ctx.lineTo(18, -30); ctx.lineTo(12, -34); ctx.moveTo(19, -26); ctx.lineTo(25, -32); ctx.moveTo(27, -16); ctx.lineTo(31, -30); ctx.lineTo(37, -33); ctx.stroke();
+    ctx.fillStyle = i === 0 ? '#ff2a2a' : '#2a1a10'; ctx.beginPath(); ctx.arc(32, -8, i === 0 ? 3.5 : 2, 0, Math.PI * 2); ctx.fill(); // le premier a le nez rouge
+    ctx.restore();
+  }
 
   function classIcon(cls) {
     const ci = window.Rules && Rules.CLASS_INFO[cls];
@@ -46,7 +69,7 @@
   const SLAM_RGB = {
     void: '170,80,255', rock: '255,150,40', leap: '255,170,60', spike: '120,220,255', nova: '120,220,255', lance: '140,230,255', frosttrap: '140,230,255', webshot: '235,235,245', webrain: '235,235,245', spray: '120,230,70',
     wail: '170,190,255', chain: '190,205,255', soul: '120,255,200', claw: '255,120,200', cards: '255,90,170', pop: '255,130,230',
-    pillar: '255,90,30', lash: '255,60,50', firering: '255,110,30', ringblast: '255,70,20', hellfire: '255,80,20', hellland: '255,130,40',
+    gift: '255,90,140', reindeer: '210,150,90', pillar: '255,90,30', lash: '255,60,50', firering: '255,110,30', ringblast: '255,70,20', hellfire: '255,80,20', hellland: '255,130,40',
   };
   const CONE_KINDS = ['cone', 'vomit', 'spray', 'cards', 'lash'];
 
@@ -430,8 +453,12 @@
         if (q.mode === 'rush') {
           this.announces.push({ text: '💀 BOSS RUSH !', sub: 'Les boss s\'enchaînent, de plus en plus forts. Tenez le plus longtemps possible !', subSize: 24, color: '#ff4d6d', life: 3, age: 0 });
         }
+        if (q.mode === 'worldboss') {
+          this.announces.push({ text: '🎅 WORLD BOSS !', sub: `2 minutes pour arracher un maximum de PV au Père Grokk !`, subSize: 26, color: '#e8343a', life: 3.5, age: 0 });
+          setTimeout(() => Sound.play('roar', true), Math.max(0, fanfare * 1000 - 300));
+        }
         if (q.mode === 'boss') {
-          const B = Rules.BOSSES[q.boss] || Rules.BOSS;
+          const B = Rules.bossInfo(q.boss) || Rules.BOSS;
           const RD = q.bossDiff && Rules.BOSS_RAID_DIFF[q.bossDiff];
           this.announces.push({ text: `${B.icon} COMBAT DE BOSS !`, sub: `${RD ? `${RD.icon} ${RD.label} · ` : ''}Tous ensemble contre ${B.name} !`, subSize: 26, color: B.color, life: 3.5, age: 0 });
           setTimeout(() => Sound.play('roar', true), Math.max(0, fanfare * 1000 - 300));
@@ -583,6 +610,17 @@
         } else if (e.t === 'slam' && (e.kind === 'webshot' || e.kind === 'webrain')) {
           this.spark(e.x, e.y, '#f4f2ff', 22);
           this.blasts.push({ x: e.x, y: e.y, r: e.r * 0.8, life: 0.4, color: 'dust' });
+        } else if (e.t === 'slam' && (e.kind === 'gift' || e.kind === 'reindeer')) {
+          // Père Grokk : cadeau piégé qui explose (confettis), charge de rennes qui traverse l'arène
+          if (e.kind === 'gift') {
+            this.blasts.push({ x: e.x, y: e.y, r: e.r, life: 0.5 });
+            for (const c of ['#ff4d8d', '#ffd34a', '#3ad0ff', '#7cff4f']) this.spark(e.x, e.y, c, 10);
+            if (window.Sound) Sound.play('meteor');
+          } else {
+            this.reindeer = { y: e.y, dir: e.tx > e.x ? 1 : -1, t0: performance.now() };
+            this.shake = Math.max(this.shake || 0, 0.5);
+            if (window.Sound) Sound.play('slam');
+          }
         } else if (e.t === 'slam' && e.kind === 'leap') {
           const boss = this.disp.get('boss');
           if (boss) { boss.x = e.x; boss.y = e.y; }
@@ -970,7 +1008,7 @@
         this.title(q.mode === 'tourney' ? 'Le tournoi va commencer !' : q.mode === 'br' || q.mode === 'koth' ? 'La bataille va commencer !' : 'L\'aventure va commencer !', 188, 30, '#ffc21a', '#ff9a00');
       }
       // Mode de jeu choisi par le streamer
-      const QB = q.mode === 'boss' && Rules.BOSSES[q.boss];
+      const QB = q.mode === 'boss' && Rules.bossInfo(q.boss);
       if (QB) this.title(`${QB.icon} COMBAT DE BOSS : ${QB.name.toUpperCase()}`, 128, 30, QB.color, QB.color, W - 360);
       else this.title(`${mode.icon} MODE : ${mode.label.toUpperCase()}`, 128, 30, mode.color, mode.color, W - 360);
       this.drawLogo(100, 80, 110);
@@ -1153,6 +1191,7 @@
           ctx.setLineDash([]);
           ctx.fillStyle = s.kind === 'void' ? `rgba(110,30,200,${0.15 + s.p * 0.35})` : SLAM_RGB[s.kind] ? `rgba(${rgb},${0.1 + s.p * 0.3})` : `rgba(255,70,30,${0.1 + s.p * 0.3})`;
           ctx.beginPath(); ctx.ellipse(s.x, s.y + 10, s.r * s.p, s.r * 0.75 * s.p, 0, 0, Math.PI * 2); ctx.fill();
+          if (s.kind === 'gift') drawGiftBox(ctx, s.x, s.y + 10 - (1 - s.p) * 260, 1 + s.p * 0.2, t);
         }
         ctx.restore();
       }
@@ -1550,6 +1589,7 @@
         ctx.restore();
       }
       this.blasts = this.blasts.filter((b) => b.life > 0);
+      this.drawReindeer(ctx);
       this.drawLoot(dt);
 
       // Textes flottants
@@ -1630,14 +1670,19 @@
           ctx.textAlign = 'left';
         });
         hudY = 88 + 30 + top.length * 22;
-      } else if (f.mode === 'boss' || f.mode === 'rush') {
-        this.hudBox(16, 16, 230, 64, '#7ccf6a');
+      } else if (f.mode === 'boss' || f.mode === 'rush' || f.mode === 'worldboss') {
+        this.hudBox(16, 16, 230, 64, f.mode === 'worldboss' ? '#e8343a' : '#7ccf6a');
         ctx.font = '900 24px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.fillText(`👥 ${alive} / ${total} debout`, 30, 38);
         ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = '#cfc6ff';
-        ctx.fillText(clock, 30, 66);
+        if (f.mode === 'worldboss') {
+          // World Boss : temps restant de la partie (2 min)
+          const left = Math.max(0, Math.ceil(Rules.WORLD_BOSS.duration - f.time));
+          ctx.fillStyle = left <= 20 ? '#ff6b6b' : '#cfc6ff';
+          ctx.fillText(`⏱ encore ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 30, 66);
+        } else ctx.fillText(clock, 30, 66);
         this.drawBossBar(dt, t, f.boss);
         if (f.rush) hudY = this.drawRushHud(f, 88);
       } else {
@@ -2159,7 +2204,7 @@
 
     bossInfo() {
       const b = this.frame && this.frame.boss;
-      return Rules.BOSSES[b && b.id] || Rules.BOSSES[this.queue && this.queue.boss] || Rules.BOSS;
+      return Rules.bossInfo(b && b.id) || Rules.bossInfo(this.queue && this.queue.boss) || Rules.BOSS;
     }
 
     /*
@@ -2369,7 +2414,7 @@
       ctx.fillText(`💀 Boss n°${r.round}`, 30, y + 22);
       ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = '#ffe27a';
-      ctx.fillText(`🏆 ${r.killed} vaincu${r.killed > 1 ? 's' : ''}  ${r.defeated.map((id) => Rules.BOSSES[id].icon).join('')}`, 30, y + 44);
+      ctx.fillText(`🏆 ${r.killed} vaincu${r.killed > 1 ? 's' : ''}  ${r.defeated.map((id) => Rules.bossInfo(id).icon).join('')}`, 30, y + 44);
       let yy = y + 66;
       if (r.mult > 1) { ctx.fillStyle = '#c8a2ff'; ctx.fillText(`💀 Boss ×${String(r.mult).replace('.', ',')}`, 30, yy); yy += 22; }
       ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
@@ -2381,7 +2426,7 @@
     drawRushIntro(f, dt, t) {
       const ctx = this.ctx;
       const r = f.rush;
-      const B = Rules.BOSSES[f.boss && f.boss.id] || Rules.BOSS;
+      const B = Rules.bossInfo(f.boss && f.boss.id) || Rules.BOSS;
       const st = r.stageT + Math.min(0.06, (performance.now() - this.frameAt) / 1000);
       const D = Rules.RUSH.stages.intro;
       const a = st < 0.4 ? st / 0.4 : st > D - 0.5 ? Math.max(0, (D - st) / 0.5) : 1;
@@ -2422,7 +2467,7 @@
       ctx.font = '900 22px Orbitron, "Segoe UI", system-ui, sans-serif';
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(0,0,0,.85)';
-      const B = Rules.BOSSES[boss.id] || Rules.BOSS;
+      const B = Rules.bossInfo(boss.id) || Rules.BOSS;
       const RD = boss.diff && Rules.BOSS_RAID_DIFF[boss.diff];
       const title = `${B.icon} ${boss.name}${RD ? `  ${RD.icon} ${RD.label}` : ''}${boss.enraged ? ' — RAGE FINALE' : boss.phase ? ` — PHASE ${boss.phase + 1}` : ''}`;
       ctx.strokeText(title, W / 2, y - 16);
@@ -2485,7 +2530,8 @@
       }
       ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
       ctx.lineWidth = 3;
-      const hpText = `${boss.hp.toLocaleString('fr-FR')} / ${boss.maxHp.toLocaleString('fr-FR')}`;
+      const pctW = ratio * 100; // (World Boss : vie commune du site, avec le pourcentage)
+      const hpText = `${boss.hp.toLocaleString('fr-FR')} / ${boss.maxHp.toLocaleString('fr-FR')}${B.world ? ` PV · ${pctW >= 10 ? pctW.toFixed(1) : pctW.toFixed(3)} %` : ''}`;
       ctx.strokeText(hpText, W / 2, y + bh / 2 + 1);
       ctx.fillStyle = '#fff';
       ctx.fillText(hpText, W / 2, y + bh / 2 + 1);
@@ -2585,6 +2631,20 @@
         ctx.fillStyle = `rgba(255,255,255,${(1.6 - bd.t) / 0.3 * 0.7})`;
         ctx.fillRect(-20, -20, W + 40, H + 40);
         ctx.restore();
+      }
+    }
+
+    // Charge de rennes du Père Grokk : une harde traverse l'arène en 0,9 s le long de la bande annoncée
+    drawReindeer(ctx) {
+      const R = this.reindeer;
+      if (!R) return;
+      const k = (performance.now() - R.t0) / 900;
+      if (k > 1.3) { this.reindeer = null; return; }
+      const t = performance.now();
+      for (let i = 0; i < 6; i++) {
+        const lead = (k * 1.4 - i * 0.09);
+        const x = R.dir > 0 ? -60 + lead * (W + 120) : W + 60 - lead * (W + 120);
+        drawReindeerSprite(ctx, x, R.y - 6 + (i % 2) * 18 - 9, R.dir, t, i);
       }
     }
 
@@ -3404,6 +3464,7 @@
       const r = this.queue && this.queue.result;
       if (!r) return;
       if (r.solo) { this.drawSoloResult(t, r); return; }
+      if (r.mode === 'worldboss') { this.drawWorldBossResult(t, r); return; }
       if (r.mode === 'boss' || r.mode === 'dungeon' || r.mode === 'rush') { this.drawCoopResult(t, r); return; }
       if (r.mode === 'clans') { this.drawClansResult(t, r); return; }
       if (r.mode === 'gold') { this.drawGoldResult(t, r); return; }
@@ -3490,7 +3551,7 @@
       } else if (r.solo === 'rush') {
         this.title(`💀 BOSS RUSH : ${r.rush.killed} BOSS VAINCU${r.rush.killed > 1 ? 'S' : ''}`, 140, 52, r.rush.killed ? '#ffc21a' : '#ff4d6d', '#ff2a2a');
       } else {
-        const short = (Rules.BOSSES[r.boss.id] || Rules.BOSS).short.toUpperCase();
+        const short = (Rules.bossInfo(r.boss.id) || Rules.BOSS).short.toUpperCase();
         if (r.victory) this.title(`🏆 ${short} EST VAINCU ! 🏆`, 140, 56, '#ffc21a', '#ff9a00');
         else this.title(`💀 ${short} A GAGNÉ…`, 140, 56, '#ff4d6d', '#ff2a2a');
       }
@@ -3499,8 +3560,8 @@
       if (r.solo === 'expedition') {
         sub = r.abandoned ? 'Tu es remonté à la surface avec ton butin.' : `Tombé à la profondeur ${r.room} après ${formatCountdown(r.duration * 1000)}.`;
       } else if (r.solo === 'rush') {
-        const icons = r.rush.defeated.map((id) => (Rules.BOSSES[id] || Rules.BOSS).icon).join(' ');
-        sub = r.abandoned ? `Run abandonnée. ${icons}` : `${icons}${icons ? '  ·  ' : ''}${Rules.BOSSES[r.boss.id].short} t'a arrêté en ${formatCountdown(r.duration * 1000)}.`;
+        const icons = r.rush.defeated.map((id) => (Rules.bossInfo(id) || Rules.BOSS).icon).join(' ');
+        sub = r.abandoned ? `Run abandonnée. ${icons}` : `${icons}${icons ? '  ·  ' : ''}${Rules.bossInfo(r.boss.id).short} t'a arrêté en ${formatCountdown(r.duration * 1000)}.`;
       } else {
         const D = Rules.BOSS_CHALLENGE[r.difficulty];
         sub = r.victory
@@ -3529,6 +3590,30 @@
     }
 
     // Écran de fin des modes coopératifs : victoire / défaite commune, récompense et meilleurs combattants.
+    // Fin d'une partie de World Boss : PV arrachés, vie restante du Père Grokk, meilleurs dégâts
+    drawWorldBossResult(t, r) {
+      const ctx = this.ctx;
+      const w = r.world;
+      const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(0, 0, W, H);
+      const s = 1 + Math.sin(t / 300) * 0.03;
+      ctx.save(); ctx.translate(W / 2, 130); ctx.scale(s, s); ctx.translate(-W / 2, -130);
+      if (w.defeated) this.title('🎄 LE PÈRE GROKK EST TOMBÉ ! 🎄', 130, 52, '#ffd34a', '#ff9a00');
+      else this.title(`🎅 ${fmt(w.dealt)} PV ARRACHÉS AU PÈRE GROKK !`, 130, 46, '#ff6b6b', '#e8343a');
+      ctx.restore();
+      const pct = (w.endHp / w.maxHp) * 100;
+      this.title(w.defeated ? 'Tous ceux qui l\'ont combattu reçoivent leurs récompenses uniques !' : `Il lui reste ${fmt(w.endHp)} PV (${pct >= 10 ? pct.toFixed(1) : pct.toFixed(3)} %) : on remet ça à la prochaine partie !`, 205, 24, '#fff', '#b83cff');
+      if (r.reward) this.title(`🎁 Pour TOUS les participants : +${r.reward.chests} coffre · +${r.reward.xp} XP · +${r.reward.gold} golds`, 260, 26, '#3ddc5a', '#3ddc5a');
+      this.title('⚔️ Meilleurs dégâts au Père Grokk', 330, 24, '#ffc21a', '#ff9a00');
+      r.ranking.slice(0, 5).forEach((p, i) => {
+        const medal = ['🥇', '🥈', '🥉'][i] || `#${i + 1}`;
+        this.label(`${medal}  ${p.name}  —  ${fmt(p.dealt)} PV${p.alive ? '' : '  ☠'}`, W / 2, 375 + i * 32, 19, i === 0 ? '#ffe27a' : '#ddd');
+      });
+      ctx.restore();
+    }
+
     drawCoopResult(t, r) {
       const ctx = this.ctx;
       // Victoire contre le boss : on laisse d'abord l'explosion et la pluie de butin se jouer.
@@ -3548,7 +3633,7 @@
         const k = r.rush.killed;
         this.title(`💀 FIN DU BOSS RUSH : ${k} BOSS VAINCU${k > 1 ? 'S' : ''}`, 130, 50, k ? '#ffc21a' : '#ff4d6d', k ? '#ff9a00' : '#ff2a2a');
       } else if (r.mode === 'boss') {
-        const short = (Rules.BOSSES[r.boss.id] || Rules.BOSS).short.toUpperCase();
+        const short = (Rules.bossInfo(r.boss.id) || Rules.BOSS).short.toUpperCase();
         const RD = r.difficulty && Rules.BOSS_RAID_DIFF[r.difficulty];
         if (RD) this.label(`${RD.icon} ${RD.label.toUpperCase()}${r.victory ? ` · récompense ×${String(RD.reward).replace('.', ',')}` : ''}`, W / 2, 182, 20, '#ffd98a');
         if (r.victory) this.title(`🏆 ${short} EST VAINCU ! 🏆`, 130, 54, '#ffc21a', '#ff9a00');
@@ -3560,8 +3645,8 @@
 
       let sub;
       if (r.mode === 'rush') {
-        const icons = r.rush.defeated.map((id) => (Rules.BOSSES[id] || Rules.BOSS).icon).join(' ');
-        sub = r.rush.killed ? `${icons}  ·  ${Rules.BOSSES[r.boss.id].short} a fini par avoir raison de l'équipe en ${formatCountdown(r.duration * 1000)}.` : `${Rules.BOSSES[r.boss.id].short} a écrasé l'équipe dès le premier combat…`;
+        const icons = r.rush.defeated.map((id) => (Rules.bossInfo(id) || Rules.BOSS).icon).join(' ');
+        sub = r.rush.killed ? `${icons}  ·  ${Rules.bossInfo(r.boss.id).short} a fini par avoir raison de l'équipe en ${formatCountdown(r.duration * 1000)}.` : `${Rules.bossInfo(r.boss.id).short} a écrasé l'équipe dès le premier combat…`;
       } else if (r.mode === 'boss') {
         sub = r.victory
           ? `Victoire collective en ${formatCountdown(r.duration * 1000)} !`

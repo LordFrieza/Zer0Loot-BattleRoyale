@@ -464,6 +464,13 @@
     { id: 'fishLegend1', metric: 'fishLegend', goal: 1, name: 'Prise légendaire', desc: 'Pêcher un poisson légendaire', gold: 1500 },
     { id: 'treasure1', metric: 'fishTreasures', goal: 1, name: 'Chasseur de trésor', desc: 'Pêcher un trésor', gold: 200 },
     { id: 'treasure10', metric: 'fishTreasures', goal: 10, name: 'Trésors engloutis', desc: 'Pêcher 10 trésors', gold: 1000 },
+    { id: 'xmas1', metric: 'xmasEvents', goal: 1, name: 'Magie de Noël', desc: 'Attraper un flocon d\'or ou une étoile filante (décembre)', gold: 200 },
+    { id: 'xmasflake10', metric: 'xmasFlakes', goal: 10, name: 'Chasseur de flocons', desc: 'Attraper 10 flocons d\'or', gold: 1000 },
+    { id: 'xmasstar5', metric: 'xmasStars', goal: 5, name: 'Vœux exaucés', desc: 'Attraper 5 étoiles filantes', gold: 1000 },
+    { id: 'xmas25', metric: 'xmasEvents', goal: 25, name: 'Esprit de Noël', desc: 'Attraper 25 merveilles de Noël (flocons, étoiles, Père Grokk)', gold: 2500 },
+    { id: 'santa1', metric: 'xmasSanta', goal: 1, name: 'J\'ai vu le Père Grokk !', desc: 'Attraper le Père Grokk dans son traîneau', gold: 1500 },
+    { id: 'santa3', metric: 'xmasSanta', goal: 3, name: 'Ami du Père Grokk', desc: 'Attraper le Père Grokk 3 fois', gold: 4000 },
+    { id: 'worldboss1', metric: 'worldBoss', goal: 1, name: 'Tombeur du Père Grokk', desc: 'Participer à la chute du Père Grokk (World Boss de décembre)', gold: 2000 },
     { id: 'contest1', metric: 'fishContest', goal: 1, name: 'Roi de l\'étang', desc: 'Gagner le concours de pêche du jour', gold: 500 },
     { id: 'contest10', metric: 'fishContest', goal: 10, name: 'Légende du ponton', desc: 'Gagner 10 concours de pêche du jour', gold: 3000 },
   ];
@@ -475,9 +482,9 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak'];
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
-  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak'];
+  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss'];
   // Exploit « vaincre ce boss seul » : compteur incrémenté par boss.
   const SOLO_BOSS_COUNTER = { troll: 'soloTroll', dragon: 'soloDragon', sorcier: 'soloSorcier', mimic: 'soloMimic', liche: 'soloLiche', maexxna: 'soloMaexxna', ether: 'soloEther', lilith: 'soloLilith', daedra: 'soloDaedra' };
   // Victoires contre chaque boss (Combat de Boss et Défi des boss confondus).
@@ -543,6 +550,10 @@
     tourney: {
       label: 'Tournoi', icon: '🏆', color: '#ffb84d', coop: false, minPlayers: 2,
       desc: 'Un tableau à élimination directe : des duels entre joueurs de puissance proche, le gagnant monte dans l\'arbre jusqu\'à la grande finale. Plus on monte, plus on gagne !',
+    },
+    worldboss: {
+      label: 'World Boss', icon: '🎅', color: '#e8343a', coop: true, minPlayers: 1, world: true,
+      desc: 'Le Père Grokk et son milliard de PV ! Tous les joueurs du site le combattent ensemble, partie après partie (2 min chacune) : sa vie baisse pour de bon. Ceux qui ont participé à sa chute gagnent des récompenses uniques.',
     },
     gold: {
       label: 'Golden Shower', icon: '🪙', color: '#ffd23f', coop: false, bonus: true, minPlayers: 1,
@@ -1091,6 +1102,55 @@
     enrageAt: 150,
     enrageMult: 3,
     reward: { xp: 500, gold: 500, chests: 3 },
+  };
+
+  /*
+   * World Boss de décembre : le Père Grokk. Sa vie est commune à tout le site (db.state.worldBoss) et ne remonte jamais :
+   * chaque partie (2 min au plus) la fait baisser pour de bon. Ses phases à 66 % et 33 % suivent sa vie globale. En plus
+   * des attaques de Grokk : cadeaux piégés (des paquets tombent sur les héros et explosent) et charge de rennes (une
+   * bande traverse l'arène d'un bord à l'autre). Il n'est pas dans BOSSES (ni Défi des boss, ni Boss Rush).
+   */
+  const WORLD_BOSS = {
+    maxHp: 1000000000, // l'admin peut le baisser en cours de mois (les dégâts déjà faits sont gardés)
+    duration: 120,
+    reward: { xp: 300, gold: 150, chests: 1 }, // chaque partie, pour tous les participants
+    defeat: { gold: 5000, chests: 10 }, // à sa chute, pour tous ceux qui l'ont combattu au moins une fois
+    def: {
+      ...BOSS,
+      id: 'pere_grokk', kind: 'pere_grokk', name: 'Père Grokk', short: 'Père Grokk', icon: '🎅', color: '#e8343a', world: true,
+      desc: 'Grokk a enfilé son manteau rouge : coups de massue, onde de choc, cadeaux piégés et charge de rennes.',
+      gifts: { count: 4, warn: 1.6, radius: 80, ratio: 1.15 },
+      reindeer: { warn: 1.5, width: 96, ratio: 1.3 },
+      phases: [
+        { at: 0.66, damageMult: 1.3, attackSpeedMult: 1.35, label: 'LE PÈRE GROKK S\'ÉNERVE !' },
+        { at: 0.33, damageMult: 1.3, attackSpeedMult: 1.35, label: 'LE PÈRE GROKK EST FURIEUX !' },
+      ],
+      enrageAt: 9999,
+    },
+  };
+  /*
+   * Saison de Noël (décembre) : merveilles rares qui traversent l'écran, à attraper d'un clic (récompense tirée par le
+   * serveur). Flocon d'or ou étoile filante : pour chaque joueur connecté, environ une fois par heure (entre 40 et 80 min
+   * de présence). Le Père Grokk en traîneau : deux fois par jour à une heure inconnue, pour tous les connectés à la fois.
+   */
+  const XMAS = {
+    small: { every: [40, 80], life: 14, star: 0.3 }, // minutes ; part d'étoiles filantes (le reste : flocons d'or)
+    santa: { perDay: 2, life: 16 },
+    rewards: [
+      { id: 'gold', weight: 50, gold: [150, 450] },
+      { id: 'emeralds', weight: 32, emeralds: [25, 80] },
+      { id: 'item', weight: 18, item: 'epique' },
+    ],
+    santaReward: { gold: 10000, item: 'legendaire' },
+  };
+
+  // Boss (Combat de Boss et autres) ou Père Grokk (World Boss)
+  function bossInfo(id) {
+    return BOSSES[id] || (id === WORLD_BOSS.def.id ? WORLD_BOSS.def : undefined);
+  }
+  // Skins de familier, débloqués par un exploit (à équiper dans l'onglet Familiers)
+  const PET_SKINS = {
+    noel: { species: 'troll', label: 'Grokk de Noël', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss)' } },
   };
 
   const BOSSES = { troll: BOSS, dragon: DRAGON, sorcier: SORCIER, mimic: MIMIC, liche: LICHE, maexxna: MAEXXNA, ether: ETHER, lilith: LILITH, daedra: DAEDRA };
@@ -3800,6 +3860,21 @@
     // Peaux légendaires (exploits uniquement)
     peau_ogre: { slot: 'body', label: 'Peau d\'ogre', price: 0, color: '#7fae4f', unlock: { metric: 'heroTroll', goal: 1, desc: 'Vaincre le Troll en Défi des boss, en Héroïque ou Légendaire' } },
     peau_dragon: { slot: 'body', label: 'Écailles de dragon', price: 0, color: '#c8423a', unlock: { metric: 'heroDragon', goal: 1, desc: 'Vaincre le Dragon en Défi des boss, en Héroïque ou Légendaire' } },
+    // ----- Noël : à acheter pendant la saison (`season: 'xmas'`, gardés pour toujours), ou d'exploit (événements rares) -----
+    bonnet_noel: { slot: 'hat', label: 'Bonnet du Père Noël', price: 1200, color: '#d42a2a', trim: '#fbf8f2', season: 'xmas' },
+    bonnet_lutin: { slot: 'hat', label: 'Bonnet de lutin', price: 1200, color: '#2a9a4a', trim: '#e8343a', season: 'xmas' },
+    bois_renne: { slot: 'hat', label: 'Bois de renne', price: 1500, color: '#8a5a32', trim: '#ff2a2a', season: 'xmas' },
+    pull_noel: { slot: 'chest', label: 'Pull de Noël', price: 2500, color: '#c42a2a', trim: '#fbf8f2', season: 'xmas' },
+    sucre_orge: { slot: 'weapon', cls: 'guerrier', label: 'Épée sucre d\'orge', price: 1800, color: '#ffffff', trim: '#e8343a', season: 'xmas' },
+    arc_pain_epices: { slot: 'weapon', cls: 'archer', label: 'Arc en pain d\'épices', price: 1800, color: '#b8742f', trim: '#fbf8f2', season: 'xmas' },
+    baton_etoile: { slot: 'weapon', cls: 'mage', label: 'Bâton étoile de Noël', price: 1800, color: '#3a8a4a', trim: '#ffd34a', season: 'xmas' },
+    dagues_glacon: { slot: 'weapon', cls: 'assassin', label: 'Dagues glaçons', price: 1800, color: '#c8f0ff', trim: '#6ab0e0', season: 'xmas' },
+    masse_boule: { slot: 'weapon', cls: 'pretre', label: 'Masse boule de Noël', price: 1800, color: '#e8343a', trim: '#ffd34a', season: 'xmas' },
+    bonnet_pere_grokk: { slot: 'hat', label: 'Bonnet du Père Grokk', price: 0, color: '#e8343a', trim: '#ffd34a', unlock: { metric: 'xmasSanta', goal: 1, desc: 'Attraper le Père Grokk dans son traîneau (décembre)' } },
+    bois_dores: { slot: 'hat', label: 'Bois de renne dorés', price: 0, color: '#ffcc33', trim: '#fff4b0', unlock: { metric: 'xmasStars', goal: 5, desc: 'Attraper 5 étoiles filantes (décembre)' } },
+    aura_flocons: { slot: 'aura', label: 'Tourbillon de flocons', price: 0, color: '#e8f8ff', unlock: { metric: 'xmasFlakes', goal: 10, desc: 'Attraper 10 flocons d\'or (décembre)' } },
+    cape_neige: { slot: 'cape', label: 'Cape des neiges', price: 0, color: '#eef6ff', trim: '#8ac8ff', unlock: { metric: 'xmasEvents', goal: 25, desc: 'Attraper 25 merveilles de Noël (décembre)' } },
+    grokk_noel: { slot: 'body', label: 'Grokk de Noël', price: 0, color: '#e8343a', transform: 'pere_grokk', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     peau_spectre: { slot: 'body', label: 'Forme spectrale', price: 0, color: '#b8d8ff', unlock: { metric: 'heroSorcier', goal: 1, desc: 'Vaincre le Magicien des ténèbres en Défi des boss, en Héroïque ou Légendaire' } },
     peau_mimic: { slot: 'body', label: 'Gueule de mimic', price: 0, color: '#b9813f', unlock: { metric: 'heroMimic', goal: 1, desc: 'Vaincre le Mimic en Défi des boss, en Héroïque ou Légendaire' } },
     peau_liche: { slot: 'body', label: 'Liche glaciaire', price: 0, color: '#d6ebf3', unlock: { metric: 'heroLiche', goal: 1, desc: 'Vaincre la Liche de glace en Défi des boss, en Héroïque ou Légendaire' } },
@@ -4043,6 +4118,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
+    WORLD_BOSS, bossInfo, PET_SKINS, XMAS,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

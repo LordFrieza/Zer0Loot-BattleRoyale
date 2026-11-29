@@ -742,7 +742,7 @@ li.alch-up { animation: alchUp 1.6s ease-out; font-weight: 800; }
 .wallet-line { margin-top: 8px; font-size: 16px; }
 .shop-cat h3 { margin: 6px 0 8px; font-family: var(--title-font); font-size: 15px; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; margin-bottom: 16px; }
-.shop-item { background: var(--bg2); border: 2px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; transition: transform .12s, border-color .12s; }
+.shop-item { position: relative; background: var(--bg2); border: 2px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; transition: transform .12s, border-color .12s; }
 .shop-item:hover { transform: translateY(-2px); border-color: var(--neon); box-shadow: 0 0 12px rgba(41, 231, 255, .3); }
 .shop-item.trying { border-color: var(--accent2); box-shadow: 0 0 12px rgba(255,176,0,.3); }
 .shop-item.owned { border-color: var(--ok); }
@@ -2182,3 +2182,45 @@ body.sidenav-closed main.container { margin-left: max(calc(var(--sn-w-closed) + 
 .charter-accept .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .charter-modal .charter-box { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
 .charter-scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: 4px; }
+
+/* Skin de familier (onglet Familiers) */
+.pet-skins { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 12px; }
+.pet-skins button { min-height: 28px; padding: 2px 10px; font-size: 12px; background: rgba(34, 24, 82, .55); border: 1px solid rgba(150, 100, 255, .3); box-shadow: none; }
+.pet-skins button.on { border-color: #3ddc5a; background: rgba(61, 220, 90, .18); }
+/* Barre de vie du World Boss (en haut de la page joueur) */
+.wb-bar { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px;
+  background: linear-gradient(90deg, rgba(120, 10, 20, .55), rgba(30, 10, 40, .6)); border: 1px solid rgba(255, 90, 90, .55); box-shadow: 0 0 18px rgba(255, 60, 60, .2); }
+.wb-bar.live { animation: wbPulse 1.6s ease-in-out infinite; }
+@keyframes wbPulse { 50% { box-shadow: 0 0 26px rgba(255, 60, 60, .55); } }
+.wb-ico { font-size: 34px; line-height: 1; }
+.wb-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.wb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.wb-num { margin-left: auto; font-variant-numeric: tabular-nums; }
+.wb-live { color: #ff5a5a; font-weight: 900; font-size: 12px; }
+.wb-track { position: relative; height: 16px; border-radius: 8px; background: rgba(0, 0, 0, .45); overflow: hidden; border: 1px solid rgba(255, 255, 255, .15); }
+.wb-fill { height: 100%; background: linear-gradient(90deg, #ff3a3a, #ff8a3a); transition: width .8s ease; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .2); }
+.wb-bar.phase1 .wb-fill { background: linear-gradient(90deg, #ff2a2a, #ffb33a); }
+.wb-bar.phase2 .wb-fill { background: linear-gradient(90deg, #c40a2a, #ff3a6a); }
+.wb-bar.defeated .wb-fill { background: #3ddc5a; }
+.wb-track i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, .55); }
+.wb-bar small { font-size: 12px; }
+@media (max-width: 700px) { .wb-ico { font-size: 26px; } .wb-num { margin-left: 0; } }
+/* Noël (décembre) : neige, guirlande, sapin, merveilles à attraper */
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.xmas-garland { position: fixed; top: 0; left: 0; right: 0; height: 18px; z-index: 11; pointer-events: none; display: flex; justify-content: space-between; padding: 0 6px;
+  background: radial-gradient(ellipse at 50% -6px, transparent 9px, rgba(40, 120, 60, .85) 10px, transparent 12px) repeat-x; background-size: 48px 18px; }
+.xmas-garland i { width: 7px; height: 11px; border-radius: 50% 50% 45% 45%; margin-top: 7px; background: var(--c); box-shadow: 0 0 8px var(--c); animation: xmasBlink 1.5s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes xmasBlink { 50% { opacity: .25; box-shadow: none; } }
+.xmas-tree { position: fixed; right: 22px; bottom: 92px; z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.xmas-tree .xt-star { color: #ffd34a; font-size: 18px; text-shadow: 0 0 10px #ffd34a; animation: xmasBlink 2s ease-in-out infinite; margin-bottom: -6px; }
+.xmas-tree .xt-tree { font-size: 54px; filter: drop-shadow(0 0 6px rgba(120, 255, 140, .4)); }
+.xmas-tree .xt-gifts { font-size: 18px; margin-top: -10px; }
+body.xmas .place-bar, body.xmas .topbar { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .85), 0 4px 18px rgba(0, 0, 0, .3); }
+.xmas-wonder { position: fixed; z-index: 95; left: 0; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: pointer; animation: wonderLtr var(--dur) linear forwards; min-height: 0; }
+.xmas-wonder.rtl { animation-name: wonderRtl; }
+.xmas-wonder canvas { display: block; filter: drop-shadow(0 0 10px rgba(255, 230, 140, .7)); }
+.xmas-wonder.caught { animation: none; transform: scale(1.6); opacity: 0; transition: transform .5s, opacity .5s; }
+@keyframes wonderLtr { from { transform: translateX(-360px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes wonderRtl { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-360px); } }
+@media (max-width: 700px) { .xmas-tree { display: none; } }
+.shop-legend.xmas { left: auto; right: 6px; background: linear-gradient(90deg, #ff5a5a, #2fae5a); color: #fff; }

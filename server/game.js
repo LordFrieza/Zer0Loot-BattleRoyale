@@ -1275,6 +1275,20 @@ function setPetFollow(character, id) {
   return { follow: id };
 }
 
+// Skin d'un familier (Rules.PET_SKINS, débloqué par un exploit) ; null : son apparence normale
+function setPetSkin(character, id, skin) {
+  petsTick(character);
+  const pet = findPet(character, id);
+  if (skin == null || skin === '') { delete pet.skin; return { id, skin: null }; }
+  const S = Rules.PET_SKINS[skin];
+  if (!S || S.species !== pet.species) throw new Error('Ce skin ne va pas à ce familier');
+  if (Rules.achievementValue(character, S.unlock.metric) < S.unlock.goal) throw new Error(`Skin verrouillé : ${S.unlock.desc}`);
+  pet.skin = skin;
+  return { id, skin };
+}
+// Apparence d'un familier pour le dessin : « espèce » ou « espèce:skin »
+const petLook = (pet) => (pet ? (pet.skin ? `${pet.species}:${pet.skin}` : pet.species) : null);
+
 // Fusion d'un fantôme : on garde chaque espèce (la plus avancée en cas de doublon) et on additionne les provisions.
 function mergePets(c, g) {
   if (!g.pets) return;
@@ -1438,7 +1452,7 @@ function publicCharacter(user) {
 module.exports = {
   trackPeaks, learnTalentExtra, newCharacter, upgrade, gearBonus, powerOf, derived, addXp, grant, allocate, resetStats, rollRarity, makeItem, setTactics, setTechniques,
   openChest, buyChests, recycle, equip, unequip, chooseClass, fuse, fuseBatch, reroll, alchemy,
-  bump, claimAchievement, setTitle, titleOf, adminGive, setLook, buyCosmetic, buyEmote, charterOk, acceptCharter, requireCharter, setDrawing, clearDrawing, energyOf, spendEnergy, addEnergy, spendKey, addKeys,
+  setPetSkin, petLook, bump, claimAchievement, setTitle, titleOf, adminGive, setLook, buyCosmetic, buyEmote, charterOk, acceptCharter, requireCharter, setDrawing, clearDrawing, energyOf, spendEnergy, addEnergy, spendKey, addKeys,
   newLifetime, addStat, snapshot, recordActivity, respecStats,
   newPets, newSurvivor, newHouse, petsTick, addPet, rollPetDrop, setActivePet, petAction, feedPet, buyPetFood, buyEnclos, collectFinds, renamePet, setPetFollow, petGainXp,
   getOrCreateTwitchUser, linkTwitch, publicCharacter,

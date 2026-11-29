@@ -2374,7 +2374,8 @@ function renderShop() {
     ? [[slot, def, (it) => !it.hair], [slot, { icon: '💇', plural: 'Coupes de cheveux', note: 'Remplacent l\'apparence du casque' }, (it) => it.hair]]
     : [[slot, def, () => true]]));
   $('shop-list').innerHTML = sections.map(([slot, def, keep]) => {
-    const items = Object.entries(Rules.COSMETICS).filter(([, it]) => it.slot === slot && keep(it))
+    const xmasOn = window.Season && Season.xmas;
+    const items = Object.entries(Rules.COSMETICS).filter(([id, it]) => it.slot === slot && keep(it) && (!it.season || xmasOn || c.owned.includes(id))) // (articles de Noël : en décembre seulement)
       .sort((a, b) => (!!a[1].unlock - !!b[1].unlock) || (!!a[1].legend - !!b[1].legend) || (a[1].cls || '').localeCompare(b[1].cls || '') || a[1].price - b[1].price);
     return `<div class="shop-cat"><h3>${def.icon} ${def.plural}${def.note ? ` <span class="sub">${def.note}</span>` : ''}</h3><div class="shop-grid">${items.map(([id, it]) => {
       const owned = c.owned.includes(id);
@@ -2391,7 +2392,7 @@ function renderShop() {
       const fmtN = (n) => Number(n).toLocaleString('fr-FR');
       const ci = it.cls && Rules.CLASS_INFO[it.cls];
       return `<div class="shop-item ${owned ? 'owned' : ''} ${locked ? 'locked' : ''} ${it.unlock ? 'exploit' : ''} ${it.legend ? 'legend' : ''} ${trying === id ? 'trying' : ''}" data-try="${id}">
-        ${it.legend ? '<div class="shop-legend">✦ Légende</div>' : ''}
+        ${it.legend ? '<div class="shop-legend">✦ Légende</div>' : ''}${it.season === 'xmas' ? '<div class="shop-legend xmas">🎄 Noël</div>' : ''}
         <canvas width="110" height="100" data-shopcv="${id}"></canvas>
         <div class="shop-name">${esc(it.label)}</div>
         ${ci ? `<div class="shop-cls" style="color:${ci.color}">${ci.icon} ${ci.label}</div>` : ''}
@@ -2831,13 +2832,14 @@ function renderQueue() {
   } else if (queue.phase === 'battle') {
     const ev = queue.event && Rules.BATTLE_EVENTS[queue.event];
     const QB = Rules.BOSSES[queue.boss];
-    const what = queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
+    const what = queue.mode === 'worldboss' ? '🎅 World Boss en cours : tout le monde contre le Père Grokk !' : queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
     box.innerHTML = `<b>${what}</b> ${ev ? `<span class="tag" style="color:${ev.color}">${ev.icon} ${ev.label}</span>` : ''} <a href="/arena.html" target="_blank">Regarder l'arène</a> ${inQueue ? '<span class="up">Ton perso se bat !</span>' : ''}`;
     if (queue.poll) renderPollVote(box);
   } else if (queue.phase === 'ended' && queue.result) {
     const r = queue.result;
     let text;
-    if (r.mode === 'boss') text = r.victory ? `🏆 ${r.boss.name} est vaincu ! Tous les participants sont récompensés.` : `💀 ${r.boss.name} a gagné… Retentez votre chance !`;
+    if (r.mode === 'worldboss') text = r.world.defeated ? '🎄 Le Père Grokk est tombé ! Merci à tous les héros !' : `🎅 ${Math.round(r.world.dealt).toLocaleString('fr-FR')} PV arrachés au Père Grokk cette partie !`;
+    else if (r.mode === 'boss') text = r.victory ? `🏆 ${r.boss.name} est vaincu ! Tous les participants sont récompensés.` : `💀 ${r.boss.name} a gagné… Retentez votre chance !`;
     else if (r.mode === 'dungeon') text = `🏰 Le raid s'est arrêté en salle ${r.room}${r.reward ? ' : récompense pour tous les participants !' : '.'}`;
     else if (r.mode === 'gold') text = `🪙 Fin du Golden Shower : ${r.totals.gold} golds ramassés !${r.best ? ` Roi du butin : ${esc(r.best.name)} (${r.best.gold} golds).` : ''}`;
     else if (r.mode === 'clans') text = `${Rules.CLANS.teams[r.winner].icon} Victoire des ${Rules.CLANS.teams[r.winner].label} !${r.mvp ? ` MVP : ${esc(r.mvp.name)}.` : ''}`;
@@ -3089,6 +3091,8 @@ socket.on('casino', (d) => Casino.onFeed(d.feed));
 socket.on('svFrame', (f) => Survivor.onFrame(f));
 socket.on('fishing', (e) => Fishing.onEvent(e)); // étapes du lancer de pêche, en direct
 Fishing.bind(socket); // étang partagé : les autres pêcheurs, leurs actions
+Season.init(socket); // décembre : barre de vie du World Boss, décor de Noël
+Season.onLoad = () => { if (me && document.querySelector('.tab.active[data-tab="boutique"]')) renderShop(); }; // (articles de Noël)
 socket.on('svEnd', (r) => Survivor.onEnd(r));
 socket.on('svBoard', () => Survivor.onBoard());
 socket.on('reward', (r) => {

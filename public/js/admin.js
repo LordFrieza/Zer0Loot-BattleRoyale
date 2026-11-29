@@ -122,6 +122,30 @@ function tickPoll() {
 setInterval(tickPoll, 250);
 
 socket.on('queue', (q) => { queue = q; render(); });
+
+// ---------- World Boss (Père Grokk) et saison de Noël ----------
+let wbState = null;
+let wbXmas = false;
+function renderWorldBossAdmin() {
+  const el = $('wb-admin');
+  if (!el || !wbState) return;
+  const v = wbState;
+  const fmtN = (n) => Math.round(n).toLocaleString('fr-FR');
+  el.innerHTML = `<p>Vie : <b>${fmtN(v.hp)} / ${fmtN(v.maxHp)}</b> (${(v.ratio * 100).toFixed(3)} %) · ${fmtN(v.battles)} partie(s) · ${fmtN(v.participants)} participant(s)${v.defeated ? ' · <b class="up">VAINCU</b>' : ''}</p>
+    <div class="row"><label>Vie maximale <input id="wb-max" type="number" min="1" step="1000000" value="${v.maxHp}" style="width:180px"></label>
+      <button class="small" id="wb-max-save">Enregistrer</button>
+      <span class="muted">Les dégâts déjà faits sont gardés : baisser la vie max rapproche sa chute.</span></div>
+    <div class="row">Saison de Noël (décor, événements rares, barre du boss) :
+      ${['auto', 'on', 'off'].map((m) => `<button class="small secondary" data-season="${m}">${m === 'auto' ? 'Auto (décembre)' : m === 'on' ? 'Forcée' : 'Coupée'}</button>`).join('')}
+      <span class="muted">En ce moment : <b>${wbXmas ? 'Noël 🎄' : 'hors saison'}</b></span></div>
+    <div class="row"><button class="small danger" id="wb-reset">Nouvelle saison (vie pleine, participants effacés)</button></div>
+    <p class="muted">Planifie le mode « World Boss » (par exemple 3 fois par jour) avec le planning ci-dessous ; chaque partie dure ${Rules.WORLD_BOSS.duration / 60} min.</p>`;
+  $('wb-max-save').onclick = () => api('/api/admin/worldboss', { maxHp: Number($('wb-max').value) }).then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); toast('🎅 Vie maximale enregistrée'); }).catch((e) => toast('⚠️ ' + e.message));
+  el.querySelectorAll('[data-season]').forEach((b) => { b.onclick = () => api('/api/admin/worldboss', { season: b.dataset.season }).then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); }).catch((e) => toast('⚠️ ' + e.message)); });
+  $('wb-reset').onclick = async () => { if (await confirmBox('Remettre le Père Grokk à pleine vie et effacer les participants ?')) api('/api/admin/worldboss', { reset: true }).then((r) => { wbState = r.worldBoss; renderWorldBossAdmin(); }).catch((e) => toast('⚠️ ' + e.message)); };
+}
+api('/api/season').then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); }).catch(() => {});
+socket.on('worldBoss', (v) => { wbState = v; renderWorldBossAdmin(); });
 socket.on('twitch', (s) => {
   $('twitch-status').innerHTML = `<span class="status-dot ${s.chatConnected ? 'on' : ''}"></span>Chat #${esc(s.channel)}${s.botCanSpeak ? ' (bot actif)' : ''}`;
 });

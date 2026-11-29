@@ -191,7 +191,13 @@
       const py = 16 - ph * 34;
       ctx.globalAlpha = (1 - ph) * 0.9;
       ctx.fillStyle = col(k);
-      if (id === 'aura_foudre' && k % 2) {
+      if (id === 'aura_flocons') {
+        // petits flocons à six branches qui tourbillonnent
+        ctx.save(); ctx.translate(px, py); ctx.rotate(t / 500 + k);
+        ctx.strokeStyle = col(k); ctx.lineWidth = 0.8; const r = 3 * (1 - ph) + 1;
+        for (let b = 0; b < 3; b++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke(); }
+        ctx.restore();
+      } else if (id === 'aura_foudre' && k % 2) {
         ctx.fillRect(px, py, 1.5, 6);
         ctx.fillRect(px + 1.5, py + 5, 3, 1.5);
       } else {
@@ -852,6 +858,38 @@
         ctx.restore();
         break;
       }
+      case 'bonnet_noel':
+      case 'bonnet_pere_grokk':
+      case 'bonnet_lutin': {
+        // bonnet de Noël (pointe qui retombe) ou de lutin (pointe dressée, grelot) ; celui du Père Grokk a un liseré d'or
+        const elf = id === 'bonnet_lutin';
+        const sway = Math.sin(performance.now() / 500) * 1.5;
+        ctx.beginPath(); ctx.moveTo(-11, -22);
+        if (elf) { ctx.quadraticCurveTo(-4, -31, 5 + sway, -40); ctx.quadraticCurveTo(6, -31, 11, -22); }
+        else { ctx.quadraticCurveTo(-6, -38, 6, -37); ctx.quadraticCurveTo(14 + sway, -35, 15 + sway, -27); ctx.quadraticCurveTo(10, -32, 11, -22); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = c.trim;
+        roundRect(ctx, -12.5, -25, 25, 5, 2.4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(elf ? 5 + sway : 15 + sway, elf ? -40 : -26, elf ? 2 : 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (id === 'bonnet_pere_grokk') { ctx.save(); ctx.shadowColor = '#ffd34a'; ctx.shadowBlur = 8; ctx.fillStyle = '#ffd34a'; ctx.fillRect(-11, -23.4, 22, 1.4); ctx.restore(); }
+        break;
+      }
+      case 'bois_renne':
+      case 'bois_dores': {
+        // bois de renne en serre-tête ; les dorés brillent
+        ctx.save();
+        if (id === 'bois_dores') { ctx.shadowColor = c.trim; ctx.shadowBlur = 8; }
+        ctx.strokeStyle = c.color; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        for (const d of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(6 * d, -23); ctx.quadraticCurveTo(9 * d, -31, 13 * d, -38); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(8.5 * d, -29); ctx.lineTo(14 * d, -31); ctx.moveTo(10.5 * d, -33); ctx.lineTo(8 * d, -38); ctx.moveTo(12 * d, -36); ctx.lineTo(16 * d, -37); ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, -16, 11, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        if (id === 'bois_renne') { ctx.fillStyle = c.trim; ctx.beginPath(); ctx.arc(-6, -24, 1.4, 0, Math.PI * 2); ctx.arc(6, -24, 1.4, 0, Math.PI * 2); ctx.fill(); }
+        break;
+      }
       case 'chat':
         for (const d of [-1, 1]) {
           ctx.fillStyle = c.color;
@@ -955,6 +993,14 @@
         ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-2.5, -8); ctx.lineTo(-2.5, 10); ctx.moveTo(2.5, -8); ctx.lineTo(2.5, 10); ctx.stroke();
         ctx.fillStyle = '#e8343a'; ctx.beginPath(); ctx.arc(-6, -6, 1.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(-6, -4.8); ctx.lineTo(-5, -2.5); ctx.lineTo(-7, -2.5); ctx.closePath(); ctx.fill();
+        break;
+      case 'pull_noel':
+        // pull jacquard : bandes de motifs blancs, sapin vert au milieu
+        ctx.fillStyle = c.trim;
+        for (const y of [-6, 6]) for (let x = -9; x < 10; x += 3) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1.5, y - 1.5); ctx.lineTo(x + 3, y); ctx.lineTo(x + 1.5, y + 1.5); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = '#2a9a4a';
+        ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(3.6, 3); ctx.lineTo(-3.6, 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(0, -3.6, 0.9, 0, Math.PI * 2); ctx.fill();
         break;
       default:
     }
@@ -1202,6 +1248,56 @@
         ctx.fillStyle = c.trim;
         ctx.beginPath(); ctx.arc(0, -24, 2.2, 0, Math.PI * 2); ctx.fill();
         break;
+      case 'sucre_orge': {
+        // épée sucre d'orge : lame blanche rayée de rouge, crosse en guise de garde
+        ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-1.5, -3, 3, 7);
+        ctx.fillStyle = c.trim; ctx.fillRect(-5, -4.5, 10, 2.4);
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(-2.4, -4); ctx.lineTo(2.4, -4); ctx.lineTo(2, -26); ctx.quadraticCurveTo(2, -33, -3, -33); ctx.quadraticCurveTo(-7, -33, -7, -29); ctx.lineTo(-4.6, -29); ctx.quadraticCurveTo(-4.6, -30.6, -3, -30.6); ctx.quadraticCurveTo(-0.4, -30.6, -0.4, -26); ctx.lineTo(-2.4, -4); ctx.closePath();
+        ctx.fillStyle = c.color; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
+        ctx.clip();
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 1.8;
+        for (let y = -2; y > -36; y -= 4) { ctx.beginPath(); ctx.moveTo(-8, y); ctx.lineTo(4, y - 4); ctx.stroke(); }
+        ctx.restore();
+        break;
+      }
+      case 'arc_pain_epices':
+        ctx.strokeStyle = c.color; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(-1, -24); ctx.quadraticCurveTo(13, -9, -1, 7); ctx.stroke();
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 0.9; // glaçage en zigzag
+        ctx.beginPath(); for (let k = 0; k <= 8; k++) { const tt = k / 8; const x = (1 - tt) * (1 - tt) * -1 + 2 * (1 - tt) * tt * 13 + tt * tt * -1; const y = (1 - tt) * (1 - tt) * -24 + 2 * (1 - tt) * tt * -9 + tt * tt * 7; ctx.lineTo(x + (k % 2 ? 1 : -1), y); } ctx.stroke();
+        ctx.fillStyle = '#e8343a'; for (const [x, y] of [[-1, -24], [-1, 7]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill(); }
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(-1, -24); ctx.lineTo(-1, 7); ctx.stroke();
+        break;
+      case 'baton_etoile':
+        ctx.fillStyle = '#7a4a26'; ctx.fillRect(-1.5, -26, 3, 31);
+        ctx.fillStyle = c.color; // branches de sapin en spirale
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(0, -6 - k * 5); ctx.lineTo(4, -2 - k * 5); ctx.lineTo(-4, -2 - k * 5); ctx.closePath(); ctx.fill(); }
+        ctx.save(); ctx.translate(0, -31); ctx.rotate(Math.sin(performance.now() / 600) * 0.2);
+        ctx.shadowColor = c.trim; ctx.shadowBlur = 12; ctx.fillStyle = c.trim;
+        ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k / 10) * Math.PI * 2; const r = k % 2 ? 2.4 : 6; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+        ctx.restore();
+        break;
+      case 'dagues_glacon':
+        ctx.fillStyle = '#4a6a8a'; ctx.fillRect(-1.5, -2, 3, 6);
+        ctx.save();
+        ctx.shadowColor = c.trim; ctx.shadowBlur = 8;
+        ctx.fillStyle = c.color; ctx.strokeStyle = c.trim; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(-2.6, -2); ctx.lineTo(2.6, -2); ctx.lineTo(1.4, -9); ctx.lineTo(0.4, -20); ctx.lineTo(-0.8, -11); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(-0.4, -14, 0.7, 10);
+        ctx.restore();
+        break;
+      case 'masse_boule':
+        ctx.fillStyle = '#c9a050'; ctx.fillRect(-1.5, -18, 3, 22);
+        ctx.fillStyle = c.trim; ctx.fillRect(-2.2, -20.5, 4.4, 3);
+        ctx.save(); ctx.shadowColor = c.color; ctx.shadowBlur = 8;
+        ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(0, -25.5, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = c.trim; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-5.2, -26); ctx.quadraticCurveTo(0, -23, 5.2, -26); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-2, -28, 1.4, 0, Math.PI * 2); ctx.fill();
+        break;
       case 'marteau':
         ctx.fillStyle = '#7a5530'; ctx.fillRect(-1.5, -20, 3, 25);
         ctx.fillStyle = c.color;
@@ -1433,6 +1529,15 @@
     const facing = o.facing || 1;
     const look = f.look || {};
     const app = f.app || {};
+    // Peau qui transforme tout le personnage (Grokk de Noël, gagné au World Boss) : le boss en petit, massue comprise
+    const tf = app.body && window.Rules && Rules.COSMETICS[app.body] && Rules.COSMETICS[app.body].transform;
+    if (tf && window.drawMonster) {
+      ctx.save();
+      ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+      drawMonster(ctx, x, y + (o.bob || 0) - 4 * s, { kind: tf }, { scale: 0.3 * s, facing, swing: o.swing || 0, t: performance.now(), flash: o.flash });
+      ctx.restore();
+      return;
+    }
     const ci = window.Rules && Rules.CLASS_INFO[f.cls];
     const weaponKind = ci ? ci.weapon : null;
     const offhandKind = ci ? ci.offhand : null;

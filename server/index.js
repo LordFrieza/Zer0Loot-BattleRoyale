@@ -16,6 +16,8 @@ const casino = require('./casino');
 const fishing = require('./fishing');
 const chat = require('./chat');
 const pond = require('./pond');
+const worldboss = require('./worldboss');
+const xmas = require('./xmas');
 const mailer = require('./mailer');
 const account = require('./account');
 const survivor = require('./survivor');
@@ -451,7 +453,7 @@ pond.init({
     const c = user.character;
     const P = c.pets;
     const pet = P && P.list && P.list.find((x) => x.id === P.active);
-    return { name: user.twitchDisplayName || user.username, cls: c.cls || null, level: c.level, title: game.titleOf(c), look: lookOf(user), app: appOf(user), pet: pet ? pet.species : null, boat: { ...((c.boat && c.boat.equip) || Rules.BOAT_DEFAULT) }, streak: (c.fishing && c.fishing.streak) || 0 };
+    return { name: user.twitchDisplayName || user.username, cls: c.cls || null, level: c.level, title: game.titleOf(c), look: lookOf(user), app: appOf(user), pet: pet ? game.petLook(pet) : null, boat: { ...((c.boat && c.boat.equip) || Rules.BOAT_DEFAULT) }, streak: (c.fishing && c.fishing.streak) || 0 };
   },
 });
 const fishSize = (x) => (x >= 100 ? `${String(Math.round(x) / 100).replace('.', ',')} m` : `${String(Math.round(x * 10) / 10).replace('.', ',')} cm`);
@@ -644,11 +646,40 @@ app.post('/api/look', requirePlayer, action((req) => {
   game.setLook(req.user.character, String(req.body.part || ''), req.body.value === null || req.body.value === undefined ? null : String(req.body.value));
 }));
 
+// World Boss et saison de Noël (barre de vie du haut du site, décor de décembre)
+app.get('/api/season', (req, res) => res.json({ xmas: worldboss.season(), worldBoss: worldboss.view(battle.mode === 'worldboss' && battle.phase === 'battle' && battle.boss ? battle.boss.hp : null) }));
+app.post('/api/admin/worldboss', requireAdmin, action((req) => {
+  let v = req.body.reset ? worldboss.reset() : null;
+  if (req.body.maxHp != null) v = worldboss.setMaxHp(req.body.maxHp);
+  if (req.body.season) worldboss.setSeason(String(req.body.season));
+  v = worldboss.view();
+  io.emit('worldBoss', v);
+  return { worldBoss: v, xmas: worldboss.season() };
+}));
 // Émotes du tchat achetées à la boutique ; charte du joueur
 app.post('/api/emote/buy', requirePlayer, action((req) => game.buyEmote(req.user.character, String(req.body.id || ''))));
 app.post('/api/charter/accept', requirePlayer, action((req) => game.acceptCharter(req.user.character)));
 const charterUrl = () => `${(process.env.PUBLIC_URL || '').replace(/\/$/, '')}/charte.html`.replace(/^\/charte/, 'le site, page /charte');
-app.post('/api/shop/buy', requirePlayer, action((req) => game.buyCosmetic(req.user.character, String(req.body.id || ''))));
+app.post('/api/shop/buy', requirePlayer, action((req) => {
+  const it = Rules.COSMETICS[String(req.body.id || '')];
+  if (it && it.season === 'xmas' && !worldboss.season()) throw new Error('🎄 Article de Noël : disponible seulement pendant la saison de Noël (décembre)');
+  return game.buyCosmetic(req.user.character, String(req.body.id || ''));
+}));
+// Merveilles de Noël : un clic sur un flocon d'or, une étoile filante ou le Père Grokk en traîneau
+app.post('/api/xmas/catch', requirePlayer, action((req) => {
+  const r = xmas.catchEvent(req.user, req.body.id);
+  if (r.kind === 'santa') announceSite(`🎅 ${req.user.twitchDisplayName || req.user.username} a attrapé le Père Grokk dans son traîneau ! +${Rules.XMAS.santaReward.gold} golds et une arme légendaire !`, 'casino');
+  return r;
+}));
+// Toutes les 5 s (start()) : merveilles de Noël pour les joueurs connectés (saison de décembre)
+function xmasTick(now = Date.now()) {
+  const sent = xmas.tick([...online.keys()], worldboss.season(now), now, 5);
+  for (const { uid, event } of sent) {
+    if (uid) io.to('user:' + uid).emit('xmasEvent', xmas.publicEvent(event));
+    else io.emit('xmasEvent', xmas.publicEvent(event));
+  }
+  return sent;
+}
 app.post('/api/drawing', requirePlayer, action((req) => game.setDrawing(req.user.character, req.body.pixels)));
 
 // Visage dessiné d'un joueur (public : l'arène le récupère une fois puis le garde en cache).
@@ -674,6 +705,7 @@ app.post('/api/pet/food/buy', requirePlayer, action((req) => game.buyPetFood(req
 app.post('/api/pet/enclos/buy', requirePlayer, action((req) => game.buyEnclos(req.user.character, String(req.body.item || ''))));
 app.post('/api/pet/collect', requirePlayer, action((req) => game.collectFinds(req.user.character)));
 app.post('/api/pet/rename', requirePlayer, action((req) => game.renamePet(req.user.character, String(req.body.id || ''), req.body.name)));
+app.post('/api/pet/skin', requirePlayer, action((req) => game.setPetSkin(req.user.character, String(req.body.id || ''), req.body.skin ? String(req.body.skin) : null)));
 app.post('/api/pet/follow', requirePlayer, action((req) => game.setPetFollow(req.user.character, req.body.id ? String(req.body.id) : null)));
 
 // Badge « Nouveau ! » vu (survol) : sauvegardé sans renvoyer la fiche (le client a déjà retiré le badge).
@@ -832,7 +864,7 @@ function petFollowOf(c) {
   const P = c.pets;
   if (!P || !P.follow) return null;
   const pet = P.list.find((x) => x.id === P.follow && x.follower);
-  return pet ? pet.species : null;
+  return pet ? game.petLook(pet) : null;
 }
 
 // Nœuds d'arbre tirés au hasard pour un combattant non humain (bots, mannequins d'entraînement).
@@ -1058,9 +1090,12 @@ function announceSite(text, kind = 'info') {
 }
 
 function openQueueFor(seconds, mode, boss, difficulty = null) {
+  if (mode === 'worldboss') worldboss.battleStart(); // (déjà vaincu : refusé)
   battle.openQueue(seconds, mode, boss || 'troll', difficulty);
+  if (mode === 'worldboss') io.emit('worldBoss', worldboss.view());
   const m = Rules.GAME_MODES[mode];
-  const against = mode === 'boss' ? ` contre ${Rules.BOSSES[battle.bossId].icon} ${Rules.BOSSES[battle.bossId].name}`
+  const against = mode === 'boss' ? ` contre ${Rules.bossInfo(battle.bossId).icon} ${Rules.bossInfo(battle.bossId).name}`
+    : mode === 'worldboss' ? ` contre le 🎅 Père Grokk (${Math.round(worldboss.view().ratio * 1000) / 10} % de vie)`
     : mode === 'rush' ? ' (les boss s\'enchaînent, de plus en plus forts !)' : '';
   announce(`${m.icon} La file du ${m.label}${against} est ouverte pour ${Math.round(seconds / 60 * 10) / 10} min ! Tapez !join pour participer.`);
   if (mode === 'boss') {
@@ -1111,10 +1146,12 @@ app.post('/api/admin/battle/start', requireAdmin, action(() => startBattle()));
 function startBattle() {
   if (battle.mode !== 'br') {
     // Les événements ne concernent que le Battle Royale : celui choisi attend la prochaine bataille royale.
+    if (battle.mode === 'worldboss') battle.world = worldboss.battleStart(); // vie commune du Père Grokk
     battle.start(refreshParticipant, null);
-    const B = Rules.BOSSES[battle.bossId];
+    const B = Rules.bossInfo(battle.bossId);
     const RD = Rules.BOSS_RAID_DIFF[battle.bossDiff];
     announce(battle.mode === 'boss' ? `${B.icon} ${B.name} débarque en ${RD.icon} ${RD.label} ! Tous ensemble contre lui ! (récompense ×${String(RD.reward).replace('.', ',')})`
+      : battle.mode === 'worldboss' ? `🎅 WORLD BOSS ! Le Père Grokk vous attend : ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !`
       : battle.mode === 'rush' ? `💀 BOSS RUSH ! Premier boss : ${B.icon} ${B.name}. Entre chaque boss, le chat vote : !1, !2 ou !3 !`
       : battle.mode === 'gold' ? `🪙 RUÉE VERS L'OR ! Il pleut des pièces et des coffres pendant ${Rules.GOLD.duration} s : chacun garde ce qu'il ramasse !`
       : battle.mode === 'clans' ? '⚔️ Guerre des clans : détruisez le cristal adverse ! 🔴 Rouges contre 🔵 Bleus !'
@@ -1324,7 +1361,7 @@ battle.on('rushBossDown', (info, fighters) => {
     pushMe(user);
   }
   db.save();
-  const B = Rules.BOSSES[info.boss];
+  const B = Rules.bossInfo(info.boss);
   announce(`💥 ${B.icon} ${B.name} est vaincu ! (${info.killed} boss) Votez pour la suite : !1, !2 ou !3`);
 });
 
@@ -1663,7 +1700,42 @@ app.post('/api/admin/simulate-sub', requireAdmin, action((req) => {
 }));
 
 battle.on('queue', () => io.emit('queue', queueView()));
-battle.on('frame', (f) => io.emit('frame', f));
+// World Boss : la barre de vie du haut du site suit la partie en direct (une fois par seconde)
+let worldBossAt = 0;
+battle.on('frame', (f) => {
+  io.emit('frame', f);
+  if (battle.mode === 'worldboss' && battle.phase === 'battle' && battle.boss && Date.now() - worldBossAt > 1000) {
+    worldBossAt = Date.now();
+    io.emit('worldBoss', worldboss.view(battle.boss.hp));
+  }
+});
+// World Boss : fin d'une partie (dégâts gardés pour de bon), et peut-être la chute du Père Grokk
+battle.on('worldBossEnd', (result, fighters) => {
+  const defeated = worldboss.recordBattle(result, fighters);
+  for (const f of fighters) {
+    const user = f.userId && db.state.users[f.userId];
+    if (!user) continue;
+    game.upgrade(user.character);
+    user.character.record.battles += 1;
+    const reward = { ...result.reward };
+    const levels = grantBattle(user, reward);
+    io.to('user:' + user.id).emit('reward', { type: 'worldboss', reward, levels });
+    recordBattle(f, user, defeated ? 'win' : 'end', { boss: 'pere_grokk', dealt: Math.round(f.bossHit || 0), worldHp: Math.round((result.world.endHp / result.world.maxHp) * 1000) / 10 });
+    pushMe(user);
+  }
+  db.save();
+  const top = result.ranking[0];
+  const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+  announce(`🎅 Fin de la partie contre le Père Grokk : ${fmt(result.world.dealt)} PV arrachés${top && top.dealt ? ` (meilleur : ${top.name}, ${fmt(top.dealt)})` : ''} ! Il lui reste ${fmt(result.world.endHp)} PV (${Math.round((result.world.endHp / result.world.maxHp) * 1000) / 10} %).`);
+  if (defeated) {
+    const rewarded = worldboss.defeat();
+    for (const u of rewarded) notifyMail(u);
+    announce(`🎄 LE PÈRE GROKK EST TOMBÉ ! Bravo à tous ! Les ${worldboss.view().participants} héros qui l'ont combattu gagnent le succès « Tombeur du Père Grokk », la peau Grokk de Noël et son skin de familier !`);
+  }
+  io.emit('worldBoss', worldboss.view());
+  notifyBets(bets.refundAll());
+  io.emit('leaderboard', leaderboard());
+});
 
 // Au lancement d'une partie, la potion équipée par chaque joueur est utilisée (elle quitte son emplacement).
 battle.on('start', (fighters) => {
@@ -1716,7 +1788,7 @@ app.post('/api/training/start', requirePlayer, (req, res) => {
     if (req.body.opponent === 'expedition' || req.body.opponent === 'boss' || req.body.opponent === 'rush') {
       const kind = req.body.opponent;
       const bossId = kind === 'boss' ? String(req.body.boss || 'troll') : 'troll';
-      if (!Rules.BOSSES[bossId]) throw new Error('Boss inconnu');
+      if (!Rules.bossInfo(bossId)) throw new Error('Boss inconnu');
       const difficulty = kind !== 'expedition' ? String(req.body.difficulty || 'normal') : null;
       if (kind !== 'expedition' && !Rules.BOSS_CHALLENGE[difficulty]) throw new Error('Difficulté inconnue');
       const b = new Battle({ solo: { kind, level: user.character.level, difficulty, training: true } });
@@ -1732,7 +1804,7 @@ app.post('/api/training/start', requirePlayer, (req, res) => {
       trainings.set(user.id, b);
       b.trainingTimer = setTimeout(() => b.abandon(), Rules.TRAINING.soloMaxDuration * 1000);
       b.trainingTimer.unref();
-      const B = Rules.BOSSES[bossId];
+      const B = Rules.bossInfo(bossId);
       res.json({ ok: true, opponent: kind === 'boss'
         ? { name: B.name, level: user.character.level, difficulty }
         : kind === 'rush' ? { name: 'Boss Rush', level: user.character.level, difficulty }
@@ -1936,7 +2008,7 @@ app.post('/api/solo/start', requirePlayer, (req, res) => {
     const kind = String(req.body.kind || '');
     if (!Rules.SOLO_MODES[kind]) throw new Error('Mode solo inconnu');
     const bossId = kind === 'boss' ? String(req.body.boss || 'troll') : null;
-    if (kind === 'boss' && !Rules.BOSSES[bossId]) throw new Error('Boss inconnu');
+    if (kind === 'boss' && !Rules.bossInfo(bossId)) throw new Error('Boss inconnu');
     const difficulty = kind === 'boss' ? String(req.body.difficulty || 'normal') : null;
     if (kind === 'boss' && !Rules.BOSS_CHALLENGE[difficulty]) throw new Error('Difficulté inconnue');
     if (solos.size >= Rules.SOLO.maxConcurrent) throw new Error('Trop de parties solo en cours, réessaie dans un instant');
@@ -2068,6 +2140,7 @@ function start(port = PORT) {
   // Planification : ouvre la file à l'heure dite, lance la partie à la fin des 5 min de file.
   setInterval(() => scheduleTick(), 5000);
   setInterval(() => fishTick(), 5000);
+  setInterval(() => xmasTick(), 5000);
 
   // Nettoyage des sessions expirées.
   setInterval(() => {
@@ -2087,4 +2160,4 @@ function start(port = PORT) {
 if (require.main === module) start();
 
 module.exports = {
-  survivorTick, scheduleTick, fishTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };
+  survivorTick, scheduleTick, fishTick, xmasTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };

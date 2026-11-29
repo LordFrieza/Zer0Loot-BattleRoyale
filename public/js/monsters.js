@@ -324,6 +324,18 @@
     ctx.fillRect(-37, 15, 74, 6);
     ctx.fillStyle = '#d8c9a0';
     ctx.beginPath(); ctx.arc(0, 18, 4, 0, Math.PI * 2); ctx.fill();
+    // Père Grokk (Noël) : manteau rouge bordé de fourrure blanche, ceinture noire à boucle dorée
+    if (o.xmas) {
+      ctx.fillStyle = '#d42a2a'; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, -2 + breathe * 0.5, 45, 41, 0, Math.PI * 0.95, Math.PI * 2.05); ctx.lineTo(38, 30); ctx.lineTo(-38, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff8f0';
+      rr(ctx, -40, 26, 80, 10, 5); ctx.fill();
+      rr(ctx, -4, -40, 10, 66, 5); ctx.fill();
+      for (const by of [-24, -8]) { ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(1, by, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#1a1210'; ctx.fillRect(-42, 10, 84, 9);
+      ctx.fillStyle = '#ffcc33'; ctx.strokeStyle = '#7a5208'; ctx.lineWidth = 2; rr(ctx, -9, 8, 18, 13, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1a1210'; ctx.fillRect(-4, 12, 8, 5);
+    }
     // tête (petite, enfoncée dans les épaules)
     const hy = -50 + breathe * 0.6;
     ctx.fillStyle = skin;
@@ -364,6 +376,18 @@
     ctx.fillStyle = '#f2ead2';
     ctx.beginPath(); ctx.moveTo(-4, hy + 12); ctx.lineTo(-2, hy - 1); ctx.lineTo(2, hy + 12); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(15, hy + 12); ctx.lineTo(19, hy - 1); ctx.lineTo(21, hy + 12); ctx.closePath(); ctx.fill();
+    // Père Grokk : grande barbe blanche et bonnet à pompon
+    if (o.xmas) {
+      ctx.fillStyle = '#fbf8f2'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-12, hy + 6); ctx.quadraticCurveTo(-16, hy + 30, 0, hy + 44); ctx.quadraticCurveTo(8, hy + 38, 12, hy + 46); ctx.quadraticCurveTo(18, hy + 36, 26, hy + 40); ctx.quadraticCurveTo(32, hy + 22, 26, hy + 6);
+      ctx.quadraticCurveTo(8, hy + 14, -12, hy + 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(1, hy + 7, 8, 4, 0.2, 0, Math.PI * 2); ctx.ellipse(15, hy + 7, 8, 4, -0.2, 0, Math.PI * 2); ctx.fill(); // moustache
+      const sway = Math.sin(t * 2) * 3;
+      ctx.fillStyle = '#d42a2a'; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-16, hy - 12); ctx.quadraticCurveTo(0, hy - 46, 30 + sway, hy - 40); ctx.quadraticCurveTo(22, hy - 28, 28, hy - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbf8f2'; rr(ctx, -19, hy - 17, 50, 10, 5); ctx.fill();
+      ctx.beginPath(); ctx.arc(32 + sway, hy - 40, 7, 0, Math.PI * 2); ctx.fill();
+    }
     // vapeur de rage
     if (angry) {
       for (let i = 0; i < 3; i++) {
@@ -1497,9 +1521,10 @@
     return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => f(c).toString(16).padStart(2, '0')).join('');
   }
 
-  const DRAW = { gobelin, gobelin_violet: gobelinViolet, rat, slime, chauve_souris: bat, squelette, troll, dragon, sorcier, dragonnet, oeuf, cristal, flammeche, cristal_clan: cristalClan, mimic, liche, maexxna, araignee, cocon, ether, main, feu_follet: feuFollet, lilith, chaton, chapeau, daedra, demon, portail };
+  const pereGrokk = (ctx, o, elite) => troll(ctx, { ...o, xmas: true }, elite); // Père Grokk (World Boss de Noël)
+  const DRAW = { gobelin, gobelin_violet: gobelinViolet, rat, slime, chauve_souris: bat, squelette, troll, pere_grokk: pereGrokk, dragon, sorcier, dragonnet, oeuf, cristal, flammeche, cristal_clan: cristalClan, mimic, liche, maexxna, araignee, cocon, ether, main, feu_follet: feuFollet, lilith, chaton, chapeau, daedra, demon, portail };
   // Les boss ont leur propre échelle (dessin « taille réelle »), les autres suivent m.scale (chefs du donjon).
-  const BOSS_KINDS = ['troll', 'dragon', 'sorcier', 'mimic', 'liche', 'maexxna', 'ether', 'lilith', 'daedra'];
+  const BOSS_KINDS = ['troll', 'pere_grokk', 'dragon', 'sorcier', 'mimic', 'liche', 'maexxna', 'ether', 'lilith', 'daedra'];
 
   function drawMonster(ctx, x, y, m, o = {}) {
     const draw = DRAW[m.kind];
@@ -1524,14 +1549,16 @@
     mimic: { scale: 0.42, lift: 16 }, liche: { scale: 0.46, lift: 18 }, maexxna: { scale: 0.4, lift: 6 },
     ether: { scale: 0.42, lift: 20 }, lilith: { scale: 0.42, lift: 14 }, daedra: { scale: 0.44, lift: 18 },
   };
-  function drawPet(ctx, x, y, species, o = {}) {
+  // species peut porter un skin : « troll:noel » (Grokk de Noël, gagné au World Boss)
+  function drawPet(ctx, x, y, speciesSkin, o = {}) {
+    const [species, skin] = String(speciesSkin || '').split(':');
     const P = PET_DRAW[species];
     if (!P) return;
     const size = o.size || 1;
     const sc = P.scale * size;
     ctx.save();
     if (o.sleep) { ctx.translate(x, y); ctx.scale(1, 0.92 + Math.sin((o.t || 0) / 600) * 0.03); ctx.translate(-x, -y); }
-    drawMonster(ctx, x, y - P.lift * sc, { kind: species }, { scale: sc, facing: o.facing || 1, t: o.sleep ? 0 : o.t, seed: o.seed || 0, flash: o.flash, swing: o.swing });
+    drawMonster(ctx, x, y - P.lift * sc, { kind: species === 'troll' && skin === 'noel' ? 'pere_grokk' : species }, { scale: sc, facing: o.facing || 1, t: o.sleep ? 0 : o.t, seed: o.seed || 0, flash: o.flash, swing: o.swing });
     ctx.restore();
   }
   window.drawPet = drawPet;

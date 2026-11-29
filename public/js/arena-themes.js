@@ -1065,6 +1065,7 @@
   const MODE_THEME = { tourney: 'colisee', clans: 'chateau', gold: 'nuage', koth: 'sommet' };
   function of(mode, bossId) {
     if (mode === 'boss' || mode === 'rush') return BOSS_THEME[bossId] || 'foret';
+    if (mode === 'worldboss') return 'neige'; // le Père Grokk : décor enneigé
     return MODE_THEME[mode] || null;
   }
 

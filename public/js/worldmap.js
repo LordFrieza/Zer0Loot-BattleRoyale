@@ -222,7 +222,7 @@
     // le familier principal à côté de sa niche
     const P = me && me.character.pets;
     const pet = P && P.list && P.list.find((p) => p.id === P.active);
-    if (pet && window.drawPet) drawPet(g, x - 40, y + 2, pet.species, { t, size: 0.55, facing: 1, sleep: ph.night });
+    if (pet && window.drawPet) drawPet(g, x - 40, y + 2, pet.skin ? `${pet.species}:${pet.skin}` : pet.species, { t, size: 0.55, facing: 1, sleep: ph.night });
   }
 
   function drawHall(g, x, y, ph, t) {

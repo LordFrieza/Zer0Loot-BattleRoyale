@@ -71,6 +71,7 @@
   </div>
 
   <script src="/js/common.js"></script>
+  <script src="/js/season.js"></script>
   <script>
     let mode = 'login';
     const $ = (id) => document.getElementById(id);
@@ -124,5 +125,6 @@
     if (tw) $('error').textContent = { nouser: 'Ce compte Twitch n\'est lié à aucun compte : connecte-toi avec ton pseudo, puis lie ton Twitch depuis ta fiche.', banned: 'Ce compte a été banni', disabled: 'La connexion avec Twitch n\'est pas activée', error: 'La connexion avec Twitch a échoué' }[tw] || '';
     if (!resetToken) api('/api/me').then(go).catch(() => {});
   </script>
+  <script>Season.init(null); // décembre : décor de Noël</script>
 </body>
 </html>

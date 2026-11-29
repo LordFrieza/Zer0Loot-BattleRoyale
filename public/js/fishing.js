@@ -409,7 +409,7 @@
     return {
       x: BOAT.x, y: BOAT.y, s: BOAT.s, dir: 1, phase: 0,
       fighter: { name: me.twitchDisplayName || me.username, cls: c.cls, look: lookOf(), app: c.look },
-      pet: pet && pet.species, legend: c.look && c.look.weapon === 'canne_legendaire', reeling: S.phase === 'reel', hop: S.petHop,
+      pet: pet && (pet.skin ? `${pet.species}:${pet.skin}` : pet.species), legend: c.look && c.look.weapon === 'canne_legendaire', reeling: S.phase === 'reel', hop: S.petHop,
       boat: S.previewBoat || (c.boat && c.boat.equip),
     };
   }

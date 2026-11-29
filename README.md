@@ -429,6 +429,16 @@ de la file, confirme les `!join` et annonce le vainqueur.
     reviennent au bord de l'arène au bout de 4 s, protégés 1,5 s. Le meilleur score gagne (égalité : le plus de kills) et
     reçoit la récompense de victoire du Battle Royale ; les paris sont ouverts comme en Battle Royale, pas les
     événements de bataille ni les récompenses de kill. Classement en direct dans l'arène.
+  - **🎅 World Boss** (décembre, coopératif, dès 1 joueur, 2 min par partie) : le **Père Grokk** (Grokk en manteau rouge)
+    et son **milliard de PV**, **communs à tout le site** : chaque partie part de sa vie restante, et les dégâts faits sont
+    gardés pour de bon. L'admin le programme dans le planning (par exemple 3 fois par jour) et peut baisser sa vie maximale
+    sans perdre les dégâts déjà faits (`POST /api/admin/worldboss`, panneau « World Boss » de l'admin). Phases à 66 % et
+    33 % (plus fort, plus rapide), attaques spéciales : onde de choc, **cadeaux piégés** qui tombent sur 4 héros, **charge
+    de rennes** qui traverse l'arène. Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
+    barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties.
+    Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent 5 000 golds,
+    10 coffres, le succès **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
+    Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers).
   - **Tournoi** (dès 2 joueurs, 32 au plus) : un **tableau à élimination directe**. Les combattants sont classés par
     puissance et appariés dans l'ordre (les plus forts ensemble, les plus faibles ensemble) ; avec un nombre impair, les
     trois plus faibles se départagent dans un **1v1v1** (même règle aux tours suivants : 7 joueurs → 2 duels + 1v1v1, puis
@@ -678,6 +688,22 @@ de la file, confirme les `!join` et annonce le vainqueur.
   observées correspondent à la table. La page perso affiche l'historique réel des tirages de chaque joueur.
 - **Recyclage** : bouton « Recycler » dans le coffre personnel, sélection multiple (ou par rareté), 3 golds par objet
   quelle que soit sa rareté. Les objets équipés ne sont pas recyclables ; confirmation demandée pour Épique/Légendaire.
+
+## Saison de Noël (décembre)
+
+Tout le mois de décembre (heure de Paris ; l'admin peut forcer « on » / « off »), le site passe en mode Noël : neige,
+petites étoiles en haut, guirlande lumineuse, sapin et cadeaux. Des **merveilles rares** traversent l'écran, sur
+n'importe quel onglet : un clic les attrape (le serveur décide de tout).
+
+- **Flocon d'or** ou **étoile filante** : pour chaque joueur, environ une fois par heure de présence (entre 40 et 80 min).
+  Lot au hasard : 150 à 450 golds, 25 à 80 émeraudes ou un objet épique.
+- **Le Père Grokk en traîneau** : deux fois par jour, à des heures inconnues, pour tous les connectés. L'attraper
+  rapporte **10 000 golds et une arme légendaire de sa classe**.
+- Succès : « Magie de Noël », « Chasseur de flocons » (10 flocons), « Vœux exaucés » (5 étoiles), « Esprit de Noël »
+  (25 merveilles), « J'ai vu le Père Grokk ! », « Ami du Père Grokk » (3 fois). Exploits : bonnet du Père Grokk, bois de
+  renne dorés, tourbillon de flocons, cape des neiges.
+- Boutique de saison (en décembre seulement) : bonnet du Père Noël, bonnet de lutin, bois de renne, pull de Noël et une
+  arme de Noël par classe (épée sucre d'orge, arc en pain d'épices, bâton étoile, dagues glaçons, masse boule de Noël).
 
 ## Sons
 

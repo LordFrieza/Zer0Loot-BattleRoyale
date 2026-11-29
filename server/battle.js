@@ -72,7 +72,7 @@ class Battle extends EventEmitter {
     return {
       phase: this.phase,
       mode: this.mode,
-      boss: this.mode === 'boss' || (this.mode === 'rush' && this.rush) ? this.bossId : null,
+      boss: this.mode === 'boss' || this.mode === 'worldboss' || (this.mode === 'rush' && this.rush) ? this.bossId : null,
       queueEndsAt: this.queueEndsAt,
       participants: [...this.participants.values()].map((p) => ({
         key: p.key, name: p.name, bot: !!p.bot, level: p.level, cls: p.cls || null, look: p.look, app: p.app || null, title: p.title || null,
@@ -96,12 +96,12 @@ class Battle extends EventEmitter {
   openQueue(seconds, mode = 'br', bossId = 'troll', difficulty = null) {
     if (this.phase === 'battle') throw new Error('Une bataille est en cours');
     if (!Rules.GAME_MODES[mode]) throw new Error('Mode de jeu inconnu');
-    if (mode === 'boss' && !Rules.BOSSES[bossId]) throw new Error('Boss inconnu');
+    if (mode === 'boss' && !Rules.bossInfo(bossId)) throw new Error('Boss inconnu');
     if (difficulty && difficulty !== 'vote' && !Rules.BOSS_RAID_DIFF[difficulty]) throw new Error('Difficulté inconnue');
     this.diffVotes = new Map();
     this.bossDiffFixed = mode === 'boss' && difficulty && difficulty !== 'vote' ? difficulty : null;
     this.bossDiff = this.bossDiffFixed || 'normal';
-    this.bossId = mode === 'boss' ? bossId : 'troll';
+    this.bossId = mode === 'boss' ? bossId : mode === 'worldboss' ? Rules.WORLD_BOSS.def.id : 'troll';
     this.rush = null;
     this.stopLoop();
     this.emit('cleared'); // la bataille précédente n'aura pas lieu : paris remboursés
@@ -288,6 +288,8 @@ class Battle extends EventEmitter {
     } else if (this.mode === 'boss') {
       if (!this.solo) this.bossDiff = this.leadingDiff(true); // difficulté votée pendant la file
       this.setupBoss();
+    } else if (this.mode === 'worldboss') {
+      this.setupWorldBoss();
     } else if (this.mode === 'rush') {
       this.setupRush();
     } else {
@@ -396,6 +398,33 @@ class Battle extends EventEmitter {
 
   // ---------- Combat de Boss ----------
 
+  /*
+   * World Boss : le Père Grokk avec la vie commune du site (`this.world` = { hp, maxHp }, posé par index.js avant le
+   * lancement). Ses phases déjà passées (vie globale sous 66 % / 33 %) sont appliquées d'office, sans annonce.
+   */
+  setupWorldBoss() {
+    this.setupBoss();
+    const b = this.boss;
+    const W = this.world || { hp: Rules.WORLD_BOSS.maxHp, maxHp: Rules.WORLD_BOSS.maxHp };
+    b.maxHp = Math.max(1, Math.round(W.maxHp));
+    b.hp = Math.max(1, Math.min(b.maxHp, Math.round(W.hp)));
+    this.worldStartHp = b.hp;
+    const B = Rules.WORLD_BOSS.def;
+    while (b.phase < B.phases.length && b.hp / b.maxHp <= B.phases[b.phase].at) {
+      const ph = B.phases[b.phase];
+      b.phase += 1;
+      b.dmgMult *= ph.damageMult;
+      b.cooldown /= ph.attackSpeedMult;
+      b.slamEvery *= 0.8;
+    }
+    b.nextSpecial = 0;
+  }
+
+  // World Boss : fin à sa chute, quand tous les héros sont tombés, ou au bout de 2 min
+  checkWorldBossEnd() {
+    if (!this.boss.alive) { this.clearAdds(); this.finishCoop(true); } else if (!this.players.some((p) => p.alive) || this.time >= Rules.WORLD_BOSS.duration) this.finishCoop(false);
+  }
+
   setupBoss() {
     const positions = spawnPositions(this.players.length, { x0: 60, y0: 70, x1: 470, y1: ARENA.h - 60 });
     this.players.forEach((f, i) => Object.assign(f, positions[i]));
@@ -411,7 +440,7 @@ class Battle extends EventEmitter {
    * Les créatures du boss précédent (Boss Rush) ont déjà disparu.
    */
   spawnBoss(bossId, scale = { hp: 1, damage: 1 }) {
-    const B = Rules.BOSSES[bossId];
+    const B = Rules.bossInfo(bossId);
     const avgLevel = this.players.reduce((a, p) => a + (p.level || 1), 0) / Math.max(1, this.players.length);
     let st = Rules.bossStats(this.players.length, B.id, avgLevel);
     let addScale = { hp: Rules.bossLevelScale(avgLevel) * scale.hp, damage: scale.damage }; // copies du Mimic
@@ -535,7 +564,7 @@ class Battle extends EventEmitter {
 
   updateBoss(dt) {
     const b = this.boss;
-    const B = Rules.BOSSES[b.bossId];
+    const B = Rules.bossInfo(b.bossId);
     if (b.alive) {
       // Phases du Troll à 66 % et 33 % de vie
       while (b.phase < B.phases.length && b.hp / b.maxHp <= B.phases[b.phase].at) {
@@ -609,7 +638,22 @@ class Battle extends EventEmitter {
     b.slamIn = b.slamEvery;
     const n = b.nextSpecial;
     b.nextSpecial = 1 - n;
-    if (B.id === 'troll') {
+    if (B.id === 'pere_grokk') {
+      // Père Grokk : onde de choc, cadeaux piégés sur les héros, puis charge de rennes (une bande qui traverse l'arène)
+      const k = b.wbStep = ((b.wbStep || 0) + 1) % 3;
+      if (k === 1) this.slams.push({ kind: 'slam', x: b.x, y: b.y, r: B.slam.radius, t: B.slam.warn, warn: B.slam.warn, ratio: B.slam.ratio });
+      else if (k === 2) {
+        const G = B.gifts;
+        const targets = [...heroes].sort(() => Math.random() - 0.5).slice(0, G.count);
+        for (const h of targets) this.slams.push({ kind: 'gift', x: h.x + (Math.random() - 0.5) * 30, y: h.y + (Math.random() - 0.5) * 30, r: G.radius, t: G.warn, warn: G.warn, ratio: G.ratio });
+      } else {
+        const R = B.reindeer;
+        const spot = densestSpot(heroes, 120);
+        const fromLeft = Math.random() < 0.5;
+        this.slams.push({ kind: 'reindeer', line: true, x: fromLeft ? 0 : ARENA.w, y: spot.y, tx: fromLeft ? ARENA.w : 0, ty: spot.y, w: R.width, r: 0, t: R.warn, warn: R.warn, ratio: R.ratio });
+      }
+      b.nextSpecial = 0;
+    } else if (B.id === 'troll') {
       // Onde de choc autour de lui, puis rocher sur le plus gros groupe
       if (n === 0) this.slams.push({ kind: 'slam', x: b.x, y: b.y, r: B.slam.radius, t: B.slam.warn, warn: B.slam.warn, ratio: B.slam.ratio });
       else {
@@ -2131,6 +2175,7 @@ class Battle extends EventEmitter {
     else if (this.mode === 'clans') this.checkClansEnd();
     else if (this.mode === 'tourney') this.checkTourneyMatchEnd();
     else if (this.mode === 'boss' || this.mode === 'rush') this.checkBossEnd();
+    else if (this.mode === 'worldboss') this.checkWorldBossEnd();
     else this.checkDungeonEnd();
   }
 
@@ -3263,6 +3308,7 @@ class Battle extends EventEmitter {
     const dmg = Math.max(1, Math.round(raw * (1 - target.reduction) * this.buffMult(target, 'taken')));
     target.hp -= dmg;
     attacker.dealt += dmg;
+    if (target.isBoss) attacker.bossHit = (attacker.bossHit || 0) + Math.min(dmg, Math.max(0, target.hp + dmg)); // (World Boss : dégâts réels au boss)
     // Riposte : un joueur au corps à corps touché par le tir d'un autre joueur fonce sur le tireur (COMBAT_AI.retaliate).
     const RT = Rules.COMBAT_AI.retaliate;
     if (attacker.kind === 'player' && target.kind === 'player' && attacker.range >= RT.minRange && target.range < RT.minRange) {
@@ -3421,6 +3467,16 @@ class Battle extends EventEmitter {
       this.result.rush = { killed: r.killed, round: r.round, defeated: [...r.defeated], boons: [...r.boons], mult: Math.round(r.mult * 1000) / 1000 };
       this.result.victory = r.killed > 0;
       this.result.reward = Rules.rushReward(r.killed);
+    } else if (this.mode === 'worldboss') {
+      const b = this.boss;
+      const endHp = Math.max(0, Math.round(b.hp));
+      this.result.boss = { id: b.bossId, name: b.name, hp: endHp, maxHp: b.maxHp };
+      this.result.world = { startHp: this.worldStartHp, endHp, dealt: Math.max(0, this.worldStartHp - endHp), maxHp: b.maxHp, defeated: endHp <= 0 };
+      this.result.ranking = [...this.players].sort((x, y) => (y.bossHit || 0) - (x.bossHit || 0)).map((f, i) => ({ rank: i + 1, key: f.key, name: f.name, dealt: Math.round(f.bossHit || 0), alive: f.alive }));
+      this.result.reward = { ...Rules.WORLD_BOSS.reward };
+      this.emit('worldBossEnd', this.result, this.players);
+      this.changed();
+      return;
     } else if (this.mode === 'boss') {
       this.result.boss = { id: this.boss.bossId, name: this.boss.name, hp: Math.max(0, Math.round(this.boss.hp)), maxHp: this.boss.maxHp };
       this.result.reward = victory ? Rules.raidReward(this.boss.bossId, this.bossDiff) : null;

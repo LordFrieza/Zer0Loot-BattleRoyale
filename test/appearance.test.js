@@ -42,8 +42,10 @@ test('[DB-7] apparence : anciennes sauvegardes', () => {
 
 test('[LOOK-5] skins d\'équipement et skins réservés à une classe', () => {
   for (const cls of Rules.CLASSES) {
-    const mine = Object.values(Rules.COSMETICS).filter((it) => it.cls === cls);
+    const mine = Object.values(Rules.COSMETICS).filter((it) => it.cls === cls && !it.season);
     assert.deepStrictEqual([mine.filter((it) => it.slot === 'weapon').length, mine.filter((it) => it.slot === 'offhand').length], [2, 1], cls);
+    // [XMAS-6] plus une arme de Noël par classe, vendue en décembre seulement
+    assert.strictEqual(Object.values(Rules.COSMETICS).filter((it) => it.cls === cls && it.season === 'xmas' && it.slot === 'weapon').length, 1, cls);
   }
   for (const slot of ['chest', 'pants', 'gloves', 'belt']) assert.ok(Object.values(Rules.COSMETICS).some((it) => it.slot === slot), slot);
   const c = game.newCharacter();
@@ -66,8 +68,8 @@ test('[LOOK-5] skins d\'équipement et skins réservés à une classe', () => {
 test('[LOOK-6] cosmétiques d\'exploit : visibles, verrouillés, puis gratuits', () => {
   const exploits = Object.entries(Rules.COSMETICS).filter(([, it]) => it.unlock);
   assert.deepStrictEqual(exploits.map(([id]) => id).sort(),
-    ['ailes_daedra', 'ailes_pyrax', 'armure_grignotor', 'aura_champion', 'aura_ether', 'aura_immortel', 'aura_malvorath', 'aura_or', 'aureole_celeste', 'bottes_legende', 'bottes_pecheur', 'canne_legendaire', 'cape_conquerant', 'cape_guerre', 'casque_grokk',
-      'ceinture_tresor', 'chapeau_pecheur', 'chaussons_palais', 'couronne_givre', 'couronne_os', 'gants_massacre', 'gilet_pecheur', 'lunettes_flambeur', 'manteau_abysses', 'masque_abysses', 'pattes_maexxna',
+    ['ailes_daedra', 'ailes_pyrax', 'armure_grignotor', 'aura_champion', 'aura_ether', 'aura_flocons', 'aura_immortel', 'aura_malvorath', 'aura_or', 'aureole_celeste', 'bois_dores', 'bonnet_pere_grokk', 'bottes_legende', 'bottes_pecheur', 'canne_legendaire', 'cape_conquerant', 'cape_guerre', 'cape_neige', 'casque_grokk',
+      'ceinture_tresor', 'chapeau_pecheur', 'chaussons_palais', 'couronne_givre', 'couronne_os', 'gants_massacre', 'gilet_pecheur', 'grokk_noel', 'lunettes_flambeur', 'manteau_abysses', 'masque_abysses', 'pattes_maexxna',
       'peau_daedra', 'peau_dragon', 'peau_ether', 'peau_liche', 'peau_lilith', 'peau_maexxna', 'peau_mimic', 'peau_ogre', 'peau_spectre', 'salopette_pecheur', 'sourire_lilith']);
   // Légendes : 19 exploits très longs (dont la canne légendaire de la pêche), tous gratuits et marqués legend
   const legends = exploits.filter(([, it]) => it.legend);

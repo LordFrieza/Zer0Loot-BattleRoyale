@@ -152,6 +152,15 @@
     });
   }
 
+  // Skins du familier (Rules.PET_SKINS) : apparence normale ou skin débloqué par un exploit
+  function skinRow(pet) {
+    const skins = Object.entries(Rules.PET_SKINS).filter(([, S]) => S.species === pet.species);
+    if (!skins.length) return '';
+    return `<div class="pet-skins"><span class="muted">🎨 Skin :</span><button data-pskin="" class="${pet.skin ? '' : 'on'}">Normal</button>${skins.map(([id, S]) => {
+      const ok = Rules.achievementValue(me.character, S.unlock.metric) >= S.unlock.goal;
+      return `<button data-pskin="${id}" class="${pet.skin === id ? 'on' : ''}" ${ok ? '' : 'disabled'} title="${ok ? S.label : '🔒 ' + S.unlock.desc}">${ok ? '' : '🔒 '}${esc(S.label)}</button>`;
+    }).join('')}</div>`;
+  }
   function renderSide() {
     const pet = activePet();
     if (!pet) { $('pet-side').innerHTML = ''; return; }
@@ -180,6 +189,7 @@
           <button class="pet-name" id="pet-rename" title="Renommer">${esc(pet.name)} ✏️</button>
           <span class="pet-species">${B.icon} mini ${esc(B.short)}</span>
         </div>
+        ${skinRow(pet)}
         <div class="pet-level"><b>Niveau ${pet.level}</b>${maxed ? ' <span class="muted">(max)</span>' : ` <span class="muted">${pet.xp} / ${xpNeed} XP</span>`}
           <span class="pet-xp"><span style="width:${maxed ? 100 : (pet.xp / xpNeed) * 100}%"></span></span></div>
         <div class="pet-mood" style="--m:${mood.color}"><span class="pet-mood-ico">${mood.icon}</span>
@@ -216,6 +226,7 @@
     };
     $('pet-side').querySelectorAll('[data-pact]').forEach((b) => { b.onclick = () => petAct(b.dataset.pact); });
     $('pet-side').querySelectorAll('[data-pfeed]').forEach((b) => { b.onclick = () => petFeed(b.dataset.pfeed); });
+    $('pet-side').querySelectorAll('[data-pskin]').forEach((b) => { b.onclick = () => act('/api/pet/skin', { id: pet.id, skin: b.dataset.pskin || null }, 'equip'); });
     $('pet-collect').onclick = collect;
     const fb = $('pet-follow');
     if (fb) fb.onclick = () => act('/api/pet/follow', { id: P().follow === pet.id ? null : pet.id }, 'equip');
@@ -654,7 +665,7 @@
       ctx.save();
       ctx.translate(s.x, s.y - hop);
       ctx.scale(1 / squish, squish);
-      drawPet(ctx, 0, 0, p.species, { facing: s.facing, t: isActive ? t : 0, sleep: !isActive, seed: s.seed, size: PET_SIZE });
+      drawPet(ctx, 0, 0, p.skin ? `${p.species}:${p.skin}` : p.species, { facing: s.facing, t: isActive ? t : 0, sleep: !isActive, seed: s.seed, size: PET_SIZE });
       ctx.restore();
       if (!isActive) {
         // il se repose : Zzz
