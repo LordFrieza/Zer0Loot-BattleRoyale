@@ -2240,3 +2240,11 @@ body.xmas .place-bar, body.xmas .topbar { box-shadow: inset 0 3px 0 rgba(255, 25
 .party-back.show { display: block; }
 body.party-on { overflow: hidden; }
 @media (pointer: coarse), (max-width: 700px) { .party-pad { display: flex; } }
+/* Looteur-Party : scène et plein écran */
+.party-stage { position: relative; }
+.party-stage canvas { display: block; }
+.party-fs-exit { display: none; position: absolute; top: 10px; right: 10px; z-index: 6; width: 42px; height: 42px; padding: 0; border-radius: 50%; background: rgba(10, 6, 30, .75); border: 1px solid rgba(255, 255, 255, .4); font-size: 18px; }
+.party-stage.fs-on .party-fs-exit, .party-stage.pseudo-fs .party-fs-exit { display: block; }
+.party-stage.fs-on:fullscreen .party-pad, .party-stage.pseudo-fs .party-pad { position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 5; pointer-events: none; padding: 0; }
+.party-stage.fs-on .party-pad > *, .party-stage.pseudo-fs .party-pad > * { pointer-events: auto; opacity: .8; }
+@media (max-width: 700px) { .party-head .muted { display: none; } .party-ov { padding: 6px; } }

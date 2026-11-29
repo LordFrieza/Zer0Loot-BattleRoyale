@@ -142,6 +142,7 @@ const lasers = {
         const gap = Math.max(120, 210 - S.t * 1.1);
         const at = rnd(lo + 20, hi - 20 - gap);
         d.beams.push({ id: ++d.seq, axis, pos, dir: fromStart ? 1 : -1, warn: 1.2, g0: at, g1: at + gap });
+        S.events.push({ t: 'beam', axis });
       }
     }
     // Laser tournant au centre, à partir de 40 s
@@ -194,25 +195,33 @@ const lasers = {
 };
 
 // ---------- 2. Tapis trieur ----------
-const TRI_ITEMS = { A: ['🗡️', '🪓', '🏹', '🔨', '⚔️', '🔱'], B: ['🧪', '⚗️', '🍷', '💊', '🫙', '🍯'] };
+// Cadeaux (bac A) et monstres (bac B). Dans les 30 dernières secondes, des monstres se cachent dans des cadeaux : seul un
+// détail dépasse (bras de gobelin, queue de rat, aile de chauve-souris, bave de slime)… ils vont dans le bac B !
 const tri = {
   setup(S) {
-    S.d = { next: 1, seq: 0, speed: 0.24 };
+    S.d = { next: 0.6, seq: 0, speed: P.games.tri.speed[0] };
     const n = S.players.length;
     S.players.forEach((p, i) => {
-      p.belt = []; p.score = 0; p.combo = 0; p.missed = 0; p.lastDir = 0;
+      p.belt = []; p.score = 0; p.combo = 0; p.missed = 0; p.lastDir = 0; p.good = 0; p.bad = 0;
       p.x = 640; p.y = F.y0 + 30 + ((F.y1 - F.y0 - 60) * (i + 0.5)) / n;
     });
+  },
+  // Un objet : { kind: 'A' (cadeau) | 'B' (monstre), look (couleur du paquet ou espèce), part (monstre caché : ce qui dépasse) }
+  makeItem(S) {
+    const G = P.games.tri;
+    const hiddenTime = S.t >= G.duration - G.hiddenLast;
+    if (hiddenTime && Math.random() < G.hiddenRate) return { kind: 'B', look: Math.floor(Math.random() * G.giftLooks), part: pick(Object.keys(G.hidden)) };
+    if (Math.random() < 0.5) return { kind: 'A', look: Math.floor(Math.random() * G.giftLooks) };
+    return { kind: 'B', look: pick(G.monsters) };
   },
   tick(S, dt) {
     const d = S.d;
     const G = P.games.tri;
-    d.speed = 0.24 + Math.min(0.34, S.t * 0.0045);
+    d.speed = Math.min(G.speed[1], G.speed[0] + S.t * G.speed[2]);
     d.next -= dt;
     if (d.next <= 0) {
-      d.next = Math.max(0.55, 1.5 - S.t * 0.012);
-      const kind = Math.random() < 0.5 ? 'A' : 'B';
-      const item = { id: ++d.seq, kind, icon: pick(TRI_ITEMS[kind]) };
+      d.next = Math.max(G.every[1], G.every[0] - S.t * G.every[2]) * rnd(0.75, 1.25);
+      const item = { id: ++d.seq, ...this.makeItem(S) };
       for (const p of S.players) p.belt.push({ ...item, pos: 0 }); // le même objet pour tout le monde (équitable)
     }
     for (const p of S.players) {
@@ -225,9 +234,9 @@ const tri = {
         const front = p.belt.filter((x) => x.pos >= G.zone).sort((a, b) => b.pos - a.pos)[0];
         if (front) {
           const ok = (dir < 0 ? 'A' : 'B') === front.kind;
-          if (ok) { p.combo += 1; p.score += 1 + Math.floor(p.combo / 5); } else { p.combo = 0; p.score -= 1; }
+          if (ok) { p.combo += 1; p.good += 1; p.score += 1 + Math.floor(p.combo / 5) + (front.part ? 1 : 0); } else { p.combo = 0; p.bad += 1; p.score -= 1; }
           p.belt = p.belt.filter((x) => x !== front);
-          S.events.push({ t: 'triSort', key: p.key, id: front.id, ok, bin: dir < 0 ? 'A' : 'B' });
+          S.events.push({ t: 'triSort', key: p.key, id: front.id, ok, bin: dir < 0 ? 'A' : 'B', kind: front.kind, look: front.look, part: front.part, pos: Math.round(front.pos * 1000) / 1000 });
         }
       }
       p.lastDir = dir;
@@ -238,13 +247,16 @@ const tri = {
     const front = p.belt.filter((x) => x.pos >= P.games.tri.zone).sort((a, b) => b.pos - a.pos)[0];
     if (p.lastDir) { p.inp.mx = 0; return; } // (relâche la touche entre deux objets)
     if (!front) return;
-    if (front.botAt == null) front.botAt = P.games.tri.zone + rnd(0.04, 0.3);
+    if (front.botAt == null) front.botAt = P.games.tri.zone + rnd(0.03, 0.22);
     if (front.pos < front.botAt) return;
-    const right = Math.random() < 0.88;
+    const right = Math.random() < (front.part ? 0.62 : 0.9); // (les monstres déguisés trompent les bots aussi)
     p.inp.mx = (front.kind === 'A') === right ? -1 : 1;
   },
   view(S) {
-    return { speed: r2(S.d.speed), belts: S.players.map((p) => ({ key: p.key, items: p.belt.map((x) => [x.id, x.kind, x.icon, Math.round(x.pos * 1000) / 1000]), score: p.score, combo: p.combo })) };
+    return {
+      speed: r2(S.d.speed), hidden: S.t >= P.games.tri.duration - P.games.tri.hiddenLast,
+      belts: S.players.map((p) => ({ key: p.key, items: p.belt.map((x) => [x.id, x.kind, x.look, Math.round(x.pos * 1000) / 1000, x.part || 0]), score: p.score, combo: p.combo })),
+    };
   },
 };
 
@@ -601,7 +613,8 @@ const patate = {
     }
     for (const p of aliveOf(S)) {
       if (p.bot) this.bot(S, p);
-      walk(p, dt, p.key === d.holder ? G.speedMult : 1);
+      walk(p, dt, (p.key === d.holder ? G.speedMult : 1) * (this.onPath(p.x, p.y) ? G.pathMult : 1));
+      this.terrain(p, dt);
     }
     // Passe : au contact (pas de retour immédiat à l'envoyeur)
     const h = d.holder && S.players.find((x) => x.key === d.holder);
@@ -612,6 +625,29 @@ const patate = {
     survivalEnd(S);
     if (S.t >= G.duration) S.done = true;
   },
+  // Terrain : tapis roulants (ils emportent), chemins (plus rapides), obstacles (on les contourne)
+  inRect: (r, x, y, m = 0) => x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m,
+  onPath(x, y) { return P.games.patate.layout.paths.some((r) => this.inRect(r, x, y)); },
+  belt(x, y) { return P.games.patate.layout.belts.find((r) => this.inRect(r, x, y)); },
+  blocked(x, y, m = R) { return P.games.patate.layout.blocks.some((r) => this.inRect(r, x, y, m)); },
+  terrain(p, dt) {
+    const L = P.games.patate.layout;
+    const b = this.belt(p.x, p.y);
+    if (b) { p.x += b.dx * b.v * dt; p.y += b.dy * b.v * dt; }
+    for (const r of L.blocks) {
+      // cercle contre rectangle : on ressort par le point le plus proche
+      const cx = clamp(p.x, r.x, r.x + r.w);
+      const cy = clamp(p.y, r.y, r.y + r.h);
+      const dx = p.x - cx; const dy = p.y - cy; const dd = Math.hypot(dx, dy);
+      if (dd >= R) continue;
+      if (dd > 0.01) { p.x = cx + (dx / dd) * R; p.y = cy + (dy / dd) * R; } else {
+        const opts = [[r.x - R, p.y], [r.x + r.w + R, p.y], [p.x, r.y - R], [p.x, r.y + r.h + R]];
+        const o = opts.sort((u, v) => Math.hypot(u[0] - p.x, u[1] - p.y) - Math.hypot(v[0] - p.x, v[1] - p.y))[0];
+        p.x = o[0]; p.y = o[1];
+      }
+    }
+    clampField(p);
+  },
   bot(S, p) {
     const d = S.d;
     const h = d.holder && S.players.find((x) => x.key === d.holder);
@@ -620,8 +656,8 @@ const patate = {
       if (prey) steer(p, prey.x + prey.inp.mx * 30, prey.y + prey.inp.my * 30, 0);
       return;
     }
-    if (!h || Math.random() < 0.07) { if (!h) avoid(S, p, (x, y) => edge(x, y, 100)); return; }
-    avoid(S, p, (x, y) => { const dd = Math.hypot(x - h.x, y - h.y); return (dd < 230 ? (230 - dd) * 1.3 : 0) + edge(x, y, 90) * 1.4; });
+    if (!h || Math.random() < 0.07) { if (!h) avoid(S, p, (x, y) => edge(x, y, 100) + (this.blocked(x, y) ? 400 : 0)); return; }
+    avoid(S, p, (x, y) => { const dd = Math.hypot(x - h.x, y - h.y); return (dd < 230 ? (230 - dd) * 1.3 : 0) + edge(x, y, 90) * 1.4 + (this.blocked(x, y) ? 400 : 0) - (this.onPath(x, y) ? 8 : 0); });
   },
   view(S) {
     const d = S.d;
@@ -635,11 +671,13 @@ const runes = {
   setup(S) {
     const G = P.games.runes;
     for (const p of S.players) { p.lives = G.lives; p.x = 640 + rnd(-60, 60); p.y = 405 + rnd(-40, 40); }
-    S.d = { seq: [pick(G.pads).id], round: 1, stage: 'show', stageT: 0, step: 0, lit: null, check: null };
-    this.lengthen(S);
+    S.d = { seq: [], round: 1, stage: 'show', stageT: 0, step: 0, lit: null, check: null };
+    for (let i = 0; i < G.startLength; i++) this.lengthen(S);
   },
-  lengthen(S) { S.d.seq.push(pick(P.games.runes.pads).id); },
-  window: (S) => Math.max(1.5, 3.1 - S.d.round * 0.2),
+  // jamais deux fois la même rune d'affilée (sinon on ne voit pas qu'elle s'est rallumée)
+  lengthen(S) { const last = S.d.seq[S.d.seq.length - 1]; S.d.seq.push(pick(P.games.runes.pads.filter((x) => x.id !== last)).id); },
+  window: (S) => Math.max(P.games.runes.window[1], P.games.runes.window[0] - S.d.round * P.games.runes.window[2]),
+  flash(S) { const f = P.games.runes.flash; return [Math.max(f.min, f.on - (S.d.round - 1) * f.faster), f.off]; },
   inPad(p, id) {
     const pad = P.games.runes.pads.find((x) => x.id === id);
     return Math.hypot(p.x - pad.x, p.y - pad.y) <= P.games.runes.padRadius;
@@ -649,10 +687,11 @@ const runes = {
     const d = S.d;
     d.stageT += dt;
     if (d.stage === 'show') {
-      // chaque rune s'allume 0,75 s, puis 0,25 s de pause
-      const k = Math.floor(d.stageT / 1);
-      d.lit = k < d.seq.length && d.stageT - k < 0.75 ? d.seq[k] : null;
-      if (d.stageT >= d.seq.length + 0.6) { d.stage = 'play'; d.stageT = 0; d.step = 0; d.lit = null; }
+      // chaque rune s'allume brièvement (de plus en plus vite), puis une courte pause
+      const [on, off] = this.flash(S);
+      const k = Math.floor(Math.max(0, d.stageT) / (on + off));
+      d.lit = d.stageT >= 0 && k < d.seq.length && d.stageT - k * (on + off) < on ? d.seq[k] : null;
+      if (d.stageT >= d.seq.length * (on + off) + 0.4) { d.stage = 'play'; d.stageT = 0; d.step = 0; d.lit = null; }
     } else if (d.stage === 'play') {
       if (d.stageT >= this.window(S)) {
         const want = d.seq[d.step];
@@ -706,6 +745,19 @@ const runes = {
 };
 
 // ---------- 8. Dégaine ! ----------
+// Chaque manche : « Prêts… », de faux signaux pour piéger les nerveux (FOIN !, FEUILLE !…), puis « FEU ! » avec la
+// touche à presser (une flèche, ou l'action) : le premier qui presse la BONNE touche marque. Trop tôt ou mauvaise touche :
+// manche perdue. La dernière manche compte double.
+const DUEL_KEYS = ['haut', 'bas', 'gauche', 'droite', 'tir'];
+// Touche pressée ce tick (front montant d'une direction, ou appui sur l'action)
+function duelKey(p) {
+  const mx = p.inp.mx; const my = p.inp.my;
+  const dir = Math.abs(mx) > 0.5 && Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? 'droite' : 'gauche') : Math.abs(my) > 0.5 ? (my > 0 ? 'bas' : 'haut') : null;
+  const fresh = dir && dir !== p.lastKey ? dir : null;
+  p.lastKey = dir;
+  if (pressed(p)) return 'tir';
+  return fresh;
+}
 const duel = {
   setup(S) {
     const n = S.players.length;
@@ -715,50 +767,68 @@ const duel = {
       const inRow = Math.min(cols, n - row * cols);
       p.x = 640 + ((i % cols) - (inRow - 1) / 2) * 170;
       p.y = 500 + row * 110;
-      p.score = 0; p.best = null; p.react = null;
+      p.score = 0; p.best = null; p.react = null; p.lastKey = null;
     });
-    S.d = { round: 0, stage: 'next', stageT: 0, fireAt: 0, winner: null };
+    S.d = { round: 0, stage: 'next', stageT: 0, fireAt: 0, winner: null, want: null, fakes: [], fake: null };
   },
   tick(S, dt) {
     const G = P.games.duel;
     const d = S.d;
     d.stageT += dt;
     if (d.stage === 'next' && d.stageT >= 1.2) {
-      if (d.round >= G.rounds || S.t > G.duration - 8) { S.done = true; return; }
-      d.round += 1; d.stage = 'wait'; d.stageT = 0; d.fireAt = rnd(1.6, 4.4); d.winner = null;
-      for (const p of S.players) { p.early = false; p.react = null; p.botAt = null; pressed(p); }
+      if (d.round >= G.rounds || S.t > G.duration - 7) { S.done = true; return; }
+      d.round += 1; d.stage = 'wait'; d.stageT = 0; d.fireAt = rnd(2, 4.8); d.winner = null; d.want = pick(DUEL_KEYS);
+      // 0 à 2 faux signaux pendant l'attente (de plus en plus souvent)
+      const nf = Math.random() < 0.25 + d.round * 0.08 ? (Math.random() < 0.35 ? 2 : 1) : 0;
+      d.fakes = Array.from({ length: nf }, () => ({ at: rnd(0.8, d.fireAt - 0.6), word: pick(G.fakes) })).filter((f) => f.at > 0.5).sort((a, b) => a.at - b.at);
+      d.fake = null;
+      for (const p of S.players) { p.early = false; p.wrong = false; p.react = null; p.botAt = null; p.botEarly = null; pressed(p); }
+    }
+    if (d.stage === 'wait') {
+      const f = d.fakes.find((x) => d.stageT >= x.at && d.stageT < x.at + 0.7);
+      if (f && d.fake !== f.word) S.events.push({ t: 'fake', word: f.word });
+      d.fake = f ? f.word : null;
     }
     for (const p of S.players) {
       if (p.bot) this.bot(S, p);
-      const hit = pressed(p);
-      if (!hit) continue;
+      const key = duelKey(p);
+      if (!key) continue;
       if (d.stage === 'wait') {
         if (!p.early) { p.early = true; S.events.push({ t: 'early', key: p.key }); }
-      } else if (d.stage === 'fire' && !p.early && p.react == null) {
+      } else if (d.stage === 'fire' && !p.early && !p.wrong && p.react == null) {
+        if (key !== d.want) { p.wrong = true; S.events.push({ t: 'wrongKey', key: p.key }); continue; }
         p.react = d.stageT;
         if (!d.winner) {
-          d.winner = p.key; p.score += 1;
+          const pts = d.round === G.rounds ? 2 : 1; // manche décisive
+          d.winner = p.key; p.score += pts;
           p.best = p.best == null ? p.react : Math.min(p.best, p.react);
-          S.events.push({ t: 'bang', key: p.key, react: r2(p.react) });
+          S.events.push({ t: 'bang', key: p.key, react: r2(p.react), pts });
         }
       }
     }
-    if (d.stage === 'wait' && d.stageT >= d.fireAt) { d.stage = 'fire'; d.stageT = 0; S.events.push({ t: 'fire' }); }
+    if (d.stage === 'wait' && d.stageT >= d.fireAt) { d.stage = 'fire'; d.stageT = 0; d.fake = null; S.events.push({ t: 'fire', want: d.want }); }
     if (d.stage === 'fire' && (d.stageT >= 2 || (d.winner && d.stageT >= 0.9))) { d.stage = 'result'; d.stageT = 0; }
-    if (d.stage === 'result' && d.stageT >= 1.6) { d.stage = 'next'; d.stageT = 0; }
+    if (d.stage === 'result' && d.stageT >= 1.8) { d.stage = 'next'; d.stageT = 0; }
     if (S.t >= G.duration) S.done = true;
   },
   bot(S, p) {
     const d = S.d;
+    p.inp.mx = 0; p.inp.my = 0;
     if (d.stage !== 'wait' && d.stage !== 'fire') return;
-    if (p.botAt == null) { p.botAt = rnd(0.24, 0.6); p.botEarly = Math.random() < 0.05 ? rnd(0.5, d.fireAt) : null; }
-    if ((d.stage === 'wait' && p.botEarly != null && d.stageT >= p.botEarly && !p.early) || (d.stage === 'fire' && d.stageT >= p.botAt && p.react == null)) botPress(p);
+    if (p.botAt == null) { p.botAt = rnd(0.28, 0.7); p.botEarly = Math.random() < 0.05 ? rnd(0.5, d.fireAt) : (d.fakes.length && Math.random() < 0.12 ? d.fakes[0].at + 0.25 : null); }
+    let key = null;
+    if (d.stage === 'wait' && p.botEarly != null && d.stageT >= p.botEarly && !p.early) key = pick(DUEL_KEYS);
+    if (d.stage === 'fire' && d.stageT >= p.botAt && p.react == null && !p.wrong) key = Math.random() < 0.9 ? d.want : pick(DUEL_KEYS.filter((k) => k !== d.want));
+    if (!key) return;
+    if (key === 'tir') botPress(p);
+    else { p.lastKey = null; p.inp.mx = key === 'droite' ? 1 : key === 'gauche' ? -1 : 0; p.inp.my = key === 'bas' ? 1 : key === 'haut' ? -1 : 0; }
   },
   view(S) {
     const d = S.d;
     return {
-      round: d.round, rounds: P.games.duel.rounds, stage: d.stage, winner: d.winner,
-      shots: Object.fromEntries(S.players.map((p) => [p.key, { score: p.score, react: p.react != null ? r2(p.react) : null, early: p.early || undefined, best: p.best != null ? r2(p.best) : null }])),
+      round: d.round, rounds: P.games.duel.rounds, stage: d.stage, winner: d.winner, fake: d.fake,
+      want: d.stage === 'fire' || d.stage === 'result' ? d.want : null, final: d.round === P.games.duel.rounds,
+      shots: Object.fromEntries(S.players.map((p) => [p.key, { score: p.score, react: p.react != null ? r2(p.react) : null, early: p.early || undefined, wrong: p.wrong || undefined, best: p.best != null ? r2(p.best) : null }])),
     };
   },
 };
@@ -861,15 +931,18 @@ const chateau = {
     d.next -= dt;
     if (d.next <= 0) {
       const n = S.players.length;
-      d.next = Math.max(0.08, (1 / (0.42 * n ** 1.3)) * (1 - (S.t / G.duration) * 0.5)); // (plus on est nombreux, mieux on se répartit le terrain)
-      // toutes les 20 s, une horde arrive d'un coup
-      const horde = Math.floor(S.t / 20) > (d.hordes || 0);
-      if (horde) { d.hordes = Math.floor(S.t / 20); S.events.push({ t: 'horde' }); }
-      for (let k = 0; k < (horde ? 3 + n : 1); k++) {
+      d.next = Math.max(0.08, (1 / (0.31 * n ** 1.3)) * (1 - (S.t / G.duration) * 0.35)); // (plus on est nombreux, mieux on se répartit le terrain)
+      // toutes les 15 s, une horde arrive d'un coup ; sinon des petits groupes, de plus en plus gros
+      const horde = Math.floor(S.t / G.hordeEvery) > (d.hordes || 0);
+      if (horde) { d.hordes = Math.floor(S.t / G.hordeEvery); S.events.push({ t: 'horde' }); }
+      const group = 1 + (Math.random() < Math.min(0.5, S.t / 60) ? 1 : 0) + (S.t > 45 && Math.random() < 0.25 ? 1 : 0);
+      const gy = rnd(F.y0 + 40, F.y1 - 40);
+      for (let k = 0; k < (horde ? 4 + n : group); k++) {
         const r = Math.random();
         const kind = S.t > 20 && r < 0.16 ? 'troll' : r < 0.45 ? 'rat' : 'gobelin';
         const M = G.monsters[kind];
-        d.mobs.push({ id: ++d.seq, kind, x: F.x1 + 10 + k * 25, y: rnd(F.y0 + 30, F.y1 - 20), hp: M.hp, maxHp: M.hp, speed: M.speed * rnd(0.9, 1.15) * (1 + S.t / G.duration * 0.3), hit: 0 });
+        const y = horde ? rnd(F.y0 + 30, F.y1 - 20) : clamp(gy + rnd(-45, 45), F.y0 + 30, F.y1 - 20);
+        d.mobs.push({ id: ++d.seq, kind, x: F.x1 + 10 + k * 22, y, hp: M.hp, maxHp: M.hp, speed: M.speed * rnd(0.9, 1.15) * (1 + S.t / G.duration * 0.2), hit: 0 });
       }
     }
     for (const m of d.mobs) {

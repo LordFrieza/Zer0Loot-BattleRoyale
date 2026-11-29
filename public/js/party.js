@@ -30,11 +30,15 @@
     el.className = 'party-ov';
     el.innerHTML = `<div class="party-box">
         <div class="party-head"><b id="party-title">🎉 Looteur-Party</b><span class="muted" id="party-help"></span>
+          <button type="button" class="small" id="party-fs" title="Plein écran (F)">⛶ Plein écran</button>
           <button type="button" class="small secondary" id="party-min">Réduire</button></div>
-        <canvas id="party-cv" width="1280" height="720"></canvas>
-        <div class="party-pad">
-          <div class="party-stick" id="party-stick"><i></i></div>
-          <button type="button" class="party-act" id="party-act">ACTION</button>
+        <div class="party-stage" id="party-stage">
+          <canvas id="party-cv" class="fs-canvas" width="1280" height="720"></canvas>
+          <button type="button" class="party-fs-exit" id="party-fs-exit" title="Quitter le plein écran">✕</button>
+          <div class="party-pad">
+            <div class="party-stick" id="party-stick"><i></i></div>
+            <button type="button" class="party-act" id="party-act">ACTION</button>
+          </div>
         </div>
       </div>`;
     document.body.appendChild(el);
@@ -45,7 +49,11 @@
     back.textContent = '🎉 Revenir au mini-jeu';
     document.body.appendChild(back);
     canvas = el.querySelector('#party-cv');
-    el.querySelector('#party-min').onclick = () => { hidden = true; sync(); };
+    el.querySelector('#party-min').onclick = () => { if (HAS_GS()) GameScreen.exit(stageEl()); hidden = true; sync(); };
+    // plein écran (PC et téléphone) : le jeu prend tout l'écran, les commandes tactiles restent par-dessus
+    el.querySelector('#party-fs').onclick = () => toggleFs();
+    el.querySelector('#party-fs-exit').onclick = () => { if (HAS_GS()) GameScreen.exit(stageEl()); };
+    canvas.addEventListener('dblclick', () => toggleFs());
     back.onclick = () => { hidden = false; sync(); };
     el.querySelector('#party-act').addEventListener('pointerdown', (e) => { e.preventDefault(); presses += 1; send(true); });
     // joystick tactile
@@ -68,6 +76,10 @@
     stick.addEventListener('pointercancel', release);
   }
 
+  const HAS_GS = () => typeof GameScreen !== 'undefined'; // (const global de common.js : pas sur window)
+  const stageEl = () => el && el.querySelector('#party-stage');
+  function toggleFs() { if (HAS_GS() && el) GameScreen.toggle(stageEl(), canvas); }
+
   function sync() {
     if (!el) return;
     if (frame && frame.party) {
@@ -80,7 +92,7 @@
     document.getElementById('party-back').classList.toggle('show', active && hidden);
     document.body.classList.toggle('party-on', active && !hidden);
     if (active && !raf) { last = 0; raf = requestAnimationFrame(loop); }
-    if (!active) { keys.clear(); release(); }
+    if (!active) { keys.clear(); release(); if (HAS_GS() && GameScreen.active === stageEl()) GameScreen.exit(stageEl()); }
   }
   function release() { touch.mx = 0; touch.my = 0; }
 
@@ -90,7 +102,8 @@
     if (!el || !el.classList.contains('open') || typing(e)) return;
     const k = e.key.toLowerCase();
     if (DIRS[k]) { e.preventDefault(); if (down) keys.add(k); else keys.delete(k); send(); return; }
-    if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); if (down && !e.repeat) { presses += 1; send(true); } }
+    if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); if (down && !e.repeat) { presses += 1; send(true); } return; }
+    if (k === 'f' && down && !e.repeat) { e.preventDefault(); toggleFs(); }
   }
 
   function dir() {
@@ -147,7 +160,7 @@
     frame = f;
     if (f.party) {
       if (!renderer || (f.phase === 'battle' && (!was || was.phase !== 'battle' || !was.party))) { renderer = PartyDraw.create(); hidden = false; presses = 0; lastSent = { mx: 9, my: 9, a: -1, at: 0 }; }
-      renderer.events(f.events);
+      renderer.events(f.events, { me: myKey() });
     }
     if (was && was.phase === 'battle' && f.phase !== 'battle' && was.party) endedAt = Date.now();
     if (!el && inGame(f)) build();

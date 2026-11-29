@@ -1161,13 +1161,18 @@
       },
       tri: {
         label: 'Tapis trieur', icon: '📦', color: '#ffb84d', duration: 75,
-        controls: 'Q / ← : bac A (armes) · D / → : bac B (potions)', desc: 'Le butin défile sur ton tapis : les armes dans le bac A, les potions dans le bac B. Une erreur coûte un point, une série en rapporte plus !',
-        zone: 0.5, // un objet se range quand il a fait la moitié du tapis
+        controls: 'Q / ← : hotte à cadeaux · D / → : cage à monstres', desc: 'Cadeaux et monstres défilent de plus en plus vite : les cadeaux dans la hotte, les monstres dans la cage ! Attention, dans les 30 dernières secondes des monstres se cachent dans les paquets : un bras, une queue ou une aile qui dépasse les trahit.',
+        zone: 0.45, // un objet se range quand il a fait 45 % du tapis
+        speed: [0.5, 0.95, 0.006], // fraction du tapis par seconde : départ, maximum, hausse par seconde
+        every: [0.8, 0.3, 0.007], // secondes entre deux objets : départ, minimum, baisse par seconde
+        hiddenLast: 30, hiddenRate: 0.4, // monstres cachés dans des cadeaux : les 30 dernières secondes, 40 % des objets
+        giftLooks: 6, monsters: ['gobelin', 'rat', 'chauve_souris', 'slime', 'squelette'],
+        hidden: { bras: 'bras de gobelin', queue: 'queue de rat', aile: 'aile de chauve-souris', bave: 'bave de slime', yeux: 'yeux qui brillent' },
       },
       boule: {
         label: 'Boule à piques', icon: '🦔', color: '#b07cff', duration: 60, asym: true,
         controls: 'ZQSD : rouler (la boule) ou fuir (les autres)', desc: 'Un joueur pilote une énorme boule à piques et doit écraser tout le monde. Les autres fuient : chaque seconde de survie rapporte !',
-        ballRadius: 46, ballMax: 265, ballAccel: 380, runSpeed: 1.1, ballWait: 2, // la boule s'élance après 2 s
+        ballRadius: 53, ballMax: 265, ballAccel: 380, runSpeed: 1.1, ballWait: 2, // la boule s'élance après 2 s
       },
       cuisine: {
         label: 'Cuisine en folie', icon: '🍔', color: '#4dd97a', duration: 120, coop: true,
@@ -1196,18 +1201,34 @@
       },
       patate: {
         label: 'Patate chaude', icon: '💣', color: '#ff8a3a', duration: 100, survival: true,
-        controls: 'ZQSD : touche quelqu\'un pour lui refiler la bombe', desc: 'Une bombe passe de main en main au moindre contact. Quand elle explose, celui qui la tient est éliminé !',
-        fuse: [9, 15], speedMult: 1.12,
+        controls: 'ZQSD : touche quelqu\'un pour lui refiler la bombe', desc: 'Une bombe passe de main en main au moindre contact. Quand elle explose, celui qui la tient est éliminé ! Les tapis roulants t\'emportent, les chemins pavés font aller plus vite, et les caisses barrent la route.',
+        fuse: [9, 15], speedMult: 1.12, pathMult: 1.35,
+        // Terrain : tapis roulants en boucle (sens des aiguilles d'une montre), chemins pavés plus rapides, obstacles
+        layout: {
+          belts: [
+            { x: 250, y: 150, w: 780, h: 54, dx: 1, dy: 0, v: 190 }, { x: 1040, y: 150, w: 54, h: 490, dx: 0, dy: 1, v: 190 },
+            { x: 250, y: 586, w: 780, h: 54, dx: -1, dy: 0, v: 190 }, { x: 186, y: 150, w: 54, h: 490, dx: 0, dy: -1, v: 190 },
+          ],
+          paths: [{ x: 290, y: 381, w: 700, h: 30 }, { x: 625, y: 230, w: 30, h: 330 }],
+          blocks: [
+            { x: 420, y: 288, w: 70, h: 62 }, { x: 790, y: 288, w: 70, h: 62 }, { x: 420, y: 442, w: 70, h: 62 }, { x: 790, y: 442, w: 70, h: 62 },
+            { x: 596, y: 352, w: 88, h: 88 },
+          ],
+        },
       },
       runes: {
         label: 'Runes de Simon', icon: '🔮', color: '#9a7bff', duration: 110, survival: true, lives: 3,
         controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur chacune, dans l\'ordre. Trois erreurs et c\'est fini !',
         pads: [{ id: 'feu', label: 'Feu', color: '#ff5a3a', x: 330, y: 250 }, { id: 'eau', label: 'Eau', color: '#3aa8ff', x: 950, y: 250 }, { id: 'terre', label: 'Terre', color: '#4ccf5a', x: 330, y: 560 }, { id: 'foudre', label: 'Foudre', color: '#ffd23f', x: 950, y: 560 }],
         padRadius: 95,
+        startLength: 3, // la suite commence à 3 runes et s'allonge d'une rune par manche
+        flash: { on: 0.5, off: 0.14, faster: 0.03, min: 0.32 }, // secondes d'allumage (de plus en plus courtes) et de pause
+        window: [4.6, 3, 0.12], // secondes pour rejoindre une rune : départ, minimum, baisse par manche
       },
       duel: {
         label: 'Dégaine !', icon: '🤠', color: '#e0a35a', duration: 75, rounds: 8,
-        controls: 'Espace / E : tirer dès que « FEU ! » s\'affiche', desc: 'Attendez le signal… et tirez le premier ! Trop tôt, et vous perdez la manche.',
+        controls: 'Au « FEU ! » : la flèche indiquée (ZQSD / flèches) ou Espace / E si c\'est 🎯', desc: 'Attendez le signal sans vous faire piéger par les faux (FOIN !, FEUILLE !…), puis pressez la touche indiquée avant tout le monde. Trop tôt ou mauvaise touche : manche perdue. La dernière manche compte double !',
+        fakes: ['FOIN !', 'FEUILLE !', 'FÊTE !', 'FEUTRE !', 'FÉE !', 'PHOQUE !', 'FENÊTRE !'],
       },
       sumo: {
         label: 'Sumo glissant', icon: '🥋', color: '#ff6b9a', duration: 90, survival: true,
@@ -1217,7 +1238,7 @@
       chateau: {
         label: 'Défense du château', icon: '🏰', color: '#c9a050', duration: 90, coop: true,
         controls: 'ZQSD : bouger · Espace / E : frapper', desc: 'Les monstres marchent sur le château : frappez-les avant qu\'ils n\'atteignent les remparts. Tous ensemble !',
-        wall: 150, castleHp: 100, reach: 72, cooldown: 0.3,
+        wall: 150, castleHp: 130, reach: 72, cooldown: 0.3, hordeEvery: 18,
         monsters: { rat: { hp: 1, speed: 105, dmg: 4, points: 1 }, gobelin: { hp: 3, speed: 62, dmg: 6, points: 1 }, troll: { hp: 9, speed: 34, dmg: 15, points: 3 } },
         tiers: { bronze: 1, argent: 35, or: 70 }, // % de vie du château à la fin
       },

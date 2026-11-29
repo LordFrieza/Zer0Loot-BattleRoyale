@@ -442,14 +442,18 @@ de la file, confirme les `!join` et annonce le vainqueur.
   - **🎉 Looteur-Party** (dès 2 joueurs, bots compris) : un **mini-jeu** où les stats ne comptent pas, tiré au hasard
     à l'ouverture de la file (et annoncé dedans) ou choisi par l'admin. Au lancement, une fenêtre de jeu s'ouvre sur la
     fiche de chaque participant : **ZQSD / flèches** pour bouger, **Espace / E** pour l'action (joystick et bouton sur
-    téléphone) ; l'arène montre la vue d'ensemble. Dix mini-jeux de 2 min au plus :
-    🔴 **Laser mortel** (esquiver les lasers par leur ouverture, dernier debout), 📦 **Tapis trieur** (armes dans le bac
-    A, potions dans le bac B ; ton tapis s'agrandit, puis tous les scores à la fin), 🦔 **Boule à piques** (un joueur
-    pilote la boule et écrase les autres, qui marquent en survivant), 🍔 **Cuisine en folie** (coopération : ingrédients,
-    gril, assiettes, service des commandes), 🧊 **Sol fragile** (les dalles s'usent et s'effondrent), 💣 **Patate chaude**
-    (la bombe passe au contact), 🔮 **Runes de Simon** (mémoriser la suite, 3 vies), 🤠 **Dégaine !** (tirer le premier
-    après « FEU ! »), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
-    (coopération contre des vagues de monstres). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
+    téléphone ; bouton « ⛶ Plein écran », touche F ou double-clic pour jouer en grand) ; l'arène montre la vue d'ensemble.
+    Chaque jeu a son décor animé et ses sons. Dix mini-jeux de 2 min au plus :
+    🔴 **Laser mortel** (esquiver les lasers par leur ouverture, dernier debout), 📦 **Tapis trieur** (les cadeaux dans la
+    hotte, les monstres dans la cage, sur un tapis rapide ; dans les 30 dernières secondes des monstres se cachent dans les
+    paquets — un bras, une queue, une aile ou des yeux dépassent ; ton tapis s'agrandit, puis tous les scores à la fin),
+    🦔 **Boule à piques** (un joueur pilote la grosse boule et écrase les autres, qui marquent en survivant),
+    🍔 **Cuisine en folie** (coopération : ingrédients, gril, assiettes, service des commandes), 🧊 **Sol fragile** (les
+    dalles s'usent et s'effondrent), 💣 **Patate chaude** (la bombe passe au contact ; tapis roulants, chemins pavés plus
+    rapides et caisses sur la place), 🔮 **Runes de Simon** (une suite d'au moins 3 runes montrée vite, puis le temps de
+    courir dessus, 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
+    dernière manche ×2), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
+    (coopération contre des groupes de monstres et des hordes). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
     2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
     l'équipe (or, argent, bronze). Pas de paris, pas de potion consommée. Succès « Fêtard », « Roi de la fête »… et le
     chapeau de fête (5 victoires).

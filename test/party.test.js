@@ -47,7 +47,7 @@ test('[PARTY-1] Looteur-Party : 10 mini-jeux de 2 min au plus, tiré au hasard �
 
 test('[PARTY-2] les stats ne comptent pas : même vitesse pour tous, la présentation fige le jeu', () => {
   const b = new Battle();
-  b.openQueue(60, 'party', 'patate');
+  b.openQueue(60, 'party', 'runes');
   clearTimeout(b.queueTimer);
   b.join({ key: 'u1', userId: 'a', name: 'Lent', stats: base({ speed: 0 }), look: {} });
   b.join({ key: 'u2', userId: 'b', name: 'Rapide', stats: base({ speed: 400, maxHp: 99999, damage: 9999 }), look: {} });
@@ -66,7 +66,7 @@ test('[PARTY-2] les stats ne comptent pas : même vitesse pour tous, la présent
   const d1 = Math.abs(p1.x - x0[0]);
   const d2 = Math.abs(p2.x - x0[1]);
   assert.ok(Math.abs(d1 - d2) < 1e-6 && Math.abs(d1 - P.speed * 0.5) < 1, `${d1} / ${d2}`);
-  assert.strictEqual(b.frame().party.game, 'patate');
+  assert.strictEqual(b.frame().party.game, 'runes');
 });
 
 test('[PARTY-3] entrées : direction bornée, appuis comptés une fois, bots non pilotables', () => {
@@ -136,16 +136,26 @@ test('[PARTY-6] Tapis trieur, Dégaine !, Runes de Simon : points, tir trop tôt
   party.input(S, 'u0', { mx: 0 }); party.tick(S, 0.01);
   party.input(S, 'u0', { mx: -1 }); party.tick(S, 0.01);
   assert.deepStrictEqual([p.score, p.belt.length], [0, 0], '+1 puis −1');
-  // Dégaine : un tir pendant l'attente = trop tôt, pas de point ; le premier après « FEU ! » gagne
-  S = start('duel', humans(2));
+  // Dégaine : une touche pendant l'attente = trop tôt ; au « FEU ! », seule la touche demandée compte ; dernière manche ×2
+  const keyMsg = (k, a) => (k === 'tir' ? { a } : { mx: k === 'droite' ? 1 : k === 'gauche' ? -1 : 0, my: k === 'bas' ? 1 : k === 'haut' ? -1 : 0, a: a - 1 });
+  S = start('duel', humans(3));
   run(S, 1.3);
   assert.strictEqual(S.d.stage, 'wait');
+  assert.ok(S.d.fakes.every((f) => P.games.duel.fakes.includes(f.word)));
   party.input(S, 'u0', { a: 1 }); party.tick(S, 0.05);
   assert.ok(S.players[0].early);
   S.d.stageT = S.d.fireAt; party.tick(S, 0.05);
   assert.strictEqual(S.d.stage, 'fire');
-  party.input(S, 'u0', { a: 2 }); party.input(S, 'u1', { a: 1 }); party.tick(S, 0.05);
-  assert.deepStrictEqual([S.players[0].score, S.players[1].score, S.d.winner], [0, 1, 'u1']);
+  const want = S.d.want;
+  const wrongKey = ['haut', 'bas', 'gauche', 'droite', 'tir'].find((k) => k !== want);
+  party.input(S, 'u0', keyMsg(want, 2)); party.input(S, 'u2', keyMsg(wrongKey, 1)); party.tick(S, 0.05);
+  assert.ok(S.players[2].wrong, 'mauvaise touche : manche perdue');
+  party.input(S, 'u1', keyMsg(want, 1)); party.input(S, 'u2', keyMsg(want, 2)); party.tick(S, 0.05);
+  assert.deepStrictEqual([S.players[0].score, S.players[1].score, S.players[2].score, S.d.winner], [0, 1, 0, 'u1']);
+  S.d.round = P.games.duel.rounds; S.d.stage = 'fire'; S.d.stageT = 0; S.d.winner = null; S.d.want = 'tir';
+  for (const x of S.players) { x.react = null; x.early = false; x.wrong = false; }
+  party.input(S, 'u0', { mx: 0, my: 0, a: 9 }); party.tick(S, 0.05);
+  assert.strictEqual(S.players[0].score, 2, 'manche décisive : 2 points');
   // Runes : hors de la bonne rune à la fin du temps = une vie en moins, trois erreurs = éliminé
   S = start('runes', humans(2));
   S.d.stage = 'play'; S.d.stageT = 0; S.d.step = 0;
@@ -181,6 +191,73 @@ test('[PARTY-7] Boule à piques et Patate chaude : écrasés, bombe qui passe au
   assert.strictEqual(S.d.holder, null);
 });
 function patGive(S, p) { party.GAMES.patate.give(S, p); S.d.lastAt = -9; }
+
+test('[PARTY-6] Tapis trieur : cadeaux contre monstres, monstres cachés dans les 30 dernières secondes, tapis rapide', () => {
+  const G = P.games.tri;
+  assert.ok(G.speed[0] >= 0.48 && G.every[0] <= 0.8, 'au moins deux fois plus rapide qu\'au départ du mode');
+  const S = start('tri', humans(1));
+  const kinds = new Set();
+  for (let i = 0; i < 300; i++) { const it = party.GAMES.tri.makeItem(S); kinds.add(it.kind); assert.ok(!it.part, 'pas de monstre caché au début'); if (it.kind === 'B') assert.ok(G.monsters.includes(it.look)); }
+  assert.deepStrictEqual([...kinds].sort(), ['A', 'B']);
+  S.t = G.duration - G.hiddenLast + 1;
+  const late = Array.from({ length: 400 }, () => party.GAMES.tri.makeItem(S));
+  const hidden = late.filter((it) => it.part);
+  assert.ok(hidden.length > 100 && hidden.every((it) => it.kind === 'B' && G.hidden[it.part]), 'monstres déguisés en cadeaux : bac des monstres');
+  assert.strictEqual(party.view(S).hidden, true);
+  // un monstre caché bien trié rapporte +1 de bonus
+  const p = S.players[0];
+  p.belt = [{ id: 1, kind: 'B', look: 2, part: 'queue', pos: 0.9 }];
+  S.d.next = 99;
+  party.input(S, 'u0', { mx: 1 }); party.tick(S, 0.01);
+  assert.strictEqual(p.score, 2);
+});
+
+test('[PARTY-7] Patate chaude : tapis roulants, chemins plus rapides, obstacles infranchissables ; boule plus grosse', () => {
+  assert.strictEqual(P.games.boule.ballRadius, 53);
+  const L = P.games.patate.layout;
+  const S = start('patate', humans(2));
+  S.d.next = 99;
+  const [a, b] = S.players;
+  // sur un tapis roulant, on est emporté
+  const belt = L.belts[0];
+  Object.assign(a, { x: belt.x + 100, y: belt.y + belt.h / 2 }); Object.assign(b, { x: 640, y: 660 });
+  party.tick(S, 0.1);
+  assert.ok(Math.abs(a.x - (belt.x + 100 + belt.dx * belt.v * 0.1)) < 1, 'emporté par le tapis');
+  // sur un chemin pavé, on va plus vite
+  const path = L.paths[0];
+  Object.assign(a, { x: path.x + 20, y: path.y + path.h / 2 });
+  party.input(S, 'u0', { mx: 1, my: 0 });
+  party.tick(S, 0.1);
+  assert.ok(Math.abs(a.x - (path.x + 20 + P.speed * P.games.patate.pathMult * 0.1)) < 1);
+  // un obstacle repousse
+  const blk = L.blocks[0];
+  Object.assign(a, { x: blk.x + blk.w / 2, y: blk.y + 2 });
+  party.input(S, 'u0', { mx: 0, my: 0 });
+  party.tick(S, 0.05);
+  assert.ok(!party.GAMES.patate.blocked(a.x, a.y, P.radius - 1), 'repoussé hors de la caisse');
+});
+
+test('[PARTY-6] Runes de Simon : suite de 3 runes dès le départ, montrée plus vite, plus de temps pour courir', () => {
+  const G = P.games.runes;
+  const S = start('runes', humans(2));
+  assert.strictEqual(S.d.seq.length, G.startLength);
+  assert.ok(S.d.seq.every((id, i) => i === 0 || id !== S.d.seq[i - 1]), 'jamais deux fois la même d\'affilée');
+  assert.ok(party.GAMES.runes.window(S) >= 4.4, 'au moins 4,4 s au départ pour rejoindre une rune');
+  S.d.round = 30;
+  assert.strictEqual(party.GAMES.runes.window(S), G.window[1]);
+  const [on] = party.GAMES.runes.flash(S);
+  assert.strictEqual(on, G.flash.min);
+  S.d.round = 1;
+  assert.strictEqual(party.GAMES.runes.flash(S)[0], G.flash.on);
+});
+
+test('[PARTY-8] Défense du château : groupes de monstres et hordes toutes les 18 s', () => {
+  const C = start('chateau', humans(3));
+  run(C, 19);
+  assert.ok(C.d.hordes >= 1, 'une horde à 18 s');
+  assert.ok(C.d.seq >= 3 + 4 + 3, 'des monstres en nombre');
+  assert.strictEqual(P.games.chateau.castleHp, 130);
+});
 
 test('[PARTY-8] Cuisine en folie et Défense du château : coopération, médaille de l\'équipe', () => {
   const S = start('cuisine', humans(1));

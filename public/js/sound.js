@@ -735,6 +735,56 @@
       tone(660 + idx * 120, 0.25, { vol: 0.12 });
       if (idx >= 3) tone(1320 + idx * 120, 0.4, { type: 'triangle', vol: 0.08, delay: 0.08 });
     },
+
+    // ---------- Looteur-Party ----------
+    pCount() { tone(midi(72), 0.12, { type: 'square', vol: 0.07 }); },
+    pGo() { tone(midi(84), 0.35, { type: 'square', vol: 0.08 }); tone(midi(79), 0.35, { type: 'triangle', vol: 0.06 }); crash(ctx.currentTime, 0.1); },
+    pOut() { tone(520, 0.3, { type: 'square', vol: 0.06, to: 120 }); },
+    // Laser mortel
+    pWarn() { tone(880, 0.08, { type: 'square', vol: 0.04 }); tone(880, 0.08, { type: 'square', vol: 0.04, delay: 0.14 }); },
+    pZap() { tone(1800, 0.25, { type: 'sawtooth', vol: 0.07, to: 90 }); noise(0.2, { filter: 'highpass', freq: 3000, vol: 0.08 }); },
+    // Tapis trieur
+    pSortOk() { tone(midi(81), 0.07, { type: 'triangle', vol: 0.08 }); tone(midi(88), 0.1, { type: 'triangle', vol: 0.07, delay: 0.05 }); },
+    pSortKo() { tone(180, 0.22, { type: 'square', vol: 0.07, to: 110 }); },
+    pMiss() { noise(0.12, { filter: 'lowpass', freq: 500, vol: 0.12 }); },
+    pHidden() { [0, 0.18, 0.36].forEach((d) => tone(660, 0.12, { type: 'square', vol: 0.06, delay: d, to: 440 })); },
+    // Boule à piques
+    pCrush() { noise(0.35, { filter: 'lowpass', freq: 600, sweep: 80, vol: 0.35 }); tone(110, 0.3, { type: 'square', vol: 0.12, to: 40 }); },
+    // Cuisine
+    pGrab() { tone(midi(76), 0.05, { type: 'sine', vol: 0.08 }); },
+    pSizzle() { noise(0.6, { filter: 'highpass', freq: 5000, vol: 0.06 }); },
+    pBell() { tone(midi(96), 0.6, { type: 'sine', vol: 0.12 }); tone(midi(103), 0.5, { type: 'sine', vol: 0.05, delay: 0.01 }); },
+    pTrash() { noise(0.15, { filter: 'bandpass', freq: 900, q: 2, vol: 0.12 }); },
+    pLate() { tone(330, 0.25, { type: 'triangle', vol: 0.06, to: 220 }); },
+    // Sol fragile
+    pCrack() { noise(0.12, { filter: 'highpass', freq: 2500, vol: 0.1 }); tone(1400, 0.06, { type: 'square', vol: 0.03 }); },
+    pFall() { tone(600, 0.5, { type: 'sine', vol: 0.08, to: 80 }); noise(0.4, { filter: 'lowpass', freq: 800, vol: 0.12, delay: 0.35 }); },
+    // Patate chaude
+    pTick() { tone(1600, 0.03, { type: 'square', vol: 0.05 }); },
+    pFuse() { noise(0.4, { filter: 'highpass', freq: 4000, vol: 0.06 }); },
+    pPass() { tone(midi(74), 0.06, { type: 'square', vol: 0.06 }); tone(midi(79), 0.08, { type: 'square', vol: 0.06, delay: 0.05 }); },
+    pBoom() { noise(0.8, { filter: 'lowpass', freq: 1200, sweep: 60, vol: 0.45 }); tone(80, 0.6, { type: 'sine', vol: 0.25, to: 30 }); },
+    // Runes de Simon : une note par rune
+    pRune_feu() { tone(midi(64), 0.3, { type: 'triangle', vol: 0.12 }); },
+    pRune_eau() { tone(midi(67), 0.3, { type: 'triangle', vol: 0.12 }); },
+    pRune_terre() { tone(midi(60), 0.3, { type: 'triangle', vol: 0.12 }); },
+    pRune_foudre() { tone(midi(72), 0.3, { type: 'triangle', vol: 0.12 }); },
+    pRuneOk() { [72, 76, 79].forEach((n, i) => tone(midi(n), 0.12, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); },
+    pRuneWrong() { tone(200, 0.35, { type: 'sawtooth', vol: 0.06, to: 100 }); },
+    // Dégaine !
+    pFake() { tone(150, 0.12, { type: 'square', vol: 0.06 }); },
+    pFire() { tone(midi(91), 0.25, { type: 'square', vol: 0.06 }); tone(midi(96), 0.3, { type: 'square', vol: 0.05, delay: 0.08 }); },
+    pBang() { noise(0.35, { filter: 'lowpass', freq: 3000, sweep: 200, vol: 0.5 }); tone(140, 0.2, { type: 'square', vol: 0.15, to: 50 }); },
+    pOops() { tone(400, 0.15, { type: 'triangle', vol: 0.07, to: 200 }); tone(300, 0.2, { type: 'triangle', vol: 0.06, to: 150, delay: 0.12 }); },
+    // Sumo glissant
+    pDash() { noise(0.25, { filter: 'bandpass', freq: 1200, sweep: 300, q: 1.5, vol: 0.12 }); },
+    pBump() { tone(120, 0.15, { type: 'sine', vol: 0.2, to: 60 }); noise(0.08, { filter: 'lowpass', freq: 900, vol: 0.12 }); },
+    pSplash() { noise(0.6, { filter: 'bandpass', freq: 1500, sweep: 400, q: 0.8, vol: 0.2 }); },
+    // Défense du château
+    pSwing() { noise(0.12, { filter: 'bandpass', freq: 2500, sweep: 900, q: 2, vol: 0.08 }); },
+    pPop() { tone(midi(84), 0.06, { type: 'square', vol: 0.05, to: 300 }); },
+    pWallHit() { noise(0.25, { filter: 'lowpass', freq: 400, vol: 0.25 }); },
+    pHorn() { const t0 = ctx.currentTime; brass(196, t0, 0.5, 0.12); brass(196, t0 + 0.55, 0.9, 0.12); },
   };
 
   // ---------- Musique (fichiers MP3, une par mode de jeu) ----------
