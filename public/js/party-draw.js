@@ -129,7 +129,8 @@
             if (e.what === 'serve') { fx.push({ kind: 'serve', points: e.points, life: 1.4 }); snd('pBell'); } else if (e.what === 'grill') snd('pSizzle'); else if (e.what === 'take' || e.what === 'plate' || e.what === 'dish') { if (!me || e.key === me) snd('pGrab'); } else if (e.what === 'trash') snd('pTrash'); else if (e.what === 'late') snd('pLate');
             break;
           case 'tileFall': snd('pCrack', 120); break;
-          case 'pass': snd('pPass'); fx.push({ kind: 'pass', from: e.from, to: e.to, life: 0.35 }); break;
+          case 'pass': snd('pPass'); fx.push({ kind: 'pass', from: e.from, to: e.to, life: 0.35 }); if (e.bonus) fx.push({ kind: 'bonus', key: e.to, text: `+${Math.round(e.bonus)} s`, life: 1.2 }); break;
+          case 'beltFlip': snd('pFlip'); fx.push({ kind: 'banner', text: '🔄 LES TAPIS CHANGENT DE SENS !', color: '#ffb000', life: 2 }); break;
           case 'bomb': snd('pFuse'); break;
           case 'runeCheck': if (me) snd(e.wrong.includes(me) ? 'pRuneWrong' : 'pRuneOk'); else snd(e.wrong.length ? 'pRuneWrong' : 'pRuneOk'); break;
           case 'fire': snd('pFire'); break;
@@ -239,6 +240,9 @@
         const a = clamp(Math.min(e.life, 3 - e.life) * 3, 0, 1);
         ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,6,30,.85)'; rr(ctx, 290, 96, 700, 50, 14); ctx.fill(); ctx.strokeStyle = e.color; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
         ctx.save(); ctx.globalAlpha = a; label(ctx, e.text, 640, 121, 22, e.color); ctx.restore();
+      } else if (e.kind === 'bonus') {
+        const d = o.disp.get(e.key);
+        if (d) label(ctx, e.text, d.x + 26, d.y - 96 - (1.2 - e.life) * 30, 18, '#7dff9a');
       } else if (e.kind === 'pass') {
         const a = o.disp.get(e.from); const b = o.disp.get(e.to);
         if (a && b) { ctx.save(); ctx.globalAlpha = clamp(e.life * 3, 0, 1); ctx.strokeStyle = '#ffb000'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(a.x, a.y - 60); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 120, b.x, b.y - 60); ctx.stroke(); ctx.restore(); }
@@ -619,6 +623,12 @@
 
     patate: {
       scene() {},
+      over(ctx, p, t) {
+        // avertissement juste avant que les tapis ne changent de sens
+        if (p.flipIn != null && p.flipIn <= 2 && Math.floor(t / 200) % 2) {
+          for (const b of P.games.patate.layout.belts) label(ctx, '🔄', b.x + b.w / 2, b.y + b.h / 2, 24, '#ffb000');
+        }
+      },
     },
 
     runes: {
@@ -651,7 +661,8 @@
           const pad = p.lit && G.pads.find((x) => x.id === p.lit);
           if (pad) { ctx.save(); ctx.fillStyle = pad.color; ctx.shadowColor = pad.color; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(640, 145); ctx.lineTo(668, 176); ctx.lineTo(640, 207); ctx.lineTo(612, 176); ctx.closePath(); ctx.fill(); ctx.restore(); emoji(ctx, GLYPH[pad.id], 640, 176, 30); } else label(ctx, 'MÉMORISEZ…', 640, 176, 24, '#fff');
         } else if (p.stage === 'play') {
-          label(ctx, `RUNE N°${p.step + 1} ?`, 640, 168, 30, '#ffd23f');
+          label(ctx, `RUNE N°${p.ask || p.step + 1} ?`, 640, 168, 30, '#ffd23f');
+          if (p.shuffled) label(ctx, '🔀 dans le désordre !', 640, 226, 14, '#ff9ae0');
           const k = clamp(p.left / p.win, 0, 1);
           ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(545, 204, 190, 10); ctx.fillStyle = k > 0.35 ? '#9a7bff' : '#ff3b5c'; ctx.fillRect(545, 204, 190 * k, 10); ctx.restore();
         } else if (p.stage === 'check' && p.check) {
@@ -668,11 +679,11 @@
       over(ctx, p, t, o) {
         const W2 = W / 2;
         if (p.final && p.stage !== 'next') label(ctx, '🔥 MANCHE DÉCISIVE : ×2 🔥', W2, 125, 22, '#ffe14a');
-        else label(ctx, `Manche ${Math.max(1, p.round)} / ${p.rounds}`, W2, 125, 22, '#3a1a00');
+        else label(ctx, `Manche ${Math.max(1, p.round)} / ${p.rounds}`, W2, 125, 24, '#fff6d0');
         if (p.stage === 'wait') {
           if (p.fake) {
             ctx.save(); ctx.translate(W2, 210); ctx.rotate(Math.sin(t / 40) * 0.06); label(ctx, p.fake, 0, 0, 74, '#ffd23f'); ctx.restore();
-            label(ctx, '(pas encore !)', W2, 262, 18, '#5a2a0a');
+            label(ctx, '(pas encore !)', W2, 262, 18, '#fff6d0');
           } else {
             const s = 1 + Math.sin(t / 300) * 0.03;
             ctx.save(); ctx.translate(W2, 210); ctx.scale(s, s); label(ctx, 'PRÊTS…', 0, 0, 64, '#fff'); ctx.restore();
@@ -686,7 +697,7 @@
         } else if (p.stage === 'result') {
           const f = p.winner && o.byKey.get(p.winner);
           label(ctx, f ? `🤠 ${o.me === p.winner ? 'TU GAGNES' : f.name + ' gagne'} la manche !` : 'Personne n\'a dégainé à temps…', W2, 200, 38, '#ffd23f');
-          if (p.want) { label(ctx, 'Il fallait :', W2 - 70, 258, 18, '#3a1a00'); keyCap(ctx, W2 + 40, 258, 54, p.want, 0); }
+          if (p.want) { label(ctx, 'Il fallait :', W2 - 70, 258, 20, '#fff6d0'); keyCap(ctx, W2 + 40, 258, 54, p.want, 0); }
         }
         for (const x of p.players) {
           const d = o.disp.get(x.key);

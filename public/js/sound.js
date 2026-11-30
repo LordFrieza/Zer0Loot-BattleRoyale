@@ -760,6 +760,7 @@
     pCrack() { noise(0.12, { filter: 'highpass', freq: 2500, vol: 0.1 }); tone(1400, 0.06, { type: 'square', vol: 0.03 }); },
     pFall() { tone(600, 0.5, { type: 'sine', vol: 0.08, to: 80 }); noise(0.4, { filter: 'lowpass', freq: 800, vol: 0.12, delay: 0.35 }); },
     // Patate chaude
+    pFlip() { tone(300, 0.25, { type: 'sawtooth', vol: 0.05, to: 600 }); tone(600, 0.25, { type: 'sawtooth', vol: 0.05, to: 300, delay: 0.25 }); },
     pTick() { tone(1600, 0.03, { type: 'square', vol: 0.05 }); },
     pFuse() { noise(0.4, { filter: 'highpass', freq: 4000, vol: 0.06 }); },
     pPass() { tone(midi(74), 0.06, { type: 'square', vol: 0.06 }); tone(midi(79), 0.08, { type: 'square', vol: 0.06, delay: 0.05 }); },
@@ -797,7 +798,7 @@
     casino: '/audio/casino.mp3', // Luigi's Casino (onglet Casino)
     survivor: '/audio/survivor.mp3', // Last Battle — Cave Story (Survivor)
     worldboss: '/audio/boss.mp3', // World Boss : musique du Combat de Boss
-    party: '/audio/ruee.mp3', // Looteur-Party : musique entraînante de la Ruée vers l'or
+    party: '/audio/party.mp3', // Looteur-Party : Aquatic Race (Super Mario Galaxy)
   };
   // Listes de lecture : les morceaux s'enchaînent dans l'ordre, puis la liste recommence (onglet Pêche, lo-fi).
   const PLAYLISTS = {

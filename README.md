@@ -449,9 +449,10 @@ de la file, confirme les `!join` et annonce le vainqueur.
     paquets — un bras, une queue, une aile ou des yeux dépassent ; ton tapis s'agrandit, puis tous les scores à la fin),
     🦔 **Boule à piques** (un joueur pilote la grosse boule et écrase les autres, qui marquent en survivant),
     🍔 **Cuisine en folie** (coopération : ingrédients, gril, assiettes, service des commandes), 🧊 **Sol fragile** (les
-    dalles s'usent et s'effondrent), 💣 **Patate chaude** (la bombe passe au contact ; tapis roulants, chemins pavés plus
-    rapides et caisses sur la place), 🔮 **Runes de Simon** (une suite d'au moins 3 runes montrée vite, puis le temps de
-    courir dessus, 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
+    dalles s'usent et s'effondrent), 💣 **Patate chaude** (la bombe passe au contact et chaque passe rallonge la mèche de
+    3 s ; tapis roulants qui changent de sens toutes les 10 s, chemins pavés plus rapides et caisses sur la place),
+    🔮 **Runes de Simon** (une suite d'au moins 3 runes montrée vite, puis le temps de courir dessus ; dans le désordre à
+    partir de la 3e manche ; 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
     dernière manche ×2), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
     (coopération contre des groupes de monstres et des hordes). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
     2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
@@ -739,6 +740,7 @@ jouées en boucle pendant le combat, une par mode :
 | Combat de Boss | BOSSFIGHT — « Milky Ways » | `boss.mp3` |
 | Raid de Donjon | Mattashi — « The Final Battle » (Epic 8-Bit Orchestral Battle) | `donjon.mp3` |
 | Ruée vers l'or | « YV Remix » | `ruee.mp3` |
+| Looteur-Party (tous les mini-jeux) | « Aquatic Race » (Super Mario Galaxy) | `party.mp3` |
 
 Le Roi de la Colline, la Guerre des clans et le Tournoi reprennent la musique du Battle Royale.
 

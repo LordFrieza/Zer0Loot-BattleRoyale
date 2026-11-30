@@ -1948,6 +1948,7 @@ function pityToast(r) {
   drawMonster(cc, 136, 92, { kind: 'cristal_clan' }, { scale: 0.8, t: 0, color: CL.teams.bleu.color });
   drawFighter(cc, 70, 80, { name: 'Rouge', cls: 'guerrier', look: {} }, { scale: 1.3 });
   drawFighter(cc, 100, 80, { name: 'Bleu', cls: 'assassin', look: {} }, { scale: 1.3, facing: -1 });
+  renderPartyRules();
   const G = Rules.GOLD;
   $('gold-rules').innerHTML = [
     `<b>Mode bonus de ${G.duration} s</b>, sans combat : les personnages se baladent sur l'arène et ramassent tout ce qui tombe du ciel. Chaque pièce = <b>1 gold</b>.`,
@@ -2549,6 +2550,42 @@ function renderAchievements() {
       if (r) toast(`🏷️ Nouveau titre : « ${Rules.achievementById(b.dataset.title).name} »`);
     };
   });
+}
+
+// ---------- Règles de la Looteur-Party ----------
+function renderPartyRules() {
+  const P = Rules.PARTY;
+  if (!$('party-games')) return;
+  $('party-intro').innerHTML = `À chaque partie, <b>un mini-jeu est tiré au hasard</b> (il est annoncé dans la file). Tes stats et ton équipement
+    <b>ne comptent pas</b> : tout le monde va à la même vitesse. Au lancement, une <b>fenêtre de jeu s'ouvre sur ta fiche</b> :
+    <b>ZQSD / flèches</b> pour bouger, <b>Espace / E</b> pour l'action (joystick et bouton sur téléphone), <b>⛶ plein écran</b> avec la touche F.
+    Une présentation de ${P.intro} s rappelle les règles et les touches avant le départ. Chaque mini-jeu dure 2 min au plus ; pas de paris, et ta potion n'est pas consommée.`;
+  $('party-games').innerHTML = Rules.PARTY_GAMES.map((id) => {
+    const G = P.games[id];
+    return `<div class="mode-card party-card" style="--c:${G.color}">
+      <canvas width="240" height="135" data-party-thumb="${id}"></canvas>
+      <h3>${G.icon} ${esc(G.label)} ${G.coop ? '<span class="tag">🤝 Coopération</span>' : G.survival ? '<span class="tag">☠️ Survie</span>' : '<span class="tag">⭐ Points</span>'}</h3>
+      <p class="muted">${esc(G.desc)}</p>
+      <p class="party-keys">🎮 ${esc(G.controls)}</p>
+    </div>`;
+  }).join('');
+  for (const cv of document.querySelectorAll('[data-party-thumb]')) {
+    const g = cv.getContext('2d');
+    const k = cv.width / 1280;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    try { PartyDecor.background(g, cv.dataset.partyThumb); } catch (e) { /* (décor indisponible) */ }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.font = '42px "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(P.games[cv.dataset.partyThumb].icon, cv.width / 2, cv.height / 2);
+  }
+  const R = P.rewards;
+  const row = (label, r) => `<tr><td>${label}</td><td>+${r.xp} XP</td><td>+${r.gold} golds</td><td>${r.chests ? `+${r.chests} coffre${r.chests > 1 ? 's' : ''}` : '—'}</td></tr>`;
+  $('party-rewards').innerHTML = `<tr><th>Résultat</th><th>XP</th><th>Golds</th><th>Coffres</th></tr>`
+    + R.places.map((r, i) => row(['🥇 1re place', '🥈 2e place', '🥉 3e place'][i], r)).join('')
+    + row('Les autres', R.others)
+    + Object.entries(R.coop).map(([m, r]) => row(`🤝 Médaille ${P.medals[m].icon} ${P.medals[m].label.toLowerCase()}`, r)).join('');
+  $('party-extra').innerHTML = `Ex aequo : même place, même récompense. En coopération (Cuisine en folie, Défense du château), toute l'équipe reçoit la récompense de sa médaille.
+    Chaque mini-jeu a ses <b>succès</b> (filtre « 🎉 Looteur-Party » de l'onglet Succès) et son <b>skin d'exploit</b> en boutique ; gagner les 10 mini-jeux débloque la légendaire <b>aura de la fête</b>.`;
 }
 
 // ---------- Classements ----------

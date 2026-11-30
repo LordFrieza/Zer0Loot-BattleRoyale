@@ -992,7 +992,7 @@
       this.ctx.globalAlpha = Math.random() < 0.015 ? 0.5 : 1; // petit grésillement de néon
       const training = this.queue && this.queue.training;
       const solo = this.queue && this.queue.soloView;
-      this.title(solo ? 'MODE SOLO' : training ? 'ENTRAÎNEMENT' : 'BATTLE ROYALE', H / 2 + 185, 46, '#fff', '#ff3fd8');
+      this.title(solo ? 'MODE SOLO' : training ? 'ENTRAÎNEMENT' : 'MINILOOTEUR', H / 2 + 185, 46, '#fff', '#ff3fd8');
       this.ctx.globalAlpha = 0.6 + Math.sin(t / 500) * 0.3;
       this.title(solo ? 'Choisis une aventure et lance-toi !' : training ? 'Choisis un adversaire et lance le duel' : 'En attente du prochain combat…', H / 2 + 245, 24, '#cfc6ff', '#29e7ff');
       this.ctx.globalAlpha = 1;

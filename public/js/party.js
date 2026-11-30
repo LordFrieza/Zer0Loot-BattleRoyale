@@ -93,7 +93,14 @@
     document.body.classList.toggle('party-on', active && !hidden);
     if (active && !raf) { last = 0; raf = requestAnimationFrame(loop); }
     if (!active) { keys.clear(); release(); if (HAS_GS() && GameScreen.active === stageEl()) GameScreen.exit(stageEl()); }
+    // musique des mini-jeux (Aquatic Race) tant qu'on joue
+    const playing = inGame(frame) && frame.phase === 'battle';
+    if (window.Sound && Sound.music) {
+      if (playing && !music) { music = true; Sound.music.start(0.3, 'party'); }
+      if (!playing && music) { music = false; Sound.music.stop(); }
+    }
   }
+  let music = false;
   function release() { touch.mx = 0; touch.my = 0; }
 
   const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);

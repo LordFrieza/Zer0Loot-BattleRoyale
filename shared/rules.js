@@ -1238,8 +1238,8 @@
       },
       patate: {
         label: 'Patate chaude', icon: '💣', color: '#ff8a3a', duration: 100, survival: true,
-        controls: 'ZQSD : touche quelqu\'un pour lui refiler la bombe', desc: 'Une bombe passe de main en main au moindre contact. Quand elle explose, celui qui la tient est éliminé ! Les tapis roulants t\'emportent, les chemins pavés font aller plus vite, et les caisses barrent la route.',
-        fuse: [9, 15], speedMult: 1.12, pathMult: 1.35,
+        controls: 'ZQSD : touche quelqu\'un pour lui refiler la bombe', desc: 'Une bombe passe de main en main au moindre contact. Quand elle explose, celui qui la tient est éliminé ! Chaque passe rallonge la mèche de 3 s. Les tapis roulants t\'emportent (ils changent de sens toutes les 10 s), les chemins pavés font aller plus vite, et les caisses barrent la route.',
+        fuse: [9, 15], speedMult: 1.12, pathMult: 1.35, passBonus: 3, fuseCap: 20, beltFlip: 10, // +3 s par passe ; les tapis changent de sens toutes les 10 s
         // Terrain : tapis roulants en boucle (sens des aiguilles d'une montre), chemins pavés plus rapides, obstacles
         layout: {
           belts: [
@@ -1255,10 +1255,11 @@
       },
       runes: {
         label: 'Runes de Simon', icon: '🔮', color: '#9a7bff', duration: 110, survival: true, lives: 3,
-        controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur chacune, dans l\'ordre. Trois erreurs et c\'est fini !',
+        controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur celle qu\'on te demande : dans l\'ordre au début, puis dans le désordre à partir de la 3e manche (« rune n°4 ? »). Trois erreurs et c\'est fini !',
         pads: [{ id: 'feu', label: 'Feu', color: '#ff5a3a', x: 330, y: 250 }, { id: 'eau', label: 'Eau', color: '#3aa8ff', x: 950, y: 250 }, { id: 'terre', label: 'Terre', color: '#4ccf5a', x: 330, y: 560 }, { id: 'foudre', label: 'Foudre', color: '#ffd23f', x: 950, y: 560 }],
         padRadius: 95,
         startLength: 3, // la suite commence à 3 runes et s'allonge d'une rune par manche
+        shuffleFrom: 3, // à partir de la 3e manche, les runes sont demandées dans le désordre
         flash: { on: 0.5, off: 0.14, faster: 0.03, min: 0.32 }, // secondes d'allumage (de plus en plus courtes) et de pause
         window: [4.6, 3, 0.12], // secondes pour rejoindre une rune : départ, minimum, baisse par manche
       },

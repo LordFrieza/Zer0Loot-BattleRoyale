@@ -158,7 +158,7 @@ test('[PARTY-6] Tapis trieur, Dégaine !, Runes de Simon : points, tir trop tôt
   assert.strictEqual(S.players[0].score, 2, 'manche décisive : 2 points');
   // Runes : hors de la bonne rune à la fin du temps = une vie en moins, trois erreurs = éliminé
   S = start('runes', humans(2));
-  S.d.stage = 'play'; S.d.stageT = 0; S.d.step = 0;
+  S.d.stage = 'play'; S.d.stageT = 0; S.d.step = 0; S.d.order = S.d.seq.map((_, i) => i);
   const pad = P.games.runes.pads.find((x) => x.id === S.d.seq[0]);
   Object.assign(S.players[0], { x: pad.x, y: pad.y });
   Object.assign(S.players[1], { x: 640, y: 120 });
@@ -400,4 +400,55 @@ test('[PARTY-12] un skin d\'exploit par mini-jeu, l\'aura de la fête pour les a
   game.upgrade(old);
   assert.deepStrictEqual([old.counters.pTriBest, old.counters.pwSol, old.gold], [0, 0, 321]);
   assert.ok(Rules.MAX_COUNTERS.includes('pTriBest') && !Rules.MAX_COUNTERS.includes('pTriHidden'));
+});
+
+test('[PARTY-7] Patate chaude : les tapis changent de sens toutes les 10 s, chaque passe rallonge la mèche de 3 s', () => {
+  const G = P.games.patate;
+  const S = start('patate', humans(3));
+  S.d.next = 99;
+  const [a, b, c] = S.players;
+  const belt = G.layout.belts[0];
+  Object.assign(b, { x: 640, y: 660 }); Object.assign(c, { x: 900, y: 480 });
+  Object.assign(a, { x: belt.x + 200, y: belt.y + belt.h / 2 });
+  party.tick(S, 0.1);
+  assert.ok(a.x > belt.x + 200, 'premier sens');
+  S.t = G.beltFlip + 0.5;
+  const evs = [];
+  Object.assign(a, { x: belt.x + 200, y: belt.y + belt.h / 2 });
+  party.tick(S, 0.1); evs.push(...S.events);
+  assert.ok(a.x < belt.x + 200, 'sens inverse après 10 s');
+  assert.ok(evs.some((e) => e.t === 'beltFlip'));
+  assert.strictEqual(party.view(S).flip, -1);
+  // passe : +3 s
+  party.GAMES.patate.give(S, a); S.d.lastAt = -9; S.d.fuse = 5; S.d.fuseMax = 10;
+  Object.assign(a, { x: 600, y: 300 }); Object.assign(b, { x: 610, y: 300 });
+  party.tick(S, 0.05);
+  assert.strictEqual(S.d.holder, b.key);
+  assert.ok(Math.abs(S.d.fuse - (5 - 0.05 + G.passBonus)) < 1e-6, `mèche : ${S.d.fuse}`);
+  // jamais plus de 20 s restantes
+  S.d.fuse = 19; S.d.lastAt = -9; S.d.last = null;
+  Object.assign(a, { x: 612, y: 300 });
+  party.tick(S, 0.05);
+  assert.ok(S.d.fuse <= G.fuseCap + 1e-6);
+});
+
+test('[PARTY-6] Runes de Simon : dans l\'ordre les deux premières manches, dans le désordre à partir de la 3e', () => {
+  const S = start('runes', humans(2));
+  S.d.round = 1;
+  assert.deepStrictEqual(party.GAMES.runes.order(S), S.d.seq.map((_, i) => i));
+  S.d.round = 2;
+  assert.deepStrictEqual(party.GAMES.runes.order(S), S.d.seq.map((_, i) => i));
+  S.d.round = P.games.runes.shuffleFrom;
+  const o = party.GAMES.runes.order(S);
+  assert.deepStrictEqual([...o].sort((x, y) => x - y), S.d.seq.map((_, i) => i), 'chaque rune une fois');
+  assert.ok(!o.every((v, i) => v === i), 'pas dans l\'ordre');
+  // la rune vérifiée est celle demandée
+  S.d.order = o; S.d.stage = 'play'; S.d.step = 0; S.d.stageT = 99;
+  const pad = P.games.runes.pads.find((x) => x.id === S.d.seq[o[0]]);
+  Object.assign(S.players[0], { x: pad.x, y: pad.y });
+  Object.assign(S.players[1], { x: 640, y: 120 });
+  const lives = S.players[0].lives;
+  party.tick(S, 0.01);
+  assert.strictEqual(S.players[0].lives, lives);
+  assert.strictEqual(party.view(S).shuffled, true);
 });

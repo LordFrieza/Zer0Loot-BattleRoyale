@@ -12,7 +12,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="/"><img src="/img/logo.png" alt="Zer0Loot"><small>BATTLE ROYALE</small></a>
+    <a class="logo" href="/"><img src="/img/logo.png" alt="Zer0Loot"><small>MINILOOTEUR</small></a>
     <div class="right">
       <a href="/arena.html" target="_blank" class="arena-link" title="Arène en direct">📺<span class="wide-only"> Arène en direct</span></a>
       <button type="button" class="sched-chip" id="sched-chip" style="display:none"></button>
@@ -628,7 +628,18 @@
     </section>
 
     <section class="tab" data-tab="regles">
-    <div class="panel" id="combat-info">
+    <!-- Looteur-Party : le mode principal (les panneaux sont remplis par renderPartyRules() de character.js) -->
+    <div class="panel" id="party-info">
+      <h2>🎉 Looteur-Party <span class="sub">Le mode principal de Minilooteur : des mini-jeux où seuls tes réflexes comptent</span></h2>
+      <p class="muted" id="party-intro"></p>
+      <div class="party-rules-grid" id="party-games"></div>
+      <h3>🎁 Récompenses</h3>
+      <div class="table-scroll"><table class="loot-table" id="party-rewards"></table></div>
+      <p class="muted" id="party-extra"></p>
+    </div>
+
+    <!-- Battle Royale : panneau désactivé (le mode n'est plus mis en avant) -->
+    <div class="panel" id="combat-info" style="display:none">
       <h2>⚔️ Battle Royale <span class="sub">Récompenses, séries, événements et classes</span></h2>
       <div>
       <div class="combat-info-grid">
@@ -663,9 +674,9 @@
     </div>
 
     <div class="panel" id="modes-info">
-      <h2>🎮 Autres modes de jeu <span class="sub">Combat de Boss et Raid de Donjon</span></h2>
+      <h2>🎮 Autres modes de jeu <span class="sub">Combat de Boss, Boss Rush, Raid de Donjon et Golden Shower</span></h2>
       <p class="muted">Le streamer choisit le mode <b>avant d'ouvrir la file</b> (il est affiché dans le bandeau de la file et sur le stream).
-        Le <b>Battle Royale</b> reste le mode principal. Dans les modes coopératifs, personne ne se tape dessus : <b>on gagne ou on perd tous ensemble</b>.
+        La <b>Looteur-Party</b> est le mode principal. Dans les modes coopératifs, personne ne se tape dessus : <b>on gagne ou on perd tous ensemble</b>.
         Les kills de monstres ne rapportent rien en eux-mêmes, seule la récompense commune compte. Les paris et les événements de bataille
         n'existent qu'en Battle Royale.</p>
       <div class="modes-grid">
@@ -699,17 +710,17 @@
           <h4>🗳️ Bonus du sondage (toutes les 5 salles)</h4>
           <div class="table-scroll"><table class="loot-table boons-table" id="dungeon-boons"></table></div>
         </div>
-        <div class="mode-card" style="--c:#ffd23f">
+        <div class="mode-card" style="--c:#ffd23f;display:none">
           <div class="mode-head"><canvas id="koth-portrait" width="150" height="110"></canvas>
             <div><h3>👑 Roi de la Colline</h3><p class="muted">Chacun pour soi, mais <b>personne n'est éliminé</b> : celui qui tient la colline le plus longtemps gagne.</p></div></div>
           <ul class="rules-list" id="koth-rules"></ul>
         </div>
-        <div class="mode-card" style="--c:#ffb84d">
+        <div class="mode-card" style="--c:#ffb84d;display:none">
           <div class="mode-head"><canvas id="tourney-portrait" width="150" height="110"></canvas>
             <div><h3>🏆 Tournoi</h3><p class="muted">Un <b>tableau à élimination directe</b> : des duels entre joueurs de puissance proche, le gagnant monte dans l'arbre jusqu'à la finale.</p></div></div>
           <ul class="rules-list" id="tourney-rules"></ul>
         </div>
-        <div class="mode-card" style="--c:#ff6b9a">
+        <div class="mode-card" style="--c:#ff6b9a;display:none">
           <div class="mode-head"><canvas id="clans-portrait" width="170" height="110"></canvas>
             <div><h3>⚔️ Guerre des clans</h3><p class="muted"><b>🔴 Rouges contre Bleus 🔵</b> : détruisez le cristal adverse, protégez le vôtre !</p></div></div>
           <ul class="rules-list" id="clans-rules"></ul>

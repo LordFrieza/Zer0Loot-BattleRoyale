@@ -587,7 +587,8 @@ const sol = {
 const patate = {
   setup(S) {
     ring(S, 640, 395, 240);
-    S.d = { holder: null, fuse: 0, fuseMax: 0, next: 1.5, last: null, lastAt: 0 };
+    S.d = { holder: null, fuse: 0, fuseMax: 0, next: 1.5, last: null, lastAt: 0, flip: 1 };
+    this.flip = 1;
   },
   give(S, p) {
     const G = P.games.patate;
@@ -611,6 +612,11 @@ const patate = {
         d.holder = null; d.next = 2;
       }
     }
+    // Les tapis roulants changent de sens toutes les 10 s
+    const flip = Math.floor(S.t / G.beltFlip) % 2 ? -1 : 1;
+    if (d.flip !== undefined && flip !== d.flip) S.events.push({ t: 'beltFlip', dir: flip });
+    d.flip = flip;
+    this.flip = flip;
     for (const p of aliveOf(S)) {
       if (p.bot) this.bot(S, p);
       walk(p, dt, (p.key === d.holder ? G.speedMult : 1) * (this.onPath(p.x, p.y) ? G.pathMult : 1));
@@ -620,7 +626,13 @@ const patate = {
     const h = d.holder && S.players.find((x) => x.key === d.holder);
     if (h && h.alive && S.t - d.lastAt > 0.5) {
       const to = aliveOf(S).find((o) => o !== h && dist(o, h) < R * 2.2 && !(o.key === d.last && S.t - d.lastAt < 1.2));
-      if (to) { d.last = h.key; d.lastAt = S.t; d.holder = to.key; h.passes = (h.passes || 0) + 1; S.events.push({ t: 'pass', from: h.key, to: to.key }); }
+      if (to) {
+        d.last = h.key; d.lastAt = S.t; d.holder = to.key; h.passes = (h.passes || 0) + 1;
+        // chaque passe rallonge la mèche de 3 s (jamais plus de 20 s restantes)
+        const add = Math.max(0, Math.min(G.passBonus, G.fuseCap - d.fuse));
+        d.fuse += add; d.fuseMax += add;
+        S.events.push({ t: 'pass', from: h.key, to: to.key, bonus: add });
+      }
     }
     survivalEnd(S);
     if (S.t >= G.duration) S.done = true;
@@ -633,7 +645,8 @@ const patate = {
   terrain(p, dt) {
     const L = P.games.patate.layout;
     const b = this.belt(p.x, p.y);
-    if (b) { p.x += b.dx * b.v * dt; p.y += b.dy * b.v * dt; }
+    const k = this.flip; // (les tapis changent de sens toutes les 10 s)
+    if (b) { p.x += b.dx * k * b.v * dt; p.y += b.dy * k * b.v * dt; }
     for (const r of L.blocks) {
       // cercle contre rectangle : on ressort par le point le plus proche
       const cx = clamp(p.x, r.x, r.x + r.w);
@@ -662,7 +675,7 @@ const patate = {
   view(S) {
     const d = S.d;
     // la mèche est visible sans le temps exact : elle grésille plus vite à la fin
-    return { holder: d.holder, heat: d.holder ? r2(1 - d.fuse / d.fuseMax) : 0 };
+    return { holder: d.holder, heat: d.holder ? r2(1 - d.fuse / d.fuseMax) : 0, flip: d.flip || 1, flipIn: r1(P.games.patate.beltFlip - (S.t % P.games.patate.beltFlip)) };
   },
 };
 
@@ -677,6 +690,16 @@ const runes = {
   // jamais deux fois la même rune d'affilée (sinon on ne voit pas qu'elle s'est rallumée)
   lengthen(S) { const last = S.d.seq[S.d.seq.length - 1]; S.d.seq.push(pick(P.games.runes.pads.filter((x) => x.id !== last)).id); },
   window: (S) => Math.max(P.games.runes.window[1], P.games.runes.window[0] - S.d.round * P.games.runes.window[2]),
+  // Ordre dans lequel les runes sont demandées : dans l'ordre, puis dans le désordre à partir de la 3e manche
+  order(S) {
+    const d = S.d;
+    const idx = d.seq.map((_, i) => i);
+    d.shuffled = d.round >= P.games.runes.shuffleFrom && idx.length > 1;
+    if (!d.shuffled) return idx;
+    let o;
+    do { o = [...idx].sort(() => Math.random() - 0.5); } while (o.every((v, i) => v === i));
+    return o;
+  },
   flash(S) { const f = P.games.runes.flash; return [Math.max(f.min, f.on - (S.d.round - 1) * f.faster), f.off]; },
   inPad(p, id) {
     const pad = P.games.runes.pads.find((x) => x.id === id);
@@ -691,10 +714,10 @@ const runes = {
       const [on, off] = this.flash(S);
       const k = Math.floor(Math.max(0, d.stageT) / (on + off));
       d.lit = d.stageT >= 0 && k < d.seq.length && d.stageT - k * (on + off) < on ? d.seq[k] : null;
-      if (d.stageT >= d.seq.length * (on + off) + 0.4) { d.stage = 'play'; d.stageT = 0; d.step = 0; d.lit = null; }
+      if (d.stageT >= d.seq.length * (on + off) + 0.4) { d.stage = 'play'; d.stageT = 0; d.step = 0; d.lit = null; d.order = this.order(S); }
     } else if (d.stage === 'play') {
       if (d.stageT >= this.window(S)) {
-        const want = d.seq[d.step];
+        const want = d.seq[d.order[d.step]];
         const wrong = [];
         for (const p of aliveOf(S)) {
           if (this.inPad(p, want)) continue;
@@ -724,8 +747,9 @@ const runes = {
     if (d.stage !== 'play') { if (d.stage === 'show') steer(p, 640, 405, 40); else { p.inp.mx = 0; p.inp.my = 0; } return; }
     if (p.botStep !== `${d.round}:${d.step}`) {
       p.botStep = `${d.round}:${d.step}`;
-      const right = Math.random() < Math.max(0.6, 0.95 - d.round * 0.04);
-      p.botPad = right ? d.seq[d.step] : pick(G.pads.filter((x) => x.id !== d.seq[d.step])).id;
+      const want = d.seq[d.order[d.step]];
+      const right = Math.random() < Math.max(0.55, 0.95 - d.round * 0.04 - (d.shuffled ? 0.08 : 0));
+      p.botPad = right ? want : pick(G.pads.filter((x) => x.id !== want)).id;
       p.botGo = S.t + rnd(0.15, 0.5);
     }
     if (S.t < p.botGo) return;
@@ -739,7 +763,9 @@ const runes = {
       left: d.stage === 'play' ? r1(Math.max(0, this.window(S) - d.stageT)) : null, win: r1(this.window(S)),
       check: d.check, lives: Object.fromEntries(S.players.map((p) => [p.key, p.lives])),
       // la suite déjà jouée reste affichée en petit (les runes à venir sont cachées)
-      done: d.stage === 'play' || d.stage === 'check' ? d.seq.slice(0, d.step) : [],
+      done: d.stage === 'play' || d.stage === 'check' ? d.order.slice(0, d.step).map((i) => d.seq[i]) : [],
+      ask: (d.stage === 'play' || d.stage === 'check') && d.order ? d.order[d.step] + 1 : null, // n° de la rune demandée dans la suite
+      shuffled: !!d.shuffled,
     };
   },
 };

@@ -551,9 +551,11 @@
       for (let i = 0; i < 18; i++) { const y = S.y0 + ((i * 37 + t / 40) % (S.rows * S.tile)); ctx.beginPath(); for (let x = S.x0; x <= S.x0 + S.cols * S.tile; x += 20) ctx.lineTo(x, y + Math.sin(x / 50 + t / 500 + i) * 5); ctx.stroke(); }
       ctx.restore();
     },
-    patate(ctx, t) {
-      // chevrons des tapis roulants qui défilent
-      for (const b of P.games.patate.layout.belts) {
+    patate(ctx, t, p) {
+      // chevrons des tapis roulants qui défilent (dans le sens actuel : ils s'inversent toutes les 10 s)
+      const flip = (p && p.flip) || 1;
+      for (const b0 of P.games.patate.layout.belts) {
+        const b = { ...b0, dx: b0.dx * flip, dy: b0.dy * flip };
         ctx.save(); rr(ctx, b.x, b.y, b.w, b.h, 8); ctx.clip();
         const len = b.dx ? b.w : b.h;
         const off = ((t / 1000) * b.v) % 40;
