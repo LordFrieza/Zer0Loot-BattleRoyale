@@ -1325,7 +1325,8 @@ function renderMail() {
   $('mail-btn').title = unread ? `${unread} nouveau(x) courrier(s)` : 'Courrier';
   if ($('mail-modal').classList.contains('open')) {
     $('mail-list').innerHTML = mail.length
-      ? mail.map((m) => `<div class="mail-item ${m.read ? '' : 'unread'}"><span class="muted">${dateShort(m.at)}</span><div>${esc(m.text)}</div></div>`).join('')
+      ? mail.map((m) => `<div class="mail-item ${m.read ? '' : 'unread'}"><span class="muted">${dateShort(m.at)}</span><div>${esc(m.text)}${m.gift
+        ? `<div class="mail-gift ${m.claimed ? 'claimed' : ''}">🎁 <span>${esc(Rules.giftText(m.gift))}</span>${m.claimed ? '<b>✔ Récupéré</b>' : `<button type="button" class="small" data-claim="${esc(m.id)}">Récupérer</button>`}</div>` : ''}</div></div>`).join('')
       : '<p class="muted">Aucun courrier. Tu seras prévenu ici quand un joueur achètera un de tes objets.</p>';
   }
 }
@@ -1337,6 +1338,17 @@ $('mail-btn').onclick = async () => {
   }
 };
 $('mail-close').onclick = () => { $('mail-modal').classList.remove('open'); };
+// Colis du courrier (ex. chute du Père Grokk) : un clic crédite tout
+$('mail-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-claim]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await api('/api/mail/claim', { id: b.dataset.claim });
+    if (window.Sound) Sound.play('chestAppear');
+    toast(`🎁 Colis récupéré : ${Rules.giftText(r.gift)} !`);
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
 $('mail-market').onclick = () => { $('mail-modal').classList.remove('open'); showTab('marche'); };
 
 // ---------- Entraînement ----------

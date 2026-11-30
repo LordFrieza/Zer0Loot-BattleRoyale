@@ -7,6 +7,7 @@ const assert = require('node:assert');
 const { before, after } = test;
 const { Rules, game, db, Battle, base } = require('./helpers');
 const worldboss = require('../server/worldboss');
+const market = require('../server/market');
 
 process.env.ADMIN_PASSWORD = 'test-admin-pass';
 const { server, io, battle } = require('../server/index');
@@ -81,8 +82,9 @@ test('[WB-3] World Boss : résultat (PV arrachés, classement aux dégâts) émi
   assert.ok(r2.world.defeated && r2.world.endHp === 0 && r2.world.dealt === 10);
 });
 
-test('[WB-4] World Boss : vie commune persistante, vie max réglable sans perdre les dégâts, chute et récompense unique', () => {
+test('[WB-4, WB-9] World Boss : vie commune persistante, vie max réglable sans perdre les dégâts, chute et colis unique', () => {
   db.state.worldBoss = null;
+  db.state.season = { xmas: 'on' };
   const st = worldboss.state();
   assert.deepStrictEqual([st.maxHp, st.dealt], [1e9, 0]);
   const u1 = { id: 'wb1', username: 'Noëlle', role: 'player', character: game.newCharacter() };
@@ -99,12 +101,28 @@ test('[WB-4] World Boss : vie commune persistante, vie max réglable sans perdre
   assert.strictEqual(worldboss.recordBattle({ world: { dealt: 7000 } }, [{ userId: 'wb2', bossHit: 6000 }]), true);
   assert.ok(worldboss.view().defeated && worldboss.view().hp === 0);
   assert.throws(() => worldboss.battleStart(), /déjà vaincu/);
-  const gold1 = u1.character.gold;
+  const c1 = u1.character;
+  const before1 = { gold: c1.gold, chests: c1.chests, keys: c1.bossKeys, emeralds: c1.emeralds };
   const rewarded = worldboss.defeat();
   assert.deepStrictEqual(rewarded.map((u) => u.id).sort(), ['wb1', 'wb2'], 'tous les participants, même hors ligne');
-  assert.strictEqual(u1.character.counters.worldBoss, 1);
-  assert.strictEqual(u1.character.gold, gold1 + Rules.WORLD_BOSS.defeat.gold);
-  assert.ok(u1.character.mail.some((m) => m.kind === 'worldboss'));
+  assert.strictEqual(c1.counters.worldBoss, 1);
+  assert.deepStrictEqual(Rules.WORLD_BOSS.defeat, { chests: 100, keys: 10, gold: 100000, emeralds: 5000 });
+  // le colis attend dans la boîte aux lettres : rien n'est crédité tant qu'il n'est pas récupéré
+  const m = c1.mail.find((x) => x.kind === 'worldboss');
+  assert.ok(m && m.gift && !m.claimed);
+  assert.match(m.text, /100 coffres, 10 clés de boss, 100\u202f000 golds, 5\u202f000 émeraudes/);
+  assert.strictEqual(c1.gold, before1.gold);
+  // les nouveaux courriers ne chassent pas un colis pas encore récupéré
+  for (let i = 0; i < Rules.MARKET.mailMax + 5; i++) market.mail(u1, `Courrier ${i}`);
+  assert.strictEqual(c1.mail.length, Rules.MARKET.mailMax);
+  assert.ok(c1.mail.includes(m), 'colis gardé');
+  const r = market.claimMail(u1, m.id);
+  assert.deepStrictEqual(r.gift, Rules.WORLD_BOSS.defeat);
+  assert.deepStrictEqual({ gold: c1.gold, chests: c1.chests, keys: c1.bossKeys, emeralds: c1.emeralds },
+    { gold: before1.gold + 100000, chests: before1.chests + 100, keys: before1.keys + 10, emeralds: before1.emeralds + 5000 });
+  assert.ok(m.claimed && m.read);
+  assert.throws(() => market.claimMail(u1, m.id), /déjà récupéré/);
+  assert.throws(() => market.claimMail(u1, 'nope'), /introuvable/);
   assert.strictEqual(worldboss.defeat().length, 0, 'jamais deux fois');
   const ach = Rules.ACHIEVEMENTS.find((a) => a.id === 'worldboss1');
   assert.ok(Rules.achievementValue(u1.character, ach.metric) >= ach.goal, 'succès « Tombeur du Père Grokk » à récupérer');
@@ -153,7 +171,7 @@ function client() {
   return { get: (url) => call('GET', url), post: (url, body = {}) => call('POST', url, body) };
 }
 
-test('[WB-5, XMAS-6] HTTP : saison, réglages admin, fin de partie créditée, articles de Noël hors saison refusés', async () => {
+test('[WB-5, WB-9, XMAS-6] HTTP : saison, réglages admin, fin de partie créditée, articles de Noël hors saison refusés', async () => {
   db.state.worldBoss = null;
   const admin = client();
   assert.strictEqual((await admin.post('/api/login', { username: 'admin', password: 'test-admin-pass' })).status, 200);
@@ -184,9 +202,51 @@ test('[WB-5, XMAS-6] HTTP : saison, réglages admin, fin de partie créditée, a
   // la partie suivante le fait tomber : récompense de chute
   battle.emit('worldBossEnd', { world: { startHp: 12000, endHp: 0, dealt: 12000, maxHp: 20000, defeated: true }, ranking: [], reward: { ...Rules.WORLD_BOSS.reward } }, []);
   assert.strictEqual(c.counters.worldBoss, 1, 'participant d\'une partie précédente : récompensé');
+  // colis à récupérer depuis la boîte aux lettres (route du courrier)
+  const parcel = c.mail.find((m) => m.gift);
+  const em = c.emeralds;
+  r = await p.post('/api/mail/claim', { id: parcel.id });
+  assert.deepStrictEqual([r.status, r.data.gift.emeralds, c.emeralds], [200, 5000, em + 5000]);
+  assert.strictEqual((await p.post('/api/mail/claim', { id: parcel.id })).status, 400, 'une seule fois');
   assert.strictEqual((await p.get('/api/season')).data.worldBoss.defeated, true);
   r = await admin.post('/api/admin/queue/open', { seconds: 30, mode: 'worldboss' });
   assert.match(r.data.error, /déjà vaincu/);
   r = await admin.post('/api/admin/worldboss', { reset: true, season: 'auto' });
   assert.deepStrictEqual([r.data.worldBoss.defeated, r.data.worldBoss.hp], [false, 20000]);
+});
+
+test('[WB-8] World Boss : l\'événement finit le 31 décembre à minuit (Paris) ; une chute trop tardive ne rapporte rien', () => {
+  db.state.worldBoss = null;
+  db.state.season = { xmas: 'auto' };
+  const lastMinute = Rules.parisToTs(2026, 12, 31, 23, 58);
+  const newYear = Rules.parisToTs(2027, 1, 1, 0, 1);
+  const u = { id: 'wb8', username: 'Tardif', role: 'player', character: game.newCharacter() };
+  db.state.users.wb8 = u;
+  worldboss.setMaxHp(1000);
+  assert.deepStrictEqual(worldboss.battleStart(lastMinute), { hp: 1000, maxHp: 1000 }, 'encore possible le 31 à 23 h 58');
+  assert.throws(() => worldboss.battleStart(newYear), /événement de Noël est terminé/);
+  // la partie lancée à 23 h 58 se termine après minuit : trop tard, rien ne compte
+  assert.strictEqual(worldboss.recordBattle({ world: { dealt: 1000 } }, [{ userId: 'wb8', bossHit: 1000 }], newYear), false);
+  const v = worldboss.view(null, newYear);
+  assert.deepStrictEqual([v.defeated, v.hp, v.participants, v.season], [false, 1000, 0, false]);
+  assert.strictEqual(worldboss.defeat(newYear).length, 0, 'personne ne gagne rien');
+  assert.ok(!u.character.counters.worldBoss && !u.character.mail.some((m) => m.gift));
+  // avant minuit, la même partie l'aurait fait tomber
+  assert.strictEqual(worldboss.recordBattle({ world: { dealt: 1000 } }, [{ userId: 'wb8', bossHit: 1000 }], lastMinute), true);
+  db.state.worldBoss = null;
+});
+
+test('[WB-9] colis du courrier d\'un fantôme : gardé quand il rejoint un compte', () => {
+  const user = { id: 'wbreal', username: 'Vrai', role: 'player', character: game.newCharacter() };
+  const ghost = { id: 'wbghost', username: 'fantome', ghost: true, twitchLogin: 'fantome_wb', role: 'player', character: game.newCharacter() };
+  db.state.users.wbreal = user;
+  db.state.users.wbghost = ghost;
+  market.mail(ghost, 'Colis', { kind: 'worldboss', gift: { ...Rules.WORLD_BOSS.defeat } });
+  market.mail(ghost, 'Simple courrier');
+  game.linkTwitch(user, 'fantome_wb', 'Fantome_WB');
+  assert.ok(!db.state.users.wbghost, 'fantôme absorbé');
+  const m = user.character.mail.filter((x) => x.gift);
+  assert.strictEqual(m.length, 1);
+  market.claimMail(user, m[0].id);
+  assert.strictEqual(user.character.emeralds, 5000);
 });

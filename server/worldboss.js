@@ -5,7 +5,10 @@
  *  - Chaque partie (mode `worldboss` de battle.js, 2 min au plus) part de la vie restante ; à la fin, index.js appelle
  *    `recordBattle()` avec le résultat : les dégâts sont ajoutés, chaque humain présent devient participant.
  *  - À sa chute (vie à 0), `defeat()` récompense TOUS les participants (même hors ligne) : succès « Tombeur du Père
- *    Grokk » (compteur `worldBoss`), qui débloque la peau « Grokk de Noël » et le skin de familier, plus golds et coffres.
+ *    Grokk » (compteur `worldBoss`), qui débloque la peau « Grokk de Noël » et le skin de familier, plus un colis
+ *    (`WORLD_BOSS.defeat` : coffres, clés de boss, golds, émeraudes) à récupérer dans la boîte aux lettres (market.claimMail).
+ *  - L'événement finit avec la saison (le 31 décembre à minuit, heure de Paris) : passé ce moment, plus de partie, et une
+ *    partie qui finirait après ne compte plus : s'il n'est pas tombé à temps, personne ne gagne la récompense de sa chute.
  * Saison et visibilité : `Rules` ne connaît pas la base ; la saison de Noël (décembre, ou forcée par l'admin) est dans
  * `season()` (db.state.season.xmas = 'auto' | 'on' | 'off').
  */
@@ -58,8 +61,9 @@ function view(liveHp = null, now = Date.now()) {
 }
 
 // Vie et vie max pour lancer une partie
-function battleStart() {
+function battleStart(now = Date.now()) {
   const st = state();
+  if (!season(now)) throw new Error('L\'événement de Noël est terminé : le Père Grokk est reparti au pôle Nord');
   if (st.defeatedAt) throw new Error('Le Père Grokk est déjà vaincu : rendez-vous l\'an prochain !');
   return { hp: hpOf(st), maxHp: st.maxHp };
 }
@@ -67,6 +71,7 @@ function battleStart() {
 // Fin d'une partie : dégâts ajoutés, participants comptés. Renvoie true si le boss vient de tomber.
 function recordBattle(result, fighters, now = Date.now()) {
   const st = state();
+  if (!season(now)) return false; // (l'événement est fini pendant la partie : trop tard, rien ne compte)
   st.dealt = Math.min(st.maxHp, st.dealt + Math.max(0, (result.world && result.world.dealt) || 0));
   st.battles += 1;
   for (const f of fighters) {
@@ -90,8 +95,8 @@ function defeat(now = Date.now()) {
     game.upgrade(c);
     if ((c.counters.worldBoss || 0) >= 1) continue; // (déjà récompensé)
     c.counters.worldBoss = 1;
-    game.grant(c, { xp: 0, gold: W.defeat.gold, chests: W.defeat.chests });
-    market.mail(user, `🎅 Le Père Grokk est tombé ! Merci pour ton aide : +${W.defeat.gold} golds, +${W.defeat.chests} coffres, le succès « Tombeur du Père Grokk », la peau « Grokk de Noël » (boutique) et le skin de familier Grokk de Noël (onglet Familiers).`, { at: now, kind: 'worldboss', gold: W.defeat.gold });
+    const D = W.defeat;
+    market.mail(user, `🎅 Le Père Grokk est tombé ! Merci pour ton aide : voici ton colis de Noël (${Rules.giftText(D)}), le succès « Tombeur du Père Grokk », la peau « Grokk de Noël » (boutique) et le skin de familier Grokk de Noël (onglet Familiers).`, { at: now, kind: 'worldboss', gift: { ...D } });
     rewarded.push(user);
   }
   db.save();

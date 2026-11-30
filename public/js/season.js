@@ -11,6 +11,15 @@
   const S = { wb: null, xmas: false };
   const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 
+  // Récompenses de la chute (colis de la boîte aux lettres + skins)
+  function rewardChips() {
+    const D = Rules.WORLD_BOSS.defeat;
+    const chips = [['📦', D.chests, 'coffres'], ['🗝️', D.keys, 'clés de boss'], ['🪙', D.gold, 'or'], ['💎', D.emeralds, 'émeraudes']]
+      .map(([i, n, l]) => `<span class="wb-chip">${i} <b>${fmt(n)}</b> ${l}</span>`);
+    chips.push('<span class="wb-chip skin">🎨 <b>Des skins</b></span>');
+    return chips.join('');
+  }
+
   function renderBar() {
     const el = document.getElementById('wb-bar');
     if (!el) return;
@@ -24,7 +33,9 @@
         <div class="wb-top"><b>World Boss : le Père Grokk</b>${v.live ? '<span class="wb-live">● EN COMBAT</span>' : ''}
           <span class="wb-num">${v.defeated ? 'Vaincu ! 🎄' : `${fmt(v.hp)} / ${fmt(v.maxHp)} PV · <b>${pctText} %</b>`}</span></div>
         <div class="wb-track"><div class="wb-fill" style="width:${pct}%"></div><i style="left:66%"></i><i style="left:33%"></i></div>
-        <small class="muted">${v.defeated ? 'Tous ceux qui l\'ont combattu ont reçu leurs récompenses (succès, peau et skin de familier).' : `${fmt(v.participants)} héros l'ont déjà combattu · ${fmt(v.battles)} partie${v.battles > 1 ? 's' : ''} · participe au moins une fois pour avoir les récompenses de sa chute !`}</small>
+        <small class="muted">${v.defeated ? 'Tous ceux qui l\'ont combattu ont reçu leurs récompenses dans leur boîte aux lettres ✉️ (colis, succès, peau et skin de familier).' : `${fmt(v.participants)} héros l'ont déjà combattu · ${fmt(v.battles)} partie${v.battles > 1 ? 's' : ''} · participe au moins une fois pour avoir les récompenses de sa chute !`}</small>
+        ${v.defeated ? '' : `<div class="wb-loot"><b>🎁 S'il tombe avant le 31 décembre à minuit, chaque héros qui l'a combattu reçoit :</b>
+          ${rewardChips()}<small>Sinon, personne ne gagne rien !</small></div>`}
       </div>`;
   }
 

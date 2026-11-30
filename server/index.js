@@ -1960,6 +1960,7 @@ app.post('/api/market/cancel', requirePlayer, action((req) => {
 }));
 
 app.post('/api/mail/read', requirePlayer, action((req) => market.readMail(req.user)));
+app.post('/api/mail/claim', requirePlayer, action((req) => market.claimMail(req.user, String(req.body.id || ''))));
 
 // ---------- Mode Solo (V2) ----------
 /*

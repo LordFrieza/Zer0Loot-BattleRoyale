@@ -1159,7 +1159,9 @@
     maxHp: 1000000000, // l'admin peut le baisser en cours de mois (les dégâts déjà faits sont gardés)
     duration: 120,
     reward: { xp: 300, gold: 150, chests: 1 }, // chaque partie, pour tous les participants
-    defeat: { gold: 5000, chests: 10 }, // à sa chute, pour tous ceux qui l'ont combattu au moins une fois
+    // à sa chute (avant la fin de l'événement : le 31 décembre à minuit, heure de Paris), pour tous ceux qui l'ont combattu
+    // au moins une fois : un colis à récupérer dans la boîte aux lettres (courrier), en plus des skins
+    defeat: { chests: 100, keys: 10, gold: 100000, emeralds: 5000 },
     def: {
       ...BOSS,
       id: 'pere_grokk', kind: 'pere_grokk', name: 'Père Grokk', short: 'Père Grokk', icon: '🎅', color: '#e8343a', world: true,
@@ -1173,6 +1175,13 @@
       enrageAt: 9999,
     },
   };
+  // Texte d'un colis du courrier (« 100 coffres, 10 clés de boss, 100 000 golds, 5 000 émeraudes »)
+  const GIFT_PARTS = [['chests', 'coffre', 'coffres'], ['keys', 'clé de boss', 'clés de boss'], ['gold', 'gold', 'golds'], ['emeralds', 'émeraude', 'émeraudes']];
+  function giftText(gift) {
+    const n = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+    return GIFT_PARTS.filter(([k]) => (gift && gift[k]) > 0).map(([k, one, many]) => `${n(gift[k])} ${gift[k] > 1 ? many : one}`).join(', ');
+  }
+
   /*
    * Looteur-Party : un mini-jeu par partie, tiré au hasard à l'ouverture de la file (ou choisi par l'admin). Les stats
    * des personnages ne comptent pas : tout le monde va à la même vitesse, seuls les réflexes et la coordination comptent.
@@ -4331,7 +4340,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

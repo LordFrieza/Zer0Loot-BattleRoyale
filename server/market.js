@@ -29,9 +29,32 @@ function push(list, entry, max) {
 }
 
 // Courrier (en haut de l'écran) et historique (onglet Marché).
+// Un courrier peut porter un colis (`gift` : { gold, chests, keys, emeralds }) à récupérer par claimMail() ; un colis
+// pas encore récupéré n'est jamais chassé par les nouveaux courriers (seuls les autres le sont, du plus ancien).
+const unclaimed = (m) => m.gift && !m.claimed;
 function mail(user, text, extra = {}) {
   game.upgrade(user.character);
-  push(user.character.mail, { id: crypto.randomUUID(), at: extra.at || Date.now(), text, read: false, ...extra }, M.mailMax);
+  const list = user.character.mail;
+  list.unshift({ id: crypto.randomUUID(), at: extra.at || Date.now(), text, read: false, ...extra });
+  for (let i = list.length - 1; list.length > M.mailMax && i >= 0; i--) if (!unclaimed(list[i])) list.splice(i, 1);
+}
+
+// Récupère le colis d'un courrier : golds, coffres, clés de boss et émeraudes crédités, une seule fois.
+function claimMail(user, id) {
+  const c = user.character;
+  game.upgrade(c);
+  const m = c.mail.find((x) => x.id === id);
+  if (!m || !m.gift) throw new Error('Courrier introuvable');
+  if (m.claimed) throw new Error('Colis déjà récupéré');
+  const g = m.gift;
+  c.gold += g.gold || 0;
+  if (g.gold) game.addStat(c, 'goldEarned', g.gold);
+  c.chests += g.chests || 0;
+  if (g.keys) game.addKeys(c, g.keys);
+  c.emeralds += g.emeralds || 0;
+  m.claimed = Date.now();
+  m.read = true;
+  return { gift: { ...g } };
 }
 function log(user, entry) {
   game.upgrade(user.character);
@@ -152,4 +175,4 @@ function trades() {
   return state().trades || [];
 }
 
-module.exports = { state, sweep, list, ordersOf, sell, buy, cancel, readMail, trades, mail };
+module.exports = { state, sweep, list, ordersOf, sell, buy, cancel, readMail, trades, mail, claimMail };

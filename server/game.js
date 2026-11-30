@@ -1403,6 +1403,8 @@ function absorbGhost(user, ghost) {
   // Émotes réunies ; charte : la plus récente des deux acceptations
   for (const id of g.emotes || []) if (!c.emotes.includes(id)) c.emotes.push(id);
   if (g.charter && (!c.charter || g.charter.version > c.charter.version)) c.charter = { ...g.charter };
+  // Colis du courrier pas encore récupérés (ex. chute du Père Grokk) : le fantôme ne pouvait pas les ouvrir
+  c.mail.unshift(...(g.mail || []).filter((m) => m.gift && !m.claimed));
   delete db.state.users[ghost.id];
 }
 

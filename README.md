@@ -436,9 +436,14 @@ de la file, confirme les `!join` et annonce le vainqueur.
     33 % (plus fort, plus rapide), attaques spéciales : onde de choc, **cadeaux piégés** qui tombent sur 4 héros, **charge
     de rennes** qui traverse l'arène. Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
     barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties.
-    Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent 5 000 golds,
-    10 coffres, le succès **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
-    Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers).
+    Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent dans leur **boîte aux
+    lettres** ✉️ un colis à récupérer (**100 coffres, 10 clés de boss, 100 000 golds et 5 000 émeraudes**), le succès
+    **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
+    Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers). Le
+    bandeau du haut annonce ces récompenses. **L'événement finit le 31 décembre à minuit** (heure de Paris) : plus de
+    partie ensuite, et une partie qui se termine après minuit ne compte plus. S'il n'est pas tombé à temps, personne ne
+    gagne les récompenses de sa chute. Un colis pas encore récupéré n'est jamais chassé du courrier par les nouveaux
+    messages, et celui d'un personnage créé par `!join` le suit quand il rejoint un compte.
   - **🎉 Looteur-Party** (dès 2 joueurs, bots compris) : un **mini-jeu** où les stats ne comptent pas, tiré au hasard
     à l'ouverture de la file (et annoncé dedans) ou choisi par l'admin. Au lancement, une fenêtre de jeu s'ouvre sur la
     fiche de chaque participant : **ZQSD / flèches** pour bouger, **Espace / E** pour l'action (joystick et bouton sur
