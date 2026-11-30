@@ -44,27 +44,71 @@
     try { data = await api('/api/schedule'); fetchedAt = Date.now(); render(); } catch (e) { /* hors ligne */ }
   }
 
-  // Fenêtre du planning de la semaine : une colonne par jour, aujourd'hui en premier
+  // Fenêtre du planning de la semaine, en agenda : une colonne par jour (aujourd'hui en premier), les heures de la journée
+  // de haut en bas, chaque créneau placé à son heure (file ouverte puis lancement automatique)
+  const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
   function openPlanning() {
     if (!data) return;
-    const today = Rules.parisParts(Date.now()).dow;
+    const PX = 40; // pixels par heure
+    const now = Date.now();
+    const pn = Rules.parisParts(now);
+    const today = pn.dow;
     const order = Array.from({ length: 7 }, (_, k) => ((today - 1 + k) % 7) + 1);
-    const nextAt = data.next[0] && data.next[0].at;
+    const items = data.items.filter((it) => it.enabled !== false);
+    const mins = items.map((it) => toMin(it.time));
+    const h0 = Math.max(0, Math.min(8, mins.length ? Math.floor(Math.min(...mins) / 60) - 1 : 8));
+    const h1 = 24;
+    const height = (h1 - h0) * PX;
+    const qMin = Math.round(data.queueSeconds / 60);
+    const blockMin = qMin + 10; // file + partie (environ)
+    const y = (min) => ((min - h0 * 60) / 60) * PX;
+    const next = data.next[0];
+    const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => `<span style="top:${i * PX}px">${String(h0 + i).padStart(2, '0')}:00</span>`).join('');
+    const heads = order.map((dow, k) => `<div class="plan-dh ${k === 0 ? 'today' : ''}">${Rules.SCHEDULE.days[dow - 1]}${k === 0 ? '<small>aujourd\'hui</small>' : ''}</div>`).join('');
     const cols = order.map((dow, k) => {
-      const items = data.items.filter((it) => it.enabled !== false && it.days.includes(dow));
-      const rows = items.map((it) => {
+      const list = items.filter((it) => it.days.includes(dow)).sort((a, b) => toMin(a.time) - toMin(b.time));
+      // créneaux trop proches : côte à côte (largeur partagée seulement dans un groupe qui se chevauche)
+      const placed = [];
+      let lanes = [];
+      let group = [];
+      const closeGroup = () => { for (const p of group) p.n = lanes.length; group = []; lanes = []; };
+      for (const it of list) {
+        const top = y(toMin(it.time));
+        const h = Math.max(46, (blockMin / 60) * PX);
+        if (lanes.length && lanes.every((end) => end <= top)) closeGroup();
+        let lane = lanes.findIndex((end) => end <= top);
+        if (lane < 0) { lane = lanes.length; lanes.push(0); }
+        lanes[lane] = top + h;
+        const p = { it, top, h, lane, n: 1 };
+        placed.push(p);
+        group.push(p);
+      }
+      closeGroup();
+      const blocks = placed.map(({ it, top, h, lane, n }) => {
         const i = modeInfo(it);
-        const isNext = data.next[0] && data.next[0].id === it.id && data.next[0].dow === dow && k < 7;
-        return `<div class="plan-item ${isNext ? 'next' : ''}" style="--c:${i.color}"><b>${it.time}</b><span>${i.icon} ${esc(i.label)}</span>${isNext ? `<small>dans ${dur(nextAt - Date.now())}</small>` : ''}</div>`;
+        const isNext = next && next.id === it.id && next.dow === dow;
+        const start = toMin(it.time) + qMin;
+        const startTxt = `${String(Math.floor(start / 60) % 24).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
+        return `<div class="plan-ev ${isNext ? 'next' : ''}" style="--c:${i.color};top:${top}px;height:${h}px;left:calc(${(lane / n) * 100}% + 3px);width:calc(${100 / n}% - 6px)"
+          title="${esc(i.label)} : file ouverte à ${it.time}, lancement vers ${startTxt}">
+          <b>${it.time}</b> <span class="plan-ev-ico">${i.icon}</span><span class="plan-ev-name">${esc(i.short)}</span>
+          ${isNext ? `<small>dans ${dur(next.at - now)}</small>` : ''}</div>`;
       }).join('');
-      return `<div class="plan-day ${k === 0 ? 'today' : ''}"><h4>${Rules.SCHEDULE.days[dow - 1]}${k === 0 ? ' <span>(aujourd\'hui)</span>' : ''}</h4>${rows || '<p class="muted">—</p>'}</div>`;
+      const nowLine = k === 0 && pn.h >= h0 ? `<div class="plan-now" style="top:${y(pn.h * 60 + pn.min)}px"></div>` : '';
+      return `<div class="plan-col ${k === 0 ? 'today' : ''}" style="height:${height}px">${blocks}${nowLine}${list.length ? '' : '<div class="plan-empty">Pas de partie</div>'}</div>`;
     }).join('');
+    const legend = [...new Map(items.map((it) => [it.mode, modeInfo({ mode: it.mode })])).values()].map((i) => `<span class="plan-leg" style="--c:${i.color}">${i.icon} ${esc(i.label)}</span>`).join('');
+    const calendar = `<div class="plan-cal-wrap"><div class="plan-cal" style="--px:${PX}px">
+        <div class="plan-dh plan-corner"></div>${heads}
+        <div class="plan-hours" style="height:${height}px">${hours}</div>${cols}
+      </div></div>`;
     const wrap = document.createElement('div');
     wrap.className = 'modal open zl-dialog plan-modal';
     wrap.innerHTML = `<div class="modal-box"><h2>📅 Planning de la semaine</h2>
       <p class="muted">Heure de Paris. À l'heure dite, la file s'ouvre pendant ${data.queueSeconds >= 60 ? `${Math.round(data.queueSeconds / 60)} minutes` : `${data.queueSeconds} secondes`} (tape <b>!join</b> dans le chat ou clique sur Rejoindre), puis la partie se lance toute seule.</p>
       ${data.live ? `<div class="plan-live">🔴 ${modeInfo(data.live).icon} <b>${esc(modeInfo(data.live).label)}</b> : file ouverte, lancement dans ${dur(data.live.startAt - Date.now())} !</div>` : ''}
-      <div class="plan-week">${cols}</div>
+      ${legend ? `<div class="plan-legend">${legend}</div>` : ''}
+      ${calendar}
       <div class="zl-dialog-btns"><button class="gold" data-close>Fermer</button></div></div>`;
     document.body.appendChild(wrap);
     const close = () => wrap.remove();

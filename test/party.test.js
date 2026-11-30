@@ -321,6 +321,7 @@ test('[PARTY-9] fin : classement ex aequo, récompenses par place ou médaille, 
   battle.emit('partyEnd', battle.result, [{ key: 'upty1', userId: 'pty1', name: 'Fêtarde', kills: 0, dealt: 0, taken: 0, alive: true }, { key: 'bot1', bot: true }]);
   assert.strictEqual(c.gold, gold + P.rewards.places[0].gold);
   assert.deepStrictEqual([c.counters.partyGames, c.counters.partyWins], [1, 1]);
+  assert.strictEqual(c.record.battles, 1, 'compte dans « Batailles jouées »');
   assert.deepStrictEqual([c.history[0].mode, c.history[0].outcome, c.history[0].details.party], ['party', 'win', 'tri']);
   // succès et chapeau de fête (5 victoires)
   for (const id of ['party1', 'party25', 'partywin1', 'partywin10']) assert.ok(Rules.achievementById(id), id);

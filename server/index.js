@@ -1531,8 +1531,7 @@ function leaderboard() {
     cls: u.character.cls || null,
     level: u.character.level,
     title: game.titleOf(u.character),
-    wins: u.character.record.wins,
-    kills: u.character.record.kills,
+    partyWins: (u.character.counters && u.character.counters.partyWins) || 0, // mini-jeux de Looteur-Party gagnés (or en coopération)
     battles: u.character.record.battles,
     expedition: (u.character.counters && u.character.counters.expeditionBest) || 0, // record de profondeur (mode Solo)
     dungeon: (u.character.counters && u.character.counters.dungeonBest) || 0, // record de salle (Raid de Donjon)
@@ -1549,7 +1548,7 @@ function leaderboard() {
   const top = (key) => list.filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key] || b.level - a.level).slice(0, BOARD_SIZE)
     .map((p) => ({ ...p, value: p[key] }));
   return {
-    wins: top('wins'), kills: top('kills'), battles: top('battles'), expedition: top('expedition'), dungeon: top('dungeon'),
+    partyWins: top('partyWins'), battles: top('battles'), expedition: top('expedition'), dungeon: top('dungeon'),
     chests: top('chests'), legendary: top('legendary'), survivor: top('survivor'), fish: top('fish'), fishStreak: top('fishStreak'), jackpots: top('jackpots'), casino: top('casino'), casinoLoss: top('casinoLoss'), gold: top('gold'),
   };
 }

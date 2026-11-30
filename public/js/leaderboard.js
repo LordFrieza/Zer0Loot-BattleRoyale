@@ -1,10 +1,9 @@
-/* Classements (victoires, kills, batailles, records d'Expédition, de donjon et du Survivor, coffres, légendaires, casino (gagnants et poissards), fortune)
+/* Classements (mini-jeux gagnés, batailles, records d'Expédition, de donjon et du Survivor, coffres, légendaires, casino (gagnants et poissards), fortune)
    avec podium pour le top 3. Utilisé par la page perso et la page admin. */
 (function () {
   const BOARDS = [
-    { key: 'wins', label: 'Victoires', icon: '🏆', unit: 'victoire', note: 'Battle Royale, Tournoi, Roi de la Colline et Guerre des clans' },
-    { key: 'kills', label: 'Kills', icon: '⚔️', unit: 'kill', note: 'Joueurs tués : Battle Royale, Tournoi, Roi de la Colline et Guerre des clans' },
-    { key: 'battles', label: 'Batailles jouées', icon: '🎖️', unit: 'bataille', note: 'Tous les modes du stream' },
+    { key: 'partyWins', label: 'Mini-jeux gagnés', icon: '🎉', unit: 'mini-jeu', fmt: (n) => `${fmtN(n)} mini-jeu${n > 1 ? 'x' : ''}`, note: 'Looteur-Party : 1re place, ou médaille d\'or en coopération' },
+    { key: 'battles', label: 'Batailles jouées', icon: '🎖️', unit: 'bataille', note: 'Tous les modes du stream, Looteur-Party comprise' },
     { key: 'expedition', label: 'Expédition', icon: '🕳️', unit: 'profondeur', fmt: (n) => `profondeur ${n}`, note: 'Record de profondeur en mode Solo' },
     { key: 'dungeon', label: 'Raid de Donjon', icon: '🏰', unit: 'salle', fmt: (n) => `salle ${n}`, note: 'Salle la plus lointaine atteinte' },
     { key: 'survivor', label: 'Survivor', icon: '🧟', unit: 'vague', fmt: (n) => `vague ${n}`, note: 'Vague la plus lointaine atteinte' },
