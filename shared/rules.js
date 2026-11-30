@@ -4150,7 +4150,10 @@
   // ---------- Planification des parties (admin) ----------
   // Créneaux hebdomadaires en heure de Paris : { id, days: [1..7] (1 = lundi), time: 'HH:MM', mode, boss }.
   // À l'heure dite, la file s'ouvre pour SCHEDULE.queueSeconds, puis la partie se lance toute seule.
-  const SCHEDULE = { queueSeconds: 900, maxItems: 40, lateMinutes: 15, horizonDays: 7, days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] };
+  // Un créneau donne l'heure de LANCEMENT de la partie : la file s'ouvre queueSeconds avant (14 h → file à 13 h 45).
+  // Si une partie est en cours à l'ouverture, la file s'ouvre dès qu'elle finit et dure jusqu'à l'heure du créneau
+  // (minQueueSeconds au moins), jusqu'à lateMinutes après l'heure du créneau ; au-delà, le créneau est sauté.
+  const SCHEDULE = { queueSeconds: 900, minQueueSeconds: 120, maxItems: 40, lateMinutes: 15, horizonDays: 7, days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] };
   const PARIS_DOW = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
   // Date et heure de Paris d'un instant : { y, m, d, h, min, dow (1 = lundi) }.
   function parisParts(ts) {
@@ -4185,7 +4188,7 @@
         const [h, min] = it.time.split(':').map(Number);
         const at = parisToTs(y, m, d, h, min);
         if (at < now - SCHEDULE.lateMinutes * 60000 || at > now + days * 86400000) continue;
-        out.push({ id: it.id, at, mode: it.mode, boss: it.boss || null, dow, time: it.time });
+        out.push({ id: it.id, at, openAt: at - SCHEDULE.queueSeconds * 1000, mode: it.mode, boss: it.boss || null, dow, time: it.time });
       }
     }
     return out.sort((a, b) => a.at - b.at);

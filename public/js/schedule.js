@@ -38,15 +38,16 @@
     const i = modeInfo(next);
     chip.className = 'sched-chip';
     chip.innerHTML = `📅 ${i.icon}<span class="wide-only"> ${esc(i.short)}</span> dans <b>${dur(next.at - now)}</b>`;
-    chip.title = `Prochaine partie planifiée : ${i.label}, à ${next.time} (heure de Paris). Clique pour voir le planning de la semaine.`;
+    chip.title = `Prochaine partie planifiée : ${i.label}, lancement à ${next.time} (heure de Paris), file ouverte dès ${hhmm(toMin(next.time) - Math.round(data.queueSeconds / 60))}. Clique pour voir le planning de la semaine.`;
   }
   async function load() {
     try { data = await api('/api/schedule'); fetchedAt = Date.now(); render(); } catch (e) { /* hors ligne */ }
   }
 
   // Fenêtre du planning de la semaine, en agenda : une colonne par jour (aujourd'hui en premier), les heures de la journée
-  // de haut en bas, chaque créneau placé à son heure (file ouverte puis lancement automatique)
-  const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
+  // de haut en bas, chaque créneau placé à son heure de lancement (la file s'ouvre 15 min avant)
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+  const hhmm = (min) => { const v = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
   function openPlanning() {
     if (!data) return;
     const PX = 40; // pixels par heure
@@ -87,10 +88,8 @@
       const blocks = placed.map(({ it, top, h, lane, n }) => {
         const i = modeInfo(it);
         const isNext = next && next.id === it.id && next.dow === dow;
-        const start = toMin(it.time) + qMin;
-        const startTxt = `${String(Math.floor(start / 60) % 24).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
         return `<div class="plan-ev ${isNext ? 'next' : ''}" style="--c:${i.color};top:${top}px;height:${h}px;left:calc(${(lane / n) * 100}% + 3px);width:calc(${100 / n}% - 6px)"
-          title="${esc(i.label)} : file ouverte à ${it.time}, lancement vers ${startTxt}">
+          title="${esc(i.label)} : file ouverte à ${hhmm(toMin(it.time) - qMin)}, lancement à ${it.time}">
           <b>${it.time}</b> <span class="plan-ev-ico">${i.icon}</span><span class="plan-ev-name">${esc(i.short)}</span>
           ${isNext ? `<small>dans ${dur(next.at - now)}</small>` : ''}</div>`;
       }).join('');
@@ -105,7 +104,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'modal open zl-dialog plan-modal';
     wrap.innerHTML = `<div class="modal-box"><h2>📅 Planning de la semaine</h2>
-      <p class="muted">Heure de Paris. À l'heure dite, la file s'ouvre pendant ${data.queueSeconds >= 60 ? `${Math.round(data.queueSeconds / 60)} minutes` : `${data.queueSeconds} secondes`} (tape <b>!join</b> dans le chat ou clique sur Rejoindre), puis la partie se lance toute seule.</p>
+      <p class="muted">Heure de Paris. Chaque heure est celle du lancement de la partie : la file s'ouvre ${data.queueSeconds >= 60 ? `${Math.round(data.queueSeconds / 60)} minutes` : `${data.queueSeconds} secondes`} avant (tape <b>!join</b> dans le chat ou clique sur Rejoindre), puis la partie se lance toute seule à l'heure dite.</p>
       ${data.live ? `<div class="plan-live">🔴 ${modeInfo(data.live).icon} <b>${esc(modeInfo(data.live).label)}</b> : file ouverte, lancement dans ${dur(data.live.startAt - Date.now())} !</div>` : ''}
       ${legend ? `<div class="plan-legend">${legend}</div>` : ''}
       ${calendar}

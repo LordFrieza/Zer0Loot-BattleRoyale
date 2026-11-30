@@ -1,5 +1,5 @@
 /*
- * Planification des parties : créneaux hebdomadaires (heure de Paris), file ouverte automatiquement 5 min,
+ * Planification des parties : créneaux hebdomadaires (heure de Paris), file ouverte automatiquement 15 min avant,
  * lancement automatique, annulation faute de joueurs, planning public.
  */
 const test = require('node:test');
@@ -34,6 +34,7 @@ test('[SCH-1] planification : heure de Paris (été et hiver), jours de la semai
   const up = Rules.scheduleUpcoming(items, NOW);
   assert.deepStrictEqual(up.map((o) => [o.id, o.dow, new Date(o.at).toISOString()]),
     [['a', 3, '2026-11-18T20:00:00.000Z'], ['a', 5, '2026-11-20T20:00:00.000Z']], 'créneau désactivé ignoré, 7 jours au plus');
+  assert.strictEqual(up[0].openAt, up[0].at - 15 * 60000, 'file ouverte 15 min avant l\'heure du créneau');
 });
 
 test('[SCH-2] planification : créneaux ajoutés, modifiés, supprimés par l\'admin (vérifiés)', () => {
@@ -57,24 +58,24 @@ test('[SCH-2] planification : créneaux ajoutés, modifiés, supprimés par l\'a
   assert.strictEqual(view.next[0].at, Date.UTC(2026, 10, 18, 20, 0));
 });
 
-test('[SCH-3] planification : file ouverte à l\'heure dite pour 15 min, puis lancement automatique', () => {
+test('[SCH-3] planification : file ouverte 15 min AVANT l\'heure du créneau, lancement automatique à l\'heure dite', () => {
   db.state.schedule = { items: [], fired: {} };
   schedule.reset();
   schedule.add({ days: [3], time: '21:00', mode: 'dungeon' });
   const { ctl, log } = fakeCtl();
-  assert.strictEqual(schedule.check(ctl, NOW), null, 'pas encore l\'heure');
-  const at = Date.UTC(2026, 10, 18, 20, 0);
-  assert.strictEqual(schedule.check(ctl, at + 2000), 'opened');
-  assert.deepStrictEqual(log[0], ['open', 'dungeon', null, S.queueSeconds]);
-  assert.deepStrictEqual(schedule.publicView(at + 3000).live, { mode: 'dungeon', boss: null, startAt: at + 2000 + 900000 });
+  const at = Date.UTC(2026, 10, 18, 20, 0); // 21:00 à Paris : heure du lancement
+  const open = at - 15 * 60000; // 20:45 : ouverture de la file
+  assert.strictEqual(schedule.check(ctl, open - 60000), null, 'pas encore l\'heure (20 h 44)');
+  assert.strictEqual(schedule.check(ctl, open + 2000), 'opened');
+  assert.deepStrictEqual(log[0], ['open', 'dungeon', null, S.queueSeconds - 2]);
+  assert.deepStrictEqual(schedule.publicView(open + 3000).live, { mode: 'dungeon', boss: null, startAt: at }, 'lancement à 21 h pile');
   assert.strictEqual(S.queueSeconds, 15 * 60);
-  assert.strictEqual(schedule.check(ctl, at + 600000), null, 'la file reste ouverte 15 min');
+  assert.strictEqual(schedule.check(ctl, open + 600000), null, 'la file reste ouverte jusqu\'à 21 h');
   ctl.players = 3;
-  ctl.phaseValue = 'ready'; // la file s'est fermée toute seule
-  assert.strictEqual(schedule.check(ctl, at + 902000), 'started');
+  assert.strictEqual(schedule.check(ctl, at + 1000), 'started', 'lancée à l\'heure du créneau');
   assert.ok(log.some((l) => l[0] === 'start'));
   ctl.phaseValue = 'ended';
-  assert.strictEqual(schedule.check(ctl, at + 1000000), null, 'un créneau ne s\'ouvre qu\'une fois');
+  assert.strictEqual(schedule.check(ctl, at + 100000), null, 'un créneau ne s\'ouvre qu\'une fois');
 });
 
 test('[SCH-4] planification : annulée sans joueurs, reportée si une partie est en cours, abandonnée si l\'admin reprend la main', () => {
@@ -82,17 +83,26 @@ test('[SCH-4] planification : annulée sans joueurs, reportée si une partie est
   schedule.reset();
   schedule.add({ days: [3], time: '21:00', mode: 'boss', boss: 'liche' });
   const at = Date.UTC(2026, 10, 18, 20, 0);
-  // Une bataille est en cours à l'heure dite : on attend (jusqu'à 15 min de retard)
+  // Une bataille est en cours à l'ouverture (20 h 45) : on attend
   let { ctl, log } = fakeCtl();
   ctl.phaseValue = 'battle';
-  assert.strictEqual(schedule.check(ctl, at + 1000), null);
+  assert.strictEqual(schedule.check(ctl, at - 15 * 60000 + 1000), null);
   ctl.phaseValue = 'ended';
-  assert.strictEqual(schedule.check(ctl, at + 5 * 60000), 'opened', 'ouverte dès la fin de la bataille');
+  assert.strictEqual(schedule.check(ctl, at - 5 * 60000), 'opened', 'ouverte dès la fin de la bataille');
+  assert.deepStrictEqual(log[0], ['open', 'boss', 'liche', 300], 'file raccourcie : lancement toujours à 21 h');
+  assert.strictEqual(schedule.current.startAt, at);
   // Personne dans la file : annulée
   ctl.phaseValue = 'ready';
-  assert.strictEqual(schedule.check(ctl, at + 11 * 60000), 'cancelled');
+  assert.strictEqual(schedule.check(ctl, at + 1000), 'cancelled');
   assert.match(log.find((l) => l[0] === 'cancel')[1], /au moins 1 combattant/);
-  // Trop tard (plus de 15 min) : le créneau est sauté
+  // En retard sur l'heure du créneau (bataille finie à 21 h 05) : file de 2 min au moins
+  db.state.schedule.fired = {};
+  schedule.reset();
+  ({ ctl, log } = fakeCtl());
+  assert.strictEqual(schedule.check(ctl, at + 5 * 60000), 'opened');
+  assert.deepStrictEqual(log[0], ['open', 'boss', 'liche', S.minQueueSeconds]);
+  schedule.reset();
+  // Trop tard (plus de 15 min après l'heure du créneau) : le créneau est sauté
   db.state.schedule.fired = {};
   ({ ctl, log } = fakeCtl());
   assert.strictEqual(schedule.check(ctl, at + (S.lateMinutes + 1) * 60000), null);

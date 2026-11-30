@@ -693,8 +693,10 @@ de la file, confirme les `!join` et annonce le vainqueur.
   techniques, panoplies…) avec barre de progression. Terminé → bouton « Récupérer » (golds selon la difficulté) et possibilité de
   porter son nom comme titre, affiché sous le pseudo dans l'arène et dans les classements.
 - **Planning des parties** (page admin, section 📅 Planification) : créneaux hebdomadaires en heure de Paris (jours,
-  heure, mode de jeu et boss). À l'heure dite, la file s'ouvre pendant **15 minutes** (annoncée dans le chat), puis la
-  partie se lance toute seule (annulée s'il manque des joueurs ; décalée jusqu'à 15 min si une partie est en cours).
+  heure, mode de jeu et boss). L'heure choisie est celle du **lancement** : la file s'ouvre **15 minutes avant**
+  (annoncée dans le chat ; un créneau à 14 h ouvre la file à 13 h 45), puis la partie se lance toute seule à l'heure
+  dite (annulée s'il manque des joueurs). Si une partie est en cours à l'ouverture, la file s'ouvre dès qu'elle finit et
+  dure jusqu'à l'heure du créneau (2 min au moins), au plus tard 15 min après celle-ci ; sinon le créneau est sauté.
   Côté joueurs, un bandeau à côté de « Arène en direct » annonce le prochain mode et le temps restant (puis « file
   ouverte » avec le compte à rebours du lancement) ; un clic ouvre le planning de la semaine, présenté en agenda : une colonne par jour, la journée en heures, chaque créneau placé à son heure (couleur du mode, prochain créneau mis en avant, ligne rouge de l'heure actuelle).
 - **Classements** (top 10, podium pour le top 3, page perso et page admin) : mini-jeux gagnés (Looteur-Party : 1re

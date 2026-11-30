@@ -1,6 +1,7 @@
 /*
  * Planification des parties : créneaux hebdomadaires choisis par l'admin (heure de Paris).
- * À l'heure dite, la file du mode s'ouvre pour SCHEDULE.queueSeconds (15 min), puis la partie se lance toute seule.
+ * L'heure d'un créneau est celle du lancement : la file du mode s'ouvre SCHEDULE.queueSeconds (15 min) AVANT, puis la
+ * partie se lance toute seule à l'heure dite (14 h → file ouverte à 13 h 45, lancement à 14 h).
  * L'état est dans db.state.schedule = { items: [...], fired: { "id@instant": quand } }.
  * check() est appelé régulièrement par index.js (start()) ; ctl fait le lien avec la bataille (ouvrir, lancer, annuler).
  */
@@ -97,9 +98,10 @@ function check(ctl, now = Date.now()) {
     if (phase !== 'queue') { current = null; ctl.changed(); } // l'admin a repris la main (réinitialisation…)
     return null;
   }
-  // Créneau atteint (jusqu'à lateMinutes de retard si une partie était déjà en cours) : on ouvre la file
+  // Ouverture de la file atteinte (15 min avant l'heure du créneau ; jusqu'à lateMinutes après celle-ci si une partie
+  // était déjà en cours) : la file dure jusqu'à l'heure du créneau, minQueueSeconds au moins
   for (const o of Rules.scheduleUpcoming(st.items, now)) {
-    if (o.at > now) break;
+    if (o.openAt > now) break;
     const key = `${o.id}@${o.at}`;
     if (st.fired[key]) continue;
     const phase = ctl.phase();
@@ -107,8 +109,9 @@ function check(ctl, now = Date.now()) {
     st.fired[key] = now;
     for (const [k, t] of Object.entries(st.fired)) if (now - t > 3 * 86400000) delete st.fired[k];
     db.save();
-    ctl.open(o.mode, o.boss, S.queueSeconds);
-    current = { key, id: o.id, mode: o.mode, boss: o.boss, startAt: now + S.queueSeconds * 1000 };
+    const seconds = Math.min(S.queueSeconds, Math.max(S.minQueueSeconds, Math.ceil((o.at - now) / 1000)));
+    ctl.open(o.mode, o.boss, seconds);
+    current = { key, id: o.id, mode: o.mode, boss: o.boss, startAt: now + seconds * 1000 };
     ctl.changed();
     return 'opened';
   }
