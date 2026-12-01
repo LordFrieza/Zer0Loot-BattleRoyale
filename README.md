@@ -443,7 +443,7 @@ de la file, confirme les `!join` et annonce le vainqueur.
     barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties, avec
     le **compte à rebours de la prochaine session** du planning.
     Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent dans leur **boîte aux
-    lettres** ✉️ un colis à récupérer (**5 coffres dorés** — 3 légendaires garantis chacun —, **100 coffres, 10 clés de boss,
+    lettres** ✉️ un colis à récupérer (**5 coffres dorés** — 3 légendaires garantis chacun —, **100 coffres, 15 clés de boss,
     100 000 golds, 5 000 émeraudes et 25 tickets de casino**), le succès **« Tombeur du Père Grokk »** (et son titre),
     l'aura **« Aurore boréale »**, la peau **« Grokk de Noël »** (le personnage devient le Père
     Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers). Le

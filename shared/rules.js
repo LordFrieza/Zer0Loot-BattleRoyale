@@ -1163,7 +1163,7 @@
     reward: { xp: 300, gold: 150, chests: 1 }, // chaque partie, pour tous les participants
     // à sa chute (avant la fin de l'événement : le 31 décembre à minuit, heure de Paris), pour tous ceux qui l'ont combattu
     // au moins une fois : un colis à récupérer dans la boîte aux lettres (courrier), en plus des skins
-    defeat: { chests: 100, goldChests: 5, keys: 10, gold: 100000, emeralds: 5000, casinoTickets: 25 },
+    defeat: { chests: 100, goldChests: 5, keys: 15, gold: 100000, emeralds: 5000, casinoTickets: 25 },
     def: {
       ...BOSS,
       id: 'pere_grokk', kind: 'pere_grokk', name: 'Père Grokk', short: 'Père Grokk', icon: '🎅', color: '#e8343a', world: true,
@@ -1177,7 +1177,7 @@
       enrageAt: 9999,
     },
   };
-  // Texte d'un colis du courrier (« 100 coffres, 10 clés de boss, 100 000 golds, 5 000 émeraudes »)
+  // Texte d'un colis du courrier (« 100 coffres, 15 clés de boss, 100 000 golds, 5 000 émeraudes »)
   const GIFT_PARTS = [['chests', 'coffre', 'coffres'], ['goldChests', 'coffre doré', 'coffres dorés'], ['keys', 'clé de boss', 'clés de boss'], ['gold', 'gold', 'golds'], ['emeralds', 'émeraude', 'émeraudes'], ['casinoTickets', 'ticket de casino', 'tickets de casino']];
   function giftText(gift) {
     const n = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');

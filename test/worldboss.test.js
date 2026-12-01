@@ -106,11 +106,11 @@ test('[WB-4, WB-9] World Boss : vie commune persistante, vie max réglable sans 
   const rewarded = worldboss.defeat();
   assert.deepStrictEqual(rewarded.map((u) => u.id).sort(), ['wb1', 'wb2'], 'tous les participants, même hors ligne');
   assert.strictEqual(c1.counters.worldBoss, 1);
-  assert.deepStrictEqual(Rules.WORLD_BOSS.defeat, { chests: 100, goldChests: 5, keys: 10, gold: 100000, emeralds: 5000, casinoTickets: 25 });
+  assert.deepStrictEqual(Rules.WORLD_BOSS.defeat, { chests: 100, goldChests: 5, keys: 15, gold: 100000, emeralds: 5000, casinoTickets: 25 });
   // le colis attend dans la boîte aux lettres : rien n'est crédité tant qu'il n'est pas récupéré
   const m = c1.mail.find((x) => x.kind === 'worldboss');
   assert.ok(m && m.gift && !m.claimed);
-  assert.match(m.text, /100 coffres, 5 coffres dorés, 10 clés de boss, 100\u202f000 golds, 5\u202f000 émeraudes, 25 tickets de casino/);
+  assert.match(m.text, /100 coffres, 5 coffres dorés, 15 clés de boss, 100\u202f000 golds, 5\u202f000 émeraudes, 25 tickets de casino/);
   assert.match(m.text, /Aurore boréale/);
   assert.strictEqual(c1.gold, before1.gold);
   // les nouveaux courriers ne chassent pas un colis pas encore récupéré
@@ -120,7 +120,7 @@ test('[WB-4, WB-9] World Boss : vie commune persistante, vie max réglable sans 
   const r = market.claimMail(u1, m.id);
   assert.deepStrictEqual(r.gift, Rules.WORLD_BOSS.defeat);
   assert.deepStrictEqual({ gold: c1.gold, chests: c1.chests, keys: c1.bossKeys, emeralds: c1.emeralds, goldChests: c1.goldChests, tickets: c1.casinoTickets },
-    { gold: before1.gold + 100000, chests: before1.chests + 100, keys: before1.keys + 10, emeralds: before1.emeralds + 5000, goldChests: before1.goldChests + 5, tickets: before1.tickets + 25 });
+    { gold: before1.gold + 100000, chests: before1.chests + 100, keys: before1.keys + 15, emeralds: before1.emeralds + 5000, goldChests: before1.goldChests + 5, tickets: before1.tickets + 25 });
   assert.strictEqual(Rules.cosmeticLocked(c1, 'aura_aurore'), false, 'aura exclusive débloquée');
   assert.ok(m.claimed && m.read);
   assert.throws(() => market.claimMail(u1, m.id), /déjà récupéré/);
