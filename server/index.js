@@ -708,6 +708,9 @@ app.post('/api/pet/rename', requirePlayer, action((req) => game.renamePet(req.us
 app.post('/api/pet/skin', requirePlayer, action((req) => game.setPetSkin(req.user.character, String(req.body.id || ''), req.body.skin ? String(req.body.skin) : null)));
 app.post('/api/pet/follow', requirePlayer, action((req) => game.setPetFollow(req.user.character, req.body.id ? String(req.body.id) : null)));
 
+// « Tout vu » (bouton du coffre personnel) : toutes les marques « Nouveau ! » retirées d'un coup, fiche renvoyée
+app.post('/api/items/seen-all', requirePlayer, action((req) => ({ seen: game.markAllSeen(req.user.character) })));
+
 // Badge « Nouveau ! » vu (survol) : sauvegardé sans renvoyer la fiche (le client a déjà retiré le badge).
 app.post('/api/items/seen', requirePlayer, (req, res) => {
   try {
@@ -1763,6 +1766,11 @@ battle.on('partyEnd', (result, fighters) => {
     pushMe(user);
   }
   db.save();
+  // Paris (mini-jeux où l'on s'affronte) : ceux qui ont misé sur un des premiers (ex aequo compris) gagnent
+  if (!medal) {
+    const firsts = result.ranking.filter((r) => r.rank === 1);
+    notifyBets(bets.settle(firsts.map((r) => r.key), firsts.map((r) => r.name).join(' et ')));
+  } else notifyBets(bets.refundAll()); // (jamais de paris en équipe : par sécurité)
   if (medal) {
     const M = Rules.PARTY.medals[medal];
     announce(`🎉 ${G.icon} ${G.label} terminé : ${M.icon} médaille ${M.label.toLowerCase()} pour l'équipe (${result.game === 'cuisine' ? `${result.coop.served} plats servis` : `château à ${result.coop.value} %`}) !`);
@@ -2003,6 +2011,7 @@ function soloRewards(user, result, f = null) {
     const id = result.boss.id;
     petDrop(user, id);
     game.bump(c, 'challengeWins');
+    game.addBossCup(c, id, result.difficulty); // coupe de cette difficulté (onglet Solo)
     if (Rules.SOLO_BOSS_COUNTER[id]) game.bump(c, Rules.SOLO_BOSS_COUNTER[id]);
     if (Rules.BOSS_WIN_COUNTER[id]) game.bump(c, Rules.BOSS_WIN_COUNTER[id]);
     // Héroïque ou plus : débloque la peau légendaire du boss ; Légendaire ou plus : skins d'exploit (100 victoires)

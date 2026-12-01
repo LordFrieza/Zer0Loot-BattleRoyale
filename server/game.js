@@ -107,6 +107,8 @@ function upgrade(character) {
   for (const [k, v] of Object.entries(newPetTotals())) if (!Number.isFinite(character.pets.totals[k])) character.pets.totals[k] = v;
   // 1.6 : historique des parties et statistiques détaillées (elles démarrent à zéro pour les anciens personnages)
   if (!Array.isArray(character.history)) character.history = [];
+  // Coupes du Défi des boss (difficultés réussies, par boss) : reprises de l'historique et des compteurs existants
+  if (!character.bossCups || typeof character.bossCups !== 'object') character.bossCups = initialBossCups(character);
   if (!character.lifetime) character.lifetime = newLifetime();
   for (const k of Rules.PLAYER_STAT_KEYS) if (!Number.isFinite(character.lifetime[k])) character.lifetime[k] = 0; // complété en place
   if (!character.lifetime.modes) character.lifetime.modes = {};
@@ -133,6 +135,35 @@ function upgrade(character) {
 // Barque de la pêche : aucune pièce achetée, la première option de chaque pièce (offerte).
 function newBoat() {
   return { owned: [], equip: { ...Rules.BOAT_DEFAULT } };
+}
+
+// Coupes du Défi des boss : { boss: [difficultés réussies, dans l'ordre de Rules.BOSS_CHALLENGE_ORDER] }.
+function addBossCup(character, boss, difficulty) {
+  if (!Rules.BOSSES[boss] || !Rules.BOSS_CHALLENGE[difficulty]) return false;
+  if (!character.bossCups) character.bossCups = {};
+  const list = character.bossCups[boss] || (character.bossCups[boss] = []);
+  if (list.includes(difficulty)) return false;
+  list.push(difficulty);
+  list.sort((a, b) => Rules.challengeRank(a) - Rules.challengeRank(b));
+  return true;
+}
+// Anciennes sauvegardes : victoires exactes de l'historique, puis ce que les compteurs permettent d'affirmer
+// (victoires « toutes difficultés » > « Héroïque ou plus » → au moins une en Normal, etc.).
+function initialBossCups(character) {
+  const tmp = { bossCups: {} };
+  for (const e of character.history || []) {
+    if (e && e.mode === 'challenge' && e.outcome === 'win' && e.details) addBossCup(tmp, e.details.boss, e.details.difficulty);
+  }
+  const k = character.counters || {};
+  for (const b of Object.keys(Rules.BOSSES)) {
+    const solo = k[Rules.SOLO_BOSS_COUNTER[b]] || 0;
+    const hero = k[Rules.HERO_BOSS_COUNTER[b]] || 0;
+    const legend = k[Rules.LEGEND_BOSS_COUNTER[b]] || 0;
+    if (solo > hero) addBossCup(tmp, b, 'normal');
+    if (hero > legend) addBossCup(tmp, b, 'heroique');
+    if (legend > 0 && !(k.fabuleuxWins > 0)) addBossCup(tmp, b, 'legendaire'); // (aucun défi ultime réussi : c'était du Légendaire)
+  }
+  return tmp.bossCups;
 }
 
 function newCharacter() {
@@ -178,6 +209,7 @@ function newCharacter() {
     survivorActive: null, // partie de Survivor en cours (golds rendus si le serveur redémarre)
     house: newHouse(), // Maison : meubles, disposition, façade, boîte aux lettres
     history: [], // historique des parties (stream et solo), la plus récente en premier
+    bossCups: {}, // Défi des boss : difficultés réussies par boss (coupes de l'onglet Solo)
     lifetime: newLifetime(), // statistiques cumulées (onglet Statistiques)
     lifetimeSince: Date.now(), // date de début des statistiques détaillées
     mail: [], // courrier : [{ id, at, text, read, kind }] (ventes au marché, objets revenus…)
@@ -660,6 +692,16 @@ function markSeen(character, itemIds) {
   let n = 0;
   for (const item of character.inventory.concat(Object.values(character.equipment).filter(Boolean))) {
     if (item.isNew && ids.has(item.id)) { delete item.isNew; n += 1; }
+  }
+  return n;
+}
+
+// « Tout vu » : retire la marque « Nouveau » de tous les objets d'un coup. Retourne le nombre d'objets touchés.
+function markAllSeen(character) {
+  upgrade(character);
+  let n = 0;
+  for (const item of character.inventory.concat(Object.values(character.equipment).filter(Boolean))) {
+    if (item.isNew) { delete item.isNew; n += 1; }
   }
   return n;
 }
@@ -1403,6 +1445,7 @@ function absorbGhost(user, ghost) {
   // Émotes réunies ; charte : la plus récente des deux acceptations
   for (const id of g.emotes || []) if (!c.emotes.includes(id)) c.emotes.push(id);
   if (g.charter && (!c.charter || g.charter.version > c.charter.version)) c.charter = { ...g.charter };
+  for (const [b, list] of Object.entries(g.bossCups || {})) for (const d of list) addBossCup(c, b, d);
   // Colis du courrier pas encore récupérés (ex. chute du Père Grokk) : le fantôme ne pouvait pas les ouvrir
   c.mail.unshift(...(g.mail || []).filter((m) => m.gift && !m.claimed));
   delete db.state.users[ghost.id];
@@ -1458,7 +1501,7 @@ module.exports = {
   newLifetime, addStat, snapshot, recordActivity, respecStats,
   newPets, newSurvivor, newHouse, petsTick, addPet, rollPetDrop, setActivePet, petAction, feedPet, buyPetFood, buyEnclos, collectFinds, renamePet, setPetFollow, petGainXp,
   getOrCreateTwitchUser, linkTwitch, publicCharacter,
-  protectedIds, toggleLock, markSeen, savePreset, applyPreset, deletePreset,
+  protectedIds, toggleLock, markSeen, markAllSeen, addBossCup, savePreset, applyPreset, deletePreset,
   buyConsumable, equipConsumable, useConsumable,
   talentState, learnTalent, resetTalents,
 };

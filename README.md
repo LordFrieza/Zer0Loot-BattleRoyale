@@ -223,7 +223,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
   et le **guide**. Pour aller droit au but, le menu **▾** (en haut, à côté du bouton 🗺️ Carte) liste tous les lieux d'un
   coup d'œil. Un lieu peut avoir des **sous-onglets** : Personnage (Fiche — case de potion, caractéristiques, apparence et
   visage dessiné ; Équipement — coffres, équipement avec boutons 🔓 verrou et « ✕ Retirer », presets, coffre personnel
-  paginé par 20 objets avec filtres par emplacement / rareté / stat / panoplie et badge « Nouveau ! », forge et alchimie ;
+  paginé par 20 objets avec filtres par emplacement / rareté / stat / panoplie et badge « Nouveau ! » (bouton « 👁️ Tout vu »
+  pour les retirer d'un coup), forge et alchimie ;
   Compétences ; Combat), Place du marché (Boutique, Marché) et Hall des héros (Classements, Succès, Stats, Historique). Les
   pastilles (points à répartir, coffres, succès, courrier…) s'affichent sur les lieux de la carte et du menu. Les anciennes
   adresses (`#solo`, `#casino`…) marchent toujours. Sur grand écran, un **menu latéral** à gauche liste la carte, tous
@@ -330,6 +331,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
   **1 🗝️ Clé de boss** (sans limite, une offerte au départ, affichées en haut de la page à côté de l'énergie). Partie
   privée, visible seulement par le joueur, en vitesse ×1 ou ×2, sans potion ; on peut abandonner, ou fermer la page (la
   partie continue et les gains arrivent à la fin). Une partie interrompue par un redémarrage rend son énergie (ou sa clé).
+  Chaque case de boss du Défi des boss montre **6 coupes**, une par difficulté réussie (Normal → Divin) ; quand les 6
+  sont réussies, la case passe **en or**.
   - **Expédition** : descente sans fin, seul contre des monstres de plus en plus forts (croissance exponentielle). Toutes
     les 3 profondeurs, le joueur choisit **une relique parmi 3** (13 reliques cumulables : dégâts, peau de pierre,
     vitesse, vol de vie, épines, régénération, critique, soin, ultime, pacte sanglant, vie en plus…). Une fois sur
@@ -461,7 +464,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     dernière manche ×2), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
     (coopération contre des groupes de monstres et des hordes). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
     2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
-    l'équipe (or, argent, bronze). Pas de paris, pas de potion consommée. Succès « Fêtard », « Roi de la fête »… et le
+    l'équipe (or, argent, bronze). **Paris** ouverts comme en Battle Royale sur les mini-jeux où l'on s'affronte (pas en
+    coopération) : miser sur un des premiers (ex aequo compris) rapporte. Pas de potion consommée. Succès « Fêtard », « Roi de la fête »… et le
     chapeau de fête (5 victoires). Chaque mini-jeu a aussi ses propres succès (filtre « 🎉 Looteur-Party » de l'onglet
     Succès : victoires, records de survie ou de points, monstres démasqués, joueurs écrasés, plats servis, passes de la
     bombe, manches de runes, tirs éclair, monstres abattus) et son skin d'exploit : visière laser, gants du trieur, casque
@@ -685,7 +689,10 @@ de la file, confirme les `!join` et annonce le vainqueur.
   On le caresse, on joue avec lui, on le nourrit (épicerie ; chaque espèce a son plat préféré) : il gagne de l'XP et
   des niveaux (20 au plus). Objets d'enclos à acheter une fois (fleurs, lanternes, gamelle, fontaine, coffre à jouets,
   mare, niche, statue). **3 jours d'affilée au-dessus de 80 %** : il devient **compagnon de combat** et suit son héros
-  dans l'arène (cosmétique). Les autres familiers se reposent (leurs besoins ne baissent pas).
+  dans l'arène (cosmétique). Les autres familiers se reposent (leurs besoins ne baissent pas). Le compagnon de combat
+  et le principal sont **indépendants** : on peut garder un familier 🔒 « en bataille » (par exemple Mini Lilith, pour
+  son allure) et mettre un autre familier en principal pour ses trouvailles (Mini Pyrax et ses golds) ; la collection
+  propose « ⭐ Choisir comme principal » et « 🔒 ⚔️ Garder en bataille » sur chaque familier.
   Sous l'enclos, le **journal des trouvailles** liste les 40 dernières (quel familier, quoi, quand) avec le total de
   tout ce que les familiers ont rapporté depuis le début (trouvailles, golds, XP, coffres, potions, clés, objets, émeraudes, tickets).
 - **Succès** : 88 succès (batailles, kills, victoires, niveaux, coffres, légendaires, recyclage, forge, paris, casino, chaque boss,
@@ -747,6 +754,7 @@ jouées en boucle pendant le combat, une par mode :
 | Raid de Donjon | Mattashi — « The Final Battle » (Epic 8-Bit Orchestral Battle) | `donjon.mp3` |
 | Ruée vers l'or | « YV Remix » | `ruee.mp3` |
 | Looteur-Party (tous les mini-jeux) | « Aquatic Race » (Super Mario Galaxy) | `party.mp3` |
+| World Boss (le Père Grokk) | « Carol of the Bells » | `worldboss.mp3` |
 
 Le Roi de la Colline, la Guerre des clans et le Tournoi reprennent la musique du Battle Royale.
 

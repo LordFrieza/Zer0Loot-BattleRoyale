@@ -797,7 +797,7 @@
     rush: '/audio/boss.mp3', // Boss Rush : même musique que le Combat de Boss
     casino: '/audio/casino.mp3', // Luigi's Casino (onglet Casino)
     survivor: '/audio/survivor.mp3', // Last Battle — Cave Story (Survivor)
-    worldboss: '/audio/boss.mp3', // World Boss : musique du Combat de Boss
+    worldboss: '/audio/worldboss.mp3', // World Boss : Carol of the Bells (le Père Grokk)
     party: '/audio/party.mp3', // Looteur-Party : Aquatic Race (Super Mario Galaxy)
   };
   // Listes de lecture : les morceaux s'enchaînent dans l'ordre, puis la liste recommence (onglet Pêche, lo-fi).

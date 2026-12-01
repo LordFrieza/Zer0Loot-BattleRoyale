@@ -19,7 +19,7 @@ function start(id, players) {
 }
 const run = (S, sec, dt = 0.05) => { for (let i = 0; i < sec / dt && !S.done; i++) party.tick(S, dt); };
 
-test('[PARTY-1] Looteur-Party : 10 mini-jeux de 2 min au plus, tiré au hasard à l\'ouverture (ou choisi), affiché dans la file, sans paris', () => {
+test('[PARTY-1, PARTY-13] Looteur-Party : 10 mini-jeux de 2 min au plus, tiré au hasard à l\'ouverture (ou choisi), affiché dans la file, paris sur les jeux où l\'on s\'affronte', () => {
   const M = Rules.GAME_MODES.party;
   assert.ok(M.party && !M.coop && M.minPlayers === 2);
   assert.deepStrictEqual(Rules.PARTY_GAMES, ['lasers', 'tri', 'boule', 'cuisine', 'sol', 'patate', 'runes', 'duel', 'sumo', 'chateau']);
@@ -40,7 +40,11 @@ test('[PARTY-1] Looteur-Party : 10 mini-jeux de 2 min au plus, tiré au hasard �
   b.openQueue(60, 'party', 'duel');
   clearTimeout(b.queueTimer);
   assert.strictEqual(b.publicQueue().party, 'duel', 'choisi par l\'admin');
-  assert.strictEqual(new Bets(b).open(), false, 'pas de paris');
+  assert.strictEqual(new Bets(b).open(), true, 'paris ouverts sur un mini-jeu où l\'on s\'affronte (PARTY-13)');
+  const bc = new Battle();
+  bc.openQueue(60, 'party', 'cuisine');
+  clearTimeout(bc.queueTimer);
+  assert.strictEqual(new Bets(bc).open(), false, 'fermés sur un mini-jeu en équipe');
   b.join({ key: 'bot1', bot: true, name: 'B', stats: base(), look: {} });
   assert.throws(() => b.start(), /au moins 2/);
 });
@@ -452,4 +456,26 @@ test('[PARTY-6] Runes de Simon : dans l\'ordre les deux premières manches, dans
   party.tick(S, 0.01);
   assert.strictEqual(S.players[0].lives, lives);
   assert.strictEqual(party.view(S).shuffled, true);
+});
+
+test('[PARTY-13] paris de la Looteur-Party : ex aequo à la 1re place, tous les parieurs sur un premier gagnent', () => {
+  const b = new Battle();
+  b.openQueue(60, 'party', 'duel');
+  clearTimeout(b.queueTimer);
+  for (const k of ['bot1', 'bot2', 'bot3']) b.join({ key: k, bot: true, name: k, stats: base(), look: {} });
+  const bets = new Bets(b);
+  const users = ['pb1', 'pb2', 'pb3'].map((id) => {
+    const u = { id, username: id, role: 'player', character: game.newCharacter() };
+    u.character.gold = 1000;
+    db.state.users[id] = u;
+    return u;
+  });
+  bets.place(users[0], 'bot1', 100);
+  bets.place(users[1], 'bot2', 100);
+  bets.place(users[2], 'bot3', 200);
+  const res = bets.settle(['bot1', 'bot2'], 'bot1 et bot2');
+  const by = Object.fromEntries(res.map((r) => [r.userId, r]));
+  assert.deepStrictEqual([by.pb1.outcome, by.pb2.outcome, by.pb3.outcome], ['won', 'won', 'lost']);
+  assert.deepStrictEqual([by.pb1.payout, by.pb2.payout], [200, 200], 'mises perdues partagées entre les deux premiers');
+  assert.deepStrictEqual(users.map((u) => u.character.gold), [1100, 1100, 800]);
 });

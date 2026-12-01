@@ -1082,7 +1082,7 @@ test('[ACC-9] cookie mal encodé : traité comme une session inconnue, le serveu
   assert.strictEqual((await client().get('/healthz')).status, 200);
 });
 
-test('[CHEST-4] badge « Nouveau ! » : objets de coffre marqués, retirés par /api/items/seen', async () => {
+test('[CHEST-4] badge « Nouveau ! » : objets de coffre marqués, retirés par /api/items/seen (ou « Tout vu »)', async () => {
   const n = client();
   const id = (await register(n, 'pl_new_badge')).id;
   await give(id, { chests: 1 });
@@ -1096,6 +1096,11 @@ test('[CHEST-4] badge « Nouveau ! » : objets de coffre marqués, retirés par 
   inv = (await meOf(n)).character.inventory;
   assert.strictEqual(inv.filter((i) => i.isNew).length, Rules.ITEMS_PER_CHEST - 2);
   assert.strictEqual(db.state.users[id].character.inventory.find((i) => i.id === inv[0].id).isNew, undefined, 'sauvegardé');
+  // « Tout vu » : toutes les marques restantes retirées d'un coup
+  const all = await n.post('/api/items/seen-all', {});
+  assert.strictEqual(all.data.seen, Rules.ITEMS_PER_CHEST - 2);
+  assert.strictEqual(db.state.users[id].character.inventory.filter((i) => i.isNew).length, 0);
+  assert.strictEqual((await n.post('/api/items/seen-all', {})).data.seen, 0);
 });
 
 test('[PET-1, PET-5, PET-7, PET-8, RUSH-2, RUSH-4] familiers et Boss Rush via l\'API', async () => {

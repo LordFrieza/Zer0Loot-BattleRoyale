@@ -508,9 +508,19 @@ function renderInventory() {
     };
   });
   $('recycle-toggle').disabled = inv.length === 0 && !recycleMode;
+  // « Tout vu » : visible tant qu'il reste des objets « Nouveau ! » dans le coffre (toutes pages et filtres confondus)
+  const fresh = inv.filter((it) => isFresh(it)).length;
+  $('inv-seen-all').style.display = fresh ? '' : 'none';
+  $('inv-seen-all').textContent = `👁️ Tout vu (${fresh})`;
   renderRecycleBar(list);
 }
 
+
+$('inv-seen-all').onclick = async () => {
+  for (const it of me.character.inventory) if (it.isNew) seenIds.add(it.id);
+  renderInventory();
+  try { await api('/api/items/seen-all', {}); } catch (e) { toast(e.message); }
+};
 
 // Objets vus : envoyés au serveur par petits paquets (sans recharger la fiche).
 const seenQueue = new Set();
@@ -1035,10 +1045,20 @@ function renderSolo() {
   const best = c.counters.expeditionBest || 0;
   const mask = Rules.COSMETICS.masque_abysses.unlock.goal;
   $('exp-record').innerHTML = `🏅 Record : <b>profondeur ${best}</b>${best < mask ? ` · <span class="muted">profondeur ${mask} pour débloquer le Masque des abysses</span>` : ' · 🎭 Masque des abysses débloqué !'}`;
+  // Une coupe par difficulté réussie (Normal → Divin) ; les 6 : la case passe en or
+  const CUP_COLORS = { normal: '#c9d2e0', heroique: '#5fd3ff', legendaire: '#ffb340', fabuleux: '#c77dff', mythique: '#ff4d6d', divin: '#ffd23f' };
   $('solo-boss-pick').innerHTML = Object.entries(Rules.BOSSES).map(([id, B]) => {
-    const won = c.counters[Rules.HERO_BOSS_COUNTER[id]] > 0;
-    return `<button class="solo-boss ${soloBoss === id ? 'active' : ''}" data-sboss="${id}" style="--c:${B.color}">
-      <span class="ic">${B.icon}</span><b>${esc(B.name)}</b>${won ? '<span class="won" title="Vaincu en Héroïque ou Légendaire : peau légendaire débloquée">🏆</span>' : ''}</button>`;
+    const cups = (c.bossCups && c.bossCups[id]) || [];
+    const all = Rules.BOSS_CHALLENGE_ORDER.every((d) => cups.includes(d));
+    const row = Rules.BOSS_CHALLENGE_ORDER.map((d) => {
+      const ok = cups.includes(d);
+      const D = Rules.BOSS_CHALLENGE[d];
+      return `<i class="boss-cup ${ok ? 'ok' : ''}" style="--cc:${CUP_COLORS[d]}" title="${D.icon} ${D.label} : ${ok ? 'réussi !' : 'pas encore réussi'}">🏆</i>`;
+    }).join('');
+    const hero = c.counters[Rules.HERO_BOSS_COUNTER[id]] > 0;
+    return `<button class="solo-boss ${soloBoss === id ? 'active' : ''} ${all ? 'all-cups' : ''}" data-sboss="${id}" style="--c:${B.color}"
+      title="${all ? '👑 Toutes les difficultés réussies !' : `${cups.length} / ${Rules.BOSS_CHALLENGE_ORDER.length} difficultés réussies`}${hero ? ' · peau légendaire débloquée' : ''}">
+      <span class="boss-cups">${row}</span><span class="ic">${B.icon}</span><b>${esc(B.name)}</b></button>`;
   }).join('');
   $('solo-boss-pick').querySelectorAll('[data-sboss]').forEach((b) => { b.onclick = () => { soloBoss = b.dataset.sboss; renderSolo(); }; });
   // Difficultés ultimes (Fabuleux, Mythique, Divin) : leurs effets en plus de la vie et des dégâts
@@ -2759,7 +2779,8 @@ function renderBets() {
   const box = $('bet-box');
   if (queue && ['idle', 'queue', 'ready'].includes(queue.phase)) lastBetResult = null; // nouvelle bataille
   // Pas de paris dans les modes coopératifs (Combat de Boss, Raid de Donjon).
-  const coop = queue && queue.mode && Rules.GAME_MODES[queue.mode] && Rules.GAME_MODES[queue.mode].coop;
+  const coop = queue && queue.mode && Rules.GAME_MODES[queue.mode] && (Rules.GAME_MODES[queue.mode].coop
+    || (queue.mode === 'party' && Rules.PARTY.games[queue.party] && Rules.PARTY.games[queue.party].coop)); // (mini-jeux en équipe)
   if (!queue || !queue.bets || coop || queue.phase === 'idle' || (queue.phase === 'ended' && !queue.bets.lastResult && !lastBetResult)) {
     box.style.display = 'none';
     return;

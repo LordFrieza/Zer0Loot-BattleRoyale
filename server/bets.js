@@ -22,7 +22,9 @@ function state() {
  */
 function computePayouts(bets, winnerKey) {
   const pool = bets.reduce((s, b) => s + b.amount, 0);
-  const winners = bets.filter((b) => b.target === winnerKey);
+  // winnerKey peut être une liste (ex aequo à la 1re place de la Looteur-Party : tous ceux qui ont misé sur l'un d'eux gagnent)
+  const keys = Array.isArray(winnerKey) ? winnerKey : [winnerKey];
+  const winners = bets.filter((b) => keys.includes(b.target));
   const payouts = {};
   if (winners.length === 0) {
     for (const b of bets) payouts[b.userId] = b.amount;
@@ -54,10 +56,15 @@ class Bets {
     return state().list;
   }
 
-  // Paris seulement dans les modes où l'on s'affronte (pas en coopération ni dans le mode bonus).
+  // Paris seulement dans les modes où l'on s'affronte (pas en coopération ni dans le mode bonus) ; en Looteur-Party,
+  // sur les mini-jeux où l'on s'affronte (pas sur Cuisine en folie ni la Défense du château, joués en équipe).
   open() {
     const m = Rules.GAME_MODES[this.battle.mode];
-    return (this.battle.phase === 'queue' || this.battle.phase === 'ready') && !m.coop && !m.bonus && !m.party; // (ni sur les mini-jeux de Looteur-Party)
+    if (m.party) {
+      const G = Rules.PARTY.games[this.battle.partyGame];
+      if (!G || G.coop) return false;
+    }
+    return (this.battle.phase === 'queue' || this.battle.phase === 'ready') && !m.coop && !m.bonus;
   }
 
   myBet(userId) {

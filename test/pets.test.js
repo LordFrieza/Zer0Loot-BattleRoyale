@@ -191,7 +191,7 @@ test('[PET-7] épicerie et objets d\'enclos', () => {
   assert.deepStrictEqual(Rules.petEnclosEffects(['gamelle', 'jouets', 'lanternes']), { faim: 0.65, soif: 1, joie: 0.7, find: 1, reward: 1, caress: 5, play: 10 });
 });
 
-test('[PET-8] compagnon de combat : 3 jours au-dessus de 80 %, puis il suit son héros dans l\'arène', () => {
+test('[PET-8, PET-12] compagnon de combat : 3 jours au-dessus de 80 %, puis il suit son héros dans l\'arène', () => {
   const c = withPet('mimic', 0);
   c.pets.enclos = ['gamelle', 'fontaine', 'jouets', 'mare', 'fleurs'];
   const pet = c.pets.list[0];
@@ -206,6 +206,17 @@ test('[PET-8] compagnon de combat : 3 jours au-dessus de 80 %, puis il suit son 
   assert.strictEqual(c.counters.petFollowers, 1);
   game.setPetFollow(c, 'mimic');
   assert.strictEqual(c.pets.follow, 'mimic');
+  // Compagnon « bloqué » en bataille, un autre familier en principal pour ses trouvailles (PET-9)
+  c.pets.list[0].finds = 0;
+  game.addPet(c, 'dragon', 3 * D + 6 * H);
+  game.setActivePet(c, 'dragon');
+  assert.deepStrictEqual([c.pets.active, c.pets.follow], ['dragon', 'mimic'], 'changer de principal ne touche pas au compagnon');
+  const T = Date.now() + 1000; // (setActivePet fait vivre l'enclos jusqu'à maintenant)
+  c.pets.list.find((p) => p.id === 'dragon').needs = { faim: 100, soif: 100, joie: 100 };
+  game.petsTick(c, T);
+  game.petsTick(c, T + 5 * H);
+  assert.ok(c.pets.list.find((p) => p.id === 'dragon').finds >= 1, 'le principal ramène ses trouvailles');
+  assert.strictEqual(c.pets.list.find((p) => p.id === 'mimic').finds, 0, 'le compagnon de combat se repose');
   game.setPetFollow(c, null);
   assert.strictEqual(c.pets.follow, null);
   // Une chute sous 80 % remet la série à zéro

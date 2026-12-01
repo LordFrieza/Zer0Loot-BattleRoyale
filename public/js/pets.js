@@ -213,6 +213,8 @@
           <button class="gold" id="pet-collect" ${finds ? '' : 'disabled'}>🎁 Récupérer ${finds ? `${finds} trouvaille${finds > 1 ? 's' : ''}` : 'les trouvailles'}</button>
         </div>
         <div class="pet-follow">
+          ${P().follow && P().follow !== pet.id && P().list.some((x) => x.id === P().follow && x.follower)
+            ? `<div class="pet-follow-other">🔒 ⚔️ En bataille : <b>${esc(P().list.find((x) => x.id === P().follow).name)}</b> <span class="muted">(${esc(pet.name)} reste ton principal et ramène les trouvailles)</span></div>` : ''}
           ${pet.follower
             ? `⚔️ <b>Compagnon de combat débloqué !</b> <button class="small ${P().follow === pet.id ? 'secondary' : ''}" id="pet-follow">${P().follow === pet.id ? 'Ne plus l\'emmener en bataille' : '🐾 L\'emmener en bataille'}</button>`
             : `<div>⚔️ Compagnon de combat : <b>${fmtDur(Math.min(streakMs, followMs))}</b> / ${Rules.PET.followDays} j au-dessus de ${Rules.PET.followThreshold} %</div>
@@ -270,7 +272,11 @@
 
   function renderCollection() {
     const pets = P();
+    const fol = pets.list.find((p) => p.id === pets.follow && p.follower);
     $('pet-collection').innerHTML = `<h3>📖 Ma collection <span class="muted">(${pets.list.length} / ${Object.keys(Rules.PETS).length})</span></h3>
+      <p class="muted pet-roles">⭐ <b>Principal</b> : celui qui vit dans l'enclos et ramène ses trouvailles (golds, XP, émeraudes…).
+        ⚔️ <b>Compagnon de combat</b> : celui qui te suit dans les modes de jeu. Ce n'est pas forcément le même : garde
+        ${fol ? `<b>${esc(fol.name)}</b>` : 'ton préféré'} 🔒 en bataille et mets un autre familier en principal pour ses ressources !</p>
       <div class="pet-collection">${Object.entries(Rules.PETS).map(([sp, S]) => {
         const pet = pets.list.find((p) => p.species === sp);
         const B = bossOf(sp);
@@ -281,14 +287,22 @@
         const active = pets.active === pet.id;
         const cur = live(pet);
         const sat = Math.round(Rules.petSatisfaction(cur.needs));
-        return `<div class="pet-slot ${active ? 'active' : ''}" style="--c:${S.color}"><canvas width="120" height="96" data-pdraw="${sp}"></canvas>
-          <b>${esc(pet.name)}</b><small>Niveau ${pet.level}${pet.follower ? ' · ⚔️ compagnon' : ''}</small>
+        const fights = pets.follow === pet.id && pet.follower;
+        return `<div class="pet-slot ${active ? 'active' : ''} ${fights ? 'fights' : ''}" style="--c:${S.color}"><canvas width="120" height="96" data-pdraw="${sp}"></canvas>
+          <b>${esc(pet.name)}</b><small>Niveau ${pet.level}</small>
           <small>${active ? `${moodOf(sat).icon} ${sat} % · principal` : '💤 Se repose (ses besoins ne baissent pas)'}</small>
           ${cur.finds ? `<small class="pet-has-gift">🎁 ${cur.finds} trouvaille${cur.finds > 1 ? 's' : ''}</small>` : ''}
-          ${active ? '<span class="pet-badge">⭐ Principal</span>' : `<button class="small" data-pactive="${pet.id}">Choisir comme principal</button>`}</div>`;
+          <div class="pet-badges">${active ? '<span class="pet-badge">⭐ Principal</span>' : ''}${fights ? '<span class="pet-badge fight">🔒 ⚔️ En bataille</span>' : ''}</div>
+          ${active ? '' : `<button class="small" data-pactive="${pet.id}">⭐ Choisir comme principal</button>`}
+          ${pet.follower
+            ? `<button class="small ${fights ? 'secondary' : 'gold'}" data-pfollow="${fights ? '' : pet.id}" title="${fights ? 'Il ne te suivra plus dans les modes de jeu' : 'Il te suivra dans tous les modes de jeu, même s\'il n\'est pas ton principal'}">${fights ? 'Retirer de la bataille' : '🔒 ⚔️ Garder en bataille'}</button>`
+            : `<small class="muted" title="Compagnon de combat : ${Rules.PET.followThreshold} % de satisfaction pendant ${Rules.PET.followDays} jours (en principal)">⚔️ Compagnon : pas encore débloqué</small>`}</div>`;
       }).join('')}</div>`;
     $('pet-collection').querySelectorAll('[data-pactive]').forEach((b) => {
       b.onclick = () => act('/api/pet/active', { id: b.dataset.pactive }, 'equip');
+    });
+    $('pet-collection').querySelectorAll('[data-pfollow]').forEach((b) => {
+      b.onclick = () => act('/api/pet/follow', { id: b.dataset.pfollow || null }, 'equip');
     });
     $('pet-collection').querySelectorAll('canvas[data-pdraw]').forEach((cv) => {
       const ctx = cv.getContext('2d');

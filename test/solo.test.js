@@ -338,3 +338,33 @@ test('[SOLO-11] défis ultimes réussis : compteurs par palier (chaque palier co
   // Succès des paliers ultimes
   assert.ok(['fabuleuxWins', 'mythiqueWins', 'divinWins'].every((m) => Rules.ACHIEVEMENTS.some((a) => a.metric === m)));
 });
+
+test('[SOLO-12] coupes du Défi des boss : une par difficulté réussie et par boss, reprises des anciennes sauvegardes', () => {
+  const { soloRewards } = require('../server/index');
+  const c = game.newCharacter();
+  game.chooseClass(c, 'mage');
+  const user = { id: 'solo-cups', username: 'Cups', role: 'player', character: c };
+  assert.deepStrictEqual(c.bossCups, {});
+  const win = (difficulty, id = 'troll') => soloRewards(user, { solo: 'boss', victory: true, difficulty, boss: { id }, reward: { ...Rules.BOSS_CHALLENGE[difficulty].reward }, duration: 60 });
+  win('divin');
+  win('normal');
+  win('divin');
+  assert.deepStrictEqual(c.bossCups, { troll: ['normal', 'divin'] }, 'difficultés exactes, triées, sans doublon');
+  soloRewards(user, { solo: 'boss', victory: false, difficulty: 'heroique', boss: { id: 'troll' }, reward: null, duration: 60 });
+  assert.deepStrictEqual(c.bossCups.troll, ['normal', 'divin'], 'défaite : pas de coupe');
+  for (const d of Rules.BOSS_CHALLENGE_ORDER) win(d);
+  assert.deepStrictEqual(c.bossCups.troll, Rules.BOSS_CHALLENGE_ORDER, 'les 6 coupes : case en or');
+  // Ancienne sauvegarde : coupes tirées de l'historique (difficulté exacte) et des compteurs
+  const old = game.newCharacter();
+  delete old.bossCups;
+  old.history = [{ at: 1, mode: 'challenge', outcome: 'win', details: { boss: 'liche', difficulty: 'mythique' } },
+    { at: 2, mode: 'challenge', outcome: 'loss', details: { boss: 'liche', difficulty: 'divin' } }];
+  Object.assign(old.counters, { soloDragon: 3, heroDragon: 2, legendDragon: 1, fabuleuxWins: 1, soloMimic: 2, heroMimic: 2, legendMimic: 0 });
+  game.upgrade(old);
+  assert.deepStrictEqual(old.bossCups, { liche: ['mythique'], dragon: ['normal', 'heroique'], mimic: ['heroique'] });
+  const old2 = game.newCharacter();
+  delete old2.bossCups;
+  Object.assign(old2.counters, { soloSorcier: 1, heroSorcier: 1, legendSorcier: 1, fabuleuxWins: 0 });
+  game.upgrade(old2);
+  assert.deepStrictEqual(old2.bossCups, { sorcier: ['legendaire'] }, 'aucun défi ultime réussi : c\'était du Légendaire');
+});
