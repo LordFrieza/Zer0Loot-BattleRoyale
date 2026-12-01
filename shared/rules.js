@@ -266,6 +266,8 @@
   };
 
   const CHEST_PRICE = 100;
+  // Coffre doré (récompense de la chute du Père Grokk) : 3 objets légendaires garantis, ouverture spéciale.
+  const GOLD_CHEST = { items: 3, rarity: 'legendaire', clicks: 25 };
   const ITEMS_PER_CHEST = 3;
   const RECYCLE_GOLD = 3; // golds par objet recyclé, quelle que soit la rareté
 
@@ -1161,7 +1163,7 @@
     reward: { xp: 300, gold: 150, chests: 1 }, // chaque partie, pour tous les participants
     // à sa chute (avant la fin de l'événement : le 31 décembre à minuit, heure de Paris), pour tous ceux qui l'ont combattu
     // au moins une fois : un colis à récupérer dans la boîte aux lettres (courrier), en plus des skins
-    defeat: { chests: 100, keys: 10, gold: 100000, emeralds: 5000 },
+    defeat: { chests: 100, goldChests: 5, keys: 10, gold: 100000, emeralds: 5000, casinoTickets: 25 },
     def: {
       ...BOSS,
       id: 'pere_grokk', kind: 'pere_grokk', name: 'Père Grokk', short: 'Père Grokk', icon: '🎅', color: '#e8343a', world: true,
@@ -1176,7 +1178,7 @@
     },
   };
   // Texte d'un colis du courrier (« 100 coffres, 10 clés de boss, 100 000 golds, 5 000 émeraudes »)
-  const GIFT_PARTS = [['chests', 'coffre', 'coffres'], ['keys', 'clé de boss', 'clés de boss'], ['gold', 'gold', 'golds'], ['emeralds', 'émeraude', 'émeraudes']];
+  const GIFT_PARTS = [['chests', 'coffre', 'coffres'], ['goldChests', 'coffre doré', 'coffres dorés'], ['keys', 'clé de boss', 'clés de boss'], ['gold', 'gold', 'golds'], ['emeralds', 'émeraude', 'émeraudes'], ['casinoTickets', 'ticket de casino', 'tickets de casino']];
   function giftText(gift) {
     const n = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
     return GIFT_PARTS.filter(([k]) => (gift && gift[k]) > 0).map(([k, one, many]) => `${n(gift[k])} ${gift[k] > 1 ? many : one}`).join(', ');
@@ -4081,6 +4083,7 @@
     masse_boule: { slot: 'weapon', cls: 'pretre', label: 'Masse boule de Noël', price: 1800, color: '#e8343a', trim: '#ffd34a', season: 'xmas' },
     bonnet_pere_grokk: { slot: 'hat', label: 'Bonnet du Père Grokk', price: 0, color: '#e8343a', trim: '#ffd34a', unlock: { metric: 'xmasSanta', goal: 1, desc: 'Attraper le Père Grokk dans son traîneau (décembre)' } },
     bois_dores: { slot: 'hat', label: 'Bois de renne dorés', price: 0, color: '#ffcc33', trim: '#fff4b0', unlock: { metric: 'xmasStars', goal: 5, desc: 'Attraper 5 étoiles filantes (décembre)' } },
+    aura_aurore: { slot: 'aura', label: 'Aurore boréale', price: 0, color: '#7cffc4', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     aura_flocons: { slot: 'aura', label: 'Tourbillon de flocons', price: 0, color: '#e8f8ff', unlock: { metric: 'xmasFlakes', goal: 10, desc: 'Attraper 10 flocons d\'or (décembre)' } },
     cape_neige: { slot: 'cape', label: 'Cape des neiges', price: 0, color: '#eef6ff', trim: '#8ac8ff', unlock: { metric: 'xmasEvents', goal: 25, desc: 'Attraper 25 merveilles de Noël (décembre)' } },
     // Looteur-Party : un skin d'exploit par mini-jeu
@@ -4330,7 +4333,7 @@
     STAT_DETAILS, statCapAt,
     STATS, STAT_INFO, CLASSES, CLASS_INFO, NO_CLASS, CLASS_CHANGE_PRICE, RARITIES, RARITY_INFO,
     SLOTS, SLOT_INFO, KINDS, KINDS_BY_SLOT, OWN_CLASS_KIND_CHANCE, STAT_SUFFIX, RARITY_PREFIX,
-    REWARDS, COOP_PARTICIPATION, STREAK_WINDOW, MASSACRE_KILLS, POWER, powerScore, powerUnderdog, lookGearTotal, STREAK_INFO, CHEST_PRICE, ITEMS_PER_CHEST, RECYCLE_GOLD,
+    REWARDS, COOP_PARTICIPATION, STREAK_WINDOW, MASSACRE_KILLS, POWER, powerScore, powerUnderdog, lookGearTotal, STREAK_INFO, CHEST_PRICE, GOLD_CHEST, ITEMS_PER_CHEST, RECYCLE_GOLD,
     FUSE_COUNT, FUSE_BATCH_MAX, FUSE_UPGRADE, FUSE_LUCK_BONUS, FUSE_LUCK_BONUS_CAP, FUSE_PITY, FUSE_PRICE, REROLL_PRICE, ALCHEMY, alchemyCap,
     LUCK_CAP, LOOT_BASE, LOOT_AT_CAP, LOOT_PER_LUCK, XP_BASE, XP_STEP, BASE_ATTACK_COOLDOWN,
     CRIT_BASE, CRIT_PER_POINT, CRIT_CAP, CRIT_MULTIPLIER,

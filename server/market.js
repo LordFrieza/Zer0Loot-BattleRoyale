@@ -29,7 +29,7 @@ function push(list, entry, max) {
 }
 
 // Courrier (en haut de l'écran) et historique (onglet Marché).
-// Un courrier peut porter un colis (`gift` : { gold, chests, keys, emeralds }) à récupérer par claimMail() ; un colis
+// Un courrier peut porter un colis (`gift` : { gold, chests, goldChests, keys, emeralds, casinoTickets }) à récupérer par claimMail() ; un colis
 // pas encore récupéré n'est jamais chassé par les nouveaux courriers (seuls les autres le sont, du plus ancien).
 const unclaimed = (m) => m.gift && !m.claimed;
 function mail(user, text, extra = {}) {
@@ -52,6 +52,8 @@ function claimMail(user, id) {
   c.chests += g.chests || 0;
   if (g.keys) game.addKeys(c, g.keys);
   c.emeralds += g.emeralds || 0;
+  c.goldChests = (c.goldChests || 0) + (g.goldChests || 0);
+  c.casinoTickets = (c.casinoTickets || 0) + (g.casinoTickets || 0);
   m.claimed = Date.now();
   m.read = true;
   return { gift: { ...g } };

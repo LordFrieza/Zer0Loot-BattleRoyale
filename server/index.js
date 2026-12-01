@@ -356,6 +356,7 @@ app.post('/api/chest/buy', requirePlayer, action((req) => {
 }));
 
 app.post('/api/chest/open', requirePlayer, action((req) => game.openChest(req.user.character)));
+app.post('/api/chest/open-gold', requirePlayer, action((req) => game.openGoldChest(req.user.character)));
 
 app.post('/api/recycle', requirePlayer, action((req) => game.recycle(req.user.character, req.body.itemIds)));
 

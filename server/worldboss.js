@@ -96,7 +96,7 @@ function defeat(now = Date.now()) {
     if ((c.counters.worldBoss || 0) >= 1) continue; // (déjà récompensé)
     c.counters.worldBoss = 1;
     const D = W.defeat;
-    market.mail(user, `🎅 Le Père Grokk est tombé ! Merci pour ton aide : voici ton colis de Noël (${Rules.giftText(D)}), le succès « Tombeur du Père Grokk », la peau « Grokk de Noël » (boutique) et le skin de familier Grokk de Noël (onglet Familiers).`, { at: now, kind: 'worldboss', gift: { ...D } });
+    market.mail(user, `🎅 Le Père Grokk est tombé ! Merci pour ton aide : voici ton colis de Noël (${Rules.giftText(D)}), le succès « Tombeur du Père Grokk » (et son titre), la peau « Grokk de Noël » et l'aura « Aurore boréale » (boutique) et le skin de familier Grokk de Noël (onglet Familiers).`, { at: now, kind: 'worldboss', gift: { ...D } });
     rewarded.push(user);
   }
   db.save();

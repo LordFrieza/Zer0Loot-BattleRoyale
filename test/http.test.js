@@ -1082,7 +1082,7 @@ test('[ACC-9] cookie mal encodé : traité comme une session inconnue, le serveu
   assert.strictEqual((await client().get('/healthz')).status, 200);
 });
 
-test('[CHEST-4] badge « Nouveau ! » : objets de coffre marqués, retirés par /api/items/seen (ou « Tout vu »)', async () => {
+test('[CHEST-4, CHEST-5] badge « Nouveau ! » : objets de coffre marqués, retirés par /api/items/seen (ou « Tout vu ») ; coffre doré', async () => {
   const n = client();
   const id = (await register(n, 'pl_new_badge')).id;
   await give(id, { chests: 1 });
@@ -1101,6 +1101,13 @@ test('[CHEST-4] badge « Nouveau ! » : objets de coffre marqués, retirés par 
   assert.strictEqual(all.data.seen, Rules.ITEMS_PER_CHEST - 2);
   assert.strictEqual(db.state.users[id].character.inventory.filter((i) => i.isNew).length, 0);
   assert.strictEqual((await n.post('/api/items/seen-all', {})).data.seen, 0);
+  // Coffre doré (CHEST-5) : 3 légendaires par la route dédiée
+  assert.strictEqual((await n.post('/api/chest/open-gold', {})).status, 400);
+  db.state.users[id].character.goldChests = 1;
+  const g = await n.post('/api/chest/open-gold', {});
+  assert.strictEqual(g.status, 200, JSON.stringify(g.data));
+  assert.ok(g.data.golden && g.data.items.length === 3 && g.data.items.every((it) => it.rarity === 'legendaire'));
+  assert.strictEqual(db.state.users[id].character.goldChests, 0);
 });
 
 test('[PET-1, PET-5, PET-7, PET-8, RUSH-2, RUSH-4] familiers et Boss Rush via l\'API', async () => {

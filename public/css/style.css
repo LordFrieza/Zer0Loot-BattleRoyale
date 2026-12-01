@@ -2319,3 +2319,29 @@ body.party-on { overflow: hidden; }
 .wb-next.open .wb-cd { color: #ff8a9a; }
 .wb-next.none { opacity: .8; }
 @keyframes wbSoon { 50% { box-shadow: 0 0 12px rgba(255,154,31,.55); } }
+
+/* Coffre doré : ouverture spéciale (rayons dorés plus rapides, double couronne, titre) */
+.chest-overlay .gold-title { display: none; }
+.chest-overlay.golden { background: radial-gradient(circle at center, rgba(70,48,0,.9), rgba(10,6,0,.97)); }
+.chest-overlay.golden .gold-title { display: block; position: absolute; top: 9%; text-align: center; font: 900 clamp(26px, 5vw, 46px) Orbitron, "Segoe UI", sans-serif; color: #ffd23f; letter-spacing: 2px;
+  text-shadow: 0 0 18px rgba(255,210,63,.9), 0 3px 0 #7a4d00; animation: goldTitle 1.6s ease-in-out infinite; pointer-events: none; }
+.chest-overlay.golden .gold-title small { display: block; font: 700 15px "Segoe UI", sans-serif; letter-spacing: 0; color: #fff3c4; text-shadow: 0 0 8px rgba(0,0,0,.8); margin-top: 4px; }
+.chest-overlay.golden .chest-rays { animation-duration: 5s; background: repeating-conic-gradient(from 0deg, #ffd23f 0deg 5deg, transparent 5deg 15deg, #fff3b0 15deg 17deg, transparent 17deg 24deg); }
+.chest-overlay.golden .chest-stage::after { content: ''; position: absolute; inset: -60px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.35) 0deg 2deg, transparent 2deg 30deg); animation: spin 9s linear infinite reverse;
+  mask-image: radial-gradient(circle, #000 0%, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 60%); }
+.chest-overlay.golden .chest { transform: scale(1.12); }
+.chest-overlay.golden .chest svg .gems circle { animation: gemTwinkle 1.2s ease-in-out infinite alternate; }
+@keyframes goldTitle { 50% { transform: scale(1.06); text-shadow: 0 0 30px rgba(255,230,120,1), 0 3px 0 #7a4d00; } }
+@keyframes gemTwinkle { to { filter: brightness(1.8) drop-shadow(0 0 4px #fff); } }
+/* Panneau : coffres dorés */
+.gold-chest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255,210,63,.22), rgba(255,154,31,.08)); border: 1px solid rgba(255,210,63,.6); box-shadow: 0 0 14px rgba(255,210,63,.25); }
+.gold-chest-row .gold-chest-ico { font-size: 26px; filter: drop-shadow(0 0 6px #ffd23f); }
+.gold-chest-row b { color: #ffd23f; font-size: 16px; }
+.gold-chest-row button { margin-left: auto; }
+
+.wb-chip i { font-style: normal; opacity: .75; font-size: 11px; margin-left: 2px; }
+.wb-chip.gold { background: linear-gradient(90deg, rgba(255,210,63,.35), rgba(255,154,31,.2)); border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,.45); animation: wbGoldChip 2s ease-in-out infinite; }
+.wb-chip.gold b { color: #ffe27a; }
+@keyframes wbGoldChip { 50% { box-shadow: 0 0 18px rgba(255,210,63,.8); } }

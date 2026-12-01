@@ -4,7 +4,7 @@
  */
 (function () {
   const GLOW = {
-    commun: '#ffffff', peu_commun: '#3ddc5a', rare: '#3b8bff', epique: '#b14dff', legendaire: '#ff9a1f',
+    commun: '#ffffff', peu_commun: '#3ddc5a', rare: '#3b8bff', epique: '#b14dff', legendaire: '#ff9a1f', dore: '#ffd23f',
   };
 
   // Sons : voir js/sound.js
@@ -71,17 +71,21 @@
     }
   }
 
-  const CHEST_SVG = (u) => `
+  // Coffre en bois (normal) ou coffre doré (gold : or massif, bandes d'argent, gemmes serties)
+  const CHEST_SVG = (u, gold = false) => `
   <svg viewBox="0 0 210 170">
     <defs>
       <linearGradient id="wood${u}" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#9a5a2c"/><stop offset="1" stop-color="#5c3216"/>
+        ${gold ? '<stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#e8a817"/><stop offset="1" stop-color="#9a6206"/>'
+          : '<stop offset="0" stop-color="#9a5a2c"/><stop offset="1" stop-color="#5c3216"/>'}
       </linearGradient>
       <linearGradient id="woodLid${u}" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#b56d38"/><stop offset="1" stop-color="#7a4520"/>
+        ${gold ? '<stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffcf3a"/><stop offset="1" stop-color="#b8780b"/>'
+          : '<stop offset="0" stop-color="#b56d38"/><stop offset="1" stop-color="#7a4520"/>'}
       </linearGradient>
       <linearGradient id="metal${u}" x1="0" x2="1">
-        <stop offset="0" stop-color="#a88a2a"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#a88a2a"/>
+        ${gold ? '<stop offset="0" stop-color="#8f9bb0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#8f9bb0"/>'
+          : '<stop offset="0" stop-color="#a88a2a"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#a88a2a"/>'}
       </linearGradient>
     </defs>
     <rect class="seam" x="12" y="62" width="186" height="10" rx="3" fill="var(--glow)" opacity="0"/>
@@ -101,7 +105,12 @@
       <rect x="90" y="56" width="30" height="34" rx="5" fill="url(#metal${u})" stroke="#5a4510" stroke-width="2"/>
       <circle cx="105" cy="70" r="5" fill="#2b160a"/>
       <rect x="103" y="72" width="4" height="10" fill="#2b160a"/>
+      ${gold ? `<circle cx="38" cy="38" r="5" fill="#ff2d55" stroke="#fff" stroke-width="1.2"/><circle cx="172" cy="38" r="5" fill="#29e7ff" stroke="#fff" stroke-width="1.2"/>
+        <polygon points="105,16 112,26 105,36 98,26" fill="#3dff8a" stroke="#fff" stroke-width="1.2"/>
+        <circle cx="70" cy="30" r="2" fill="#fff"/><circle cx="140" cy="24" r="2.2" fill="#fff"/>` : ''}
     </g>
+    ${gold ? `<g class="gems"><circle cx="38" cy="118" r="5" fill="#b14dff" stroke="#fff" stroke-width="1.2"/><circle cx="172" cy="118" r="5" fill="#ff9a1f" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="105" cy="128" r="6" fill="#ff2d55" stroke="#fff" stroke-width="1.4"/></g>` : ''}
     <g class="cracks" stroke="var(--glow)" stroke-width="2.5" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 4px var(--glow))">
       <polyline class="crack" points="60,80 70,95 64,108 76,124"/>
       <polyline class="crack" points="150,30 140,44 148,55"/>
@@ -130,6 +139,7 @@
           <div class="chest">${CHEST_SVG(++uid)}</div>
         </div>
         <div class="chest-hint"></div>
+        <div class="gold-title">✨ COFFRE DORÉ ✨<small>3 objets légendaires garantis</small></div>
         <div class="reveal"></div>
         <div class="reveal-actions">
           <button class="gold next">Ouvrir le suivant</button>
@@ -148,10 +158,9 @@
       this.actions = el.querySelector('.reveal-actions');
       this.stage = el.querySelector('.chest-stage');
       this.particles = new Particles(el.querySelector('.particles'));
-      this.cracks = [...el.querySelectorAll('.crack')];
-      this.seam = el.querySelector('.seam');
-      this.lid = el.querySelector('.lid');
+      this.bindChest();
 
+      this.golden = false;
       this.chestEl.addEventListener('pointerdown', (e) => { e.preventDefault(); this.click(); });
       el.querySelector('.close').onclick = () => this.close();
       el.querySelector('.next').onclick = () => this.onNext && this.onNext();
@@ -168,8 +177,15 @@
       });
     }
 
+    // Éléments du coffre affiché (refaits quand on passe du coffre normal au coffre doré)
+    bindChest() {
+      this.cracks = [...this.el.querySelectorAll('.crack')];
+      this.seam = this.el.querySelector('.seam');
+      this.lid = this.el.querySelector('.lid');
+    }
+
     /*
-     * result = { items, bestRarity, clicks }
+     * result = { items, bestRarity, clicks, golden? } (golden : coffre doré, ouverture spéciale)
      * opts = { remaining, onNext, onClose, instant } — instant : « Passer l'animation », le loot s'affiche tout de suite
      */
     show(result, opts = {}) {
@@ -180,8 +196,15 @@
       this.done = false;
       this.onNext = opts.onNext;
       this.onClose = opts.onClose;
-      this.tier = 'commun';
-      this.setGlow('commun', 0);
+      const golden = !!result.golden;
+      if (golden !== this.golden) {
+        this.golden = golden;
+        this.chestEl.innerHTML = CHEST_SVG(++uid, golden);
+        this.bindChest();
+      }
+      this.el.classList.toggle('golden', golden);
+      this.tier = golden ? 'dore' : 'commun';
+      this.setGlow(this.tier, golden ? 0.3 : 0);
       this.chestEl.classList.remove('burst');
       this.chestEl.style.display = '';
       this.stage.style.display = '';
@@ -189,7 +212,7 @@
       this.cracks.forEach((c) => { c.style.opacity = 0; });
       this.seam.setAttribute('opacity', 0);
       this.counter.textContent = '';
-      this.hint.textContent = 'Clique sur le coffre ! (ou Espace)';
+      this.hint.textContent = golden ? 'Un coffre doré ! Clique encore et encore ! (ou Espace)' : 'Clique sur le coffre ! (ou Espace)';
       this.revealEl.innerHTML = '';
       this.revealEl.classList.remove('show');
       this.actions.classList.remove('show');
@@ -235,17 +258,19 @@
       this.clicks += 1;
       const need = this.result.clicks;
       // La lumière suit le nombre de clics : blanc, vert (4), bleu (6), violet (11), orange (21).
-      const tier = Rules.chestLightRarity(this.clicks);
+      // Coffre doré : or, puis orange, puis blanc éclatant, avec un palier tous les 6 clics.
+      const tier = this.golden ? ['dore', 'legendaire', 'dore', 'commun'][Math.min(3, Math.floor(this.clicks / 7))]
+        : Rules.chestLightRarity(this.clicks);
       const progress = this.clicks / need;
       const intensity = Math.min(1, 0.15 + this.clicks / 30 + progress * 0.25);
       this.setGlow(tier, intensity);
 
-      if (tier !== this.tier) {
+      if (tier !== this.tier || (this.golden && this.clicks % 6 === 0)) {
         this.tier = tier;
         this.flash();
-        sfx.tier(tier);
+        sfx.tier(this.golden ? 'legendaire' : tier);
         const c = this.center();
-        this.particles.spawn(c.x, c.y, GLOW[tier], 60, 1.4);
+        this.particles.spawn(c.x, c.y, GLOW[tier], this.golden ? 110 : 60, this.golden ? 1.8 : 1.4);
       }
 
       this.counter.textContent = this.clicks;
@@ -265,7 +290,8 @@
       this.lid.style.transform = `translateY(${-progress * 4}px)`;
 
       const c = this.center();
-      this.particles.spawn(c.x, c.y - 20, GLOW[tier], 8 + this.clicks, 0.7 + progress * 0.6);
+      this.particles.spawn(c.x, c.y - 20, GLOW[tier], (8 + this.clicks) * (this.golden ? 1.6 : 1), 0.7 + progress * (this.golden ? 1 : 0.6));
+      if (this.golden) this.particles.spawn(c.x, c.y - 20, '#ffd23f', 6, 1.2);
       sfx.hit(this.clicks);
 
       if (this.clicks >= need) this.burst();
@@ -289,6 +315,12 @@
       this.chestEl.classList.add('burst');
       this.particles.spawn(c.x, c.y, GLOW[bestRarity], 220, 2.2);
       setTimeout(() => this.particles.spawn(c.x, c.y, '#ffffff', 80, 1.6), 120);
+      if (this.golden) {
+        // triple éclair, explosion d'or et pluie de pièces sur tout l'écran
+        setTimeout(() => { this.flash(); sfx.burst('legendaire'); this.particles.spawn(c.x, c.y, '#ffd23f', 320, 2.8); }, 260);
+        setTimeout(() => { this.flash(); this.particles.spawn(c.x, c.y, '#ffffff', 160, 2.4); }, 520);
+        for (let i = 0; i < 14; i++) setTimeout(() => this.particles.spawn(Math.random() * window.innerWidth, -10, '#ffd23f', 14, 0.6), 200 + i * 90);
+      }
 
       this.burstTimer = setTimeout(() => {
         this.stage.style.display = 'none';
@@ -307,7 +339,7 @@
           }, 250 + i * 380);
         });
         setTimeout(() => this.actions.classList.add('show'), 250 + cards.length * 380);
-      }, 550);
+      }, this.golden ? 1100 : 550);
     }
 
     close() {

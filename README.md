@@ -186,6 +186,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     4 / 8 / 14 / 21 / 35) ; elle porte la marque ⚗️. Animation du chaudron ; succès « Alchimiste noir » (10 transmutations).
 - **Coffres** : 3 objets par coffre, achat 100 golds, stockage illimité. Clics pour ouvrir selon la meilleure rareté :
   3 / 5 / 10 / 20 / 30. Lumières : blanc, puis vert (4ᵉ clic), bleu (6ᵉ), violet (11ᵉ), orange (21ᵉ).
+  **Coffres dorés** (chute du Père Grokk) : **3 objets légendaires garantis** chacun ; ouverture spéciale en 25 clics
+  (coffre en or serti de gemmes, rayons dorés, pluie de pièces, triple éclair).
 - **Paris** : dès que la file est ouverte, chaque joueur voit les combattants inscrits dans l'encart « 🎲 Paris » de sa
   page perso et peut miser des golds sur **un** combattant (pas sur lui-même). La mise est retirée immédiatement ; le pari
   peut être modifié ou annulé jusqu'au lancement du combat, où les paris ferment. Si le combattant choisi gagne, le parieur
@@ -441,8 +443,9 @@ de la file, confirme les `!join` et annonce le vainqueur.
     barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties, avec
     le **compte à rebours de la prochaine session** du planning.
     Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent dans leur **boîte aux
-    lettres** ✉️ un colis à récupérer (**100 coffres, 10 clés de boss, 100 000 golds et 5 000 émeraudes**), le succès
-    **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
+    lettres** ✉️ un colis à récupérer (**5 coffres dorés** — 3 légendaires garantis chacun —, **100 coffres, 10 clés de boss,
+    100 000 golds, 5 000 émeraudes et 25 tickets de casino**), le succès **« Tombeur du Père Grokk »** (et son titre),
+    l'aura **« Aurore boréale »**, la peau **« Grokk de Noël »** (le personnage devient le Père
     Grokk et frappe avec sa massue, purement visuel) et le skin de familier **Grokk de Noël** (onglet Familiers). Le
     bandeau du haut annonce ces récompenses. **L'événement finit le 31 décembre à minuit** (heure de Paris) : plus de
     partie ensuite, et une partie qui se termine après minuit ne compte plus. S'il n'est pas tombé à temps, personne ne

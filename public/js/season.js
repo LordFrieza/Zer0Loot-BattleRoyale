@@ -14,9 +14,13 @@
   // Récompenses de la chute (colis de la boîte aux lettres + skins)
   function rewardChips() {
     const D = Rules.WORLD_BOSS.defeat;
-    const chips = [['📦', D.chests, 'coffres'], ['🗝️', D.keys, 'clés de boss'], ['🪙', D.gold, 'or'], ['💎', D.emeralds, 'émeraudes']]
-      .map(([i, n, l]) => `<span class="wb-chip">${i} <b>${fmt(n)}</b> ${l}</span>`);
-    chips.push('<span class="wb-chip skin">🎨 <b>Des skins</b></span>');
+    const chips = [
+      `<span class="wb-chip gold" title="Nouveau ! Chaque coffre doré contient 3 objets légendaires garantis">✨ <b>${fmt(D.goldChests)}</b> coffres dorés <i>3 légendaires chacun</i></span>`,
+      ...[['📦', D.chests, 'coffres'], ['🗝️', D.keys, 'clés de boss'], ['🪙', D.gold, 'or'], ['💎', D.emeralds, 'émeraudes'], ['🎟️', D.casinoTickets, 'tickets de casino']]
+        .map(([i, n, l]) => `<span class="wb-chip">${i} <b>${fmt(n)}</b> ${l}</span>`),
+      '<span class="wb-chip skin" title="Peau « Grokk de Noël », aura « Aurore boréale », skin de familier Grokk de Noël">🎨 <b>Des skins</b> <i>Grokk de Noël · Aurore boréale · familier</i></span>',
+      '<span class="wb-chip skin" title="Succès « Tombeur du Père Grokk » (+2 000 golds), à porter comme titre">🏷️ Titre <b>« Tombeur du Père Grokk »</b></span>',
+    ];
     return chips.join('');
   }
 

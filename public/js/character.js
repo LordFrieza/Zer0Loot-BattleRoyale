@@ -56,6 +56,8 @@ function render() {
   $('gold').textContent = c.gold;
   $('chests-small').textContent = c.chests;
   $('chests').textContent = c.chests;
+  $('gold-chest-row').style.display = c.goldChests > 0 ? '' : 'none';
+  $('gold-chests').textContent = c.goldChests || 0;
   $('record').innerHTML = `${c.record.battles} bataille(s) · ${c.record.kills} kill(s) · ${c.record.wins} victoire(s)<br>
     <span class="power-line" title="Niveau + total des % de ton équipement ÷ 10. Sert à équilibrer les récompenses des modes PvP (onglet Règles).">💪 Puissance : <b>${String(c.power).replace('.', ',')}</b></span>`;
   $('open-chest').disabled = c.chests <= 0;
@@ -3039,6 +3041,28 @@ async function act(url, body, sound) {
 $('buy-1').onclick = () => act('/api/chest/buy', { count: 1 }, 'buy');
 $('buy-10').onclick = () => act('/api/chest/buy', { count: 10 }, 'buy');
 $('open-chest').onclick = openChest;
+$('open-gold-chest').onclick = openGoldChest;
+
+// Coffre doré : 3 légendaires garantis, ouverture spéciale (le « Passer l'animation » s'applique aussi)
+async function openGoldChest() {
+  let result;
+  opening = true;
+  try {
+    result = await api('/api/chest/open-gold', {});
+    me = await api('/api/me');
+  } catch (err) {
+    opening = false;
+    toast('⚠️ ' + err.message);
+    return;
+  }
+  Sound.play('chestAppear');
+  opener.show(result, {
+    remaining: me.character.goldChests,
+    onNext: openGoldChest,
+    onClose: () => { opening = false; render(); },
+    instant: skipAnim.get(),
+  });
+}
 
 async function openChest() {
   let result;

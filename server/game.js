@@ -71,6 +71,8 @@ function upgrade(character) {
   if (!Number.isFinite(character.emeralds)) character.emeralds = 0;
   // 2.3 : tickets de casino (familier de Lilith)
   if (!Number.isFinite(character.casinoTickets)) character.casinoTickets = 0;
+  // Coffres dorés (chute du Père Grokk) : 3 objets légendaires garantis
+  if (!Number.isFinite(character.goldChests)) character.goldChests = 0;
   // Pêche : Pêchédex (espèce → { n prises, best plus grande taille en cm, first date de la première prise })
   if (!character.fishing || typeof character.fishing !== 'object') character.fishing = { dex: {} };
   if (!character.fishing.dex || typeof character.fishing.dex !== 'object') character.fishing.dex = {};
@@ -199,6 +201,7 @@ function newCharacter() {
     bossKeys: Rules.SOLO.startKeys, // Clés de boss (Défi des boss), sans limite, trouvées dans l'Expédition
     pets: newPets(), // familiers (onglet Familier)
     emeralds: 0, // émeraudes (Survivor → méta-progression et Maison)
+    goldChests: 0, // coffres dorés : 3 objets légendaires garantis (chute du Père Grokk)
     casinoTickets: 0, // tickets de casino (Mini Lilith) : une partie gratuite à 50 golds
     fishing: { dex: {}, streak: 0, baits: {}, bait: null }, // Pêchédex, série de prises, appâts
     boat: newBoat(), // barque de la pêche (pièces achetées « pièce:option » et choisies)
@@ -470,6 +473,22 @@ function openChest(character) {
   const best = items.reduce((b, it) => Math.max(b, Rules.RARITIES.indexOf(it.rarity)), 0);
   const bestRarity = Rules.RARITIES[best];
   return { items, bestRarity, clicks: Rules.RARITY_INFO[bestRarity].clicks };
+}
+
+// Coffre doré : 3 objets légendaires garantis (la chance ne compte pas), ouverture plus longue et plus spectaculaire.
+function openGoldChest(character) {
+  upgrade(character);
+  if (character.goldChests <= 0) throw new Error('Aucun coffre doré à ouvrir');
+  character.goldChests -= 1;
+  const G = Rules.GOLD_CHEST;
+  const items = [];
+  for (let i = 0; i < G.items; i++) items.push(makeItem(G.rarity, null, { cls: character.cls }));
+  for (const it of items) it.isNew = true;
+  addStat(character, 'itemsObtained', items.length);
+  character.inventory.push(...items);
+  for (const it of items) character.lootStats[it.rarity] += 1;
+  bump(character, 'legendary', items.length);
+  return { items, bestRarity: G.rarity, clicks: G.clicks, golden: true };
 }
 
 function buyChests(character, count) {
@@ -1422,6 +1441,7 @@ function absorbGhost(user, ghost) {
   // Émeraudes, Survivor et Maison du fantôme (il ne peut pas y jouer sans compte, mais au cas où)
   c.emeralds += g.emeralds || 0;
   c.casinoTickets = (c.casinoTickets || 0) + (g.casinoTickets || 0);
+  c.goldChests = (c.goldChests || 0) + (g.goldChests || 0);
   if (g.survivor && g.survivor.best && (!c.survivor.best || g.survivor.best.score > c.survivor.best.score)) c.survivor.best = g.survivor.best;
   for (const [id, n] of Object.entries((g.house && g.house.owned) || {})) c.house.owned[id] = (c.house.owned[id] || 0) + n;
   // Historique et statistiques du fantôme : réunis (records au maximum)
@@ -1501,7 +1521,7 @@ module.exports = {
   newLifetime, addStat, snapshot, recordActivity, respecStats,
   newPets, newSurvivor, newHouse, petsTick, addPet, rollPetDrop, setActivePet, petAction, feedPet, buyPetFood, buyEnclos, collectFinds, renamePet, setPetFollow, petGainXp,
   getOrCreateTwitchUser, linkTwitch, publicCharacter,
-  protectedIds, toggleLock, markSeen, markAllSeen, addBossCup, savePreset, applyPreset, deletePreset,
+  protectedIds, toggleLock, markSeen, markAllSeen, addBossCup, openGoldChest, savePreset, applyPreset, deletePreset,
   buyConsumable, equipConsumable, useConsumable,
   talentState, learnTalent, resetTalents,
 };

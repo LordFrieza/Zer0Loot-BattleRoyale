@@ -165,11 +165,48 @@
   const INK = '#1a1626';
 
   // Aura animée sous les pieds.
+  // Aurore boréale (chute du Père Grokk) : voiles vert / turquoise / violet qui ondulent derrière le héros, étoiles
+  function drawAurora(ctx, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const cols = ['rgba(90,255,170,', 'rgba(70,220,255,', 'rgba(190,110,255,'];
+    for (let b = 0; b < 3; b++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const x = -24 + i * 4;
+        const y = -34 - b * 5 + Math.sin(t / 420 + i * 0.7 + b * 1.9) * 4;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      for (let i = 12; i >= 0; i--) {
+        const x = -24 + i * 4;
+        ctx.lineTo(x, 14 + Math.sin(t / 500 + i * 0.5 + b) * 3);
+      }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, -40, 0, 16);
+      g.addColorStop(0, cols[b] + '0.0)');
+      g.addColorStop(0.35, cols[b] + (0.32 + 0.12 * Math.sin(t / 600 + b)) + ')');
+      g.addColorStop(1, cols[b] + '0.0)');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    // lueur au sol et étoiles qui scintillent
+    const gg = ctx.createRadialGradient(0, 17, 2, 0, 17, 26);
+    gg.addColorStop(0, 'rgba(120,255,200,.75)'); gg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(0, 17, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+    for (let k = 0; k < 5; k++) {
+      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t / 220 + k * 1.7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-20 + k * 10 + Math.sin(k * 3) * 3, -38 + (k % 2) * 6, 1.6, 1.6);
+    }
+    ctx.restore();
+  }
+
   function drawAura(ctx, id) {
     const c = cosmetic(id);
     if (!c) return;
     const t = performance.now();
     if (id === 'aura_or' || id === 'aura_malvorath' || id === 'aura_immortel' || id === 'aura_ether') { drawLegendAura(ctx, id, c, t); return; }
+    if (id === 'aura_aurore') { drawAurora(ctx, t); return; }
     const rainbow = id === 'aura_arcenciel' || id === 'aura_fete';
     const col = (k) => (rainbow ? `hsl(${(t / 8 + k * 70) % 360}, 90%, 62%)` : c.color);
     ctx.save();

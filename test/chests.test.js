@@ -98,3 +98,23 @@ test('[CHEST-4] objets de coffre et de fusion marqués « Nouveau » jusqu\'au s
   assert.strictEqual(item.isNew, true);
   assert.strictEqual(f.inventory.find((i) => i.id === item.id).isNew, true);
 });
+
+test('[CHEST-5] coffre doré : 3 objets légendaires garantis, chance ignorée, compté dans les légendaires', () => {
+  const c = game.newCharacter();
+  game.chooseClass(c, 'archer');
+  assert.strictEqual(c.goldChests, 0);
+  assert.throws(() => game.openGoldChest(c), /Aucun coffre doré/);
+  c.goldChests = 2;
+  const chests = c.chests;
+  const r = game.openGoldChest(c);
+  assert.strictEqual(r.items.length, Rules.GOLD_CHEST.items);
+  assert.ok(r.items.every((it) => it.rarity === 'legendaire' && it.isNew));
+  assert.deepStrictEqual([r.bestRarity, r.clicks, r.golden], ['legendaire', Rules.GOLD_CHEST.clicks, true]);
+  assert.deepStrictEqual([c.goldChests, c.chests, c.counters.legendary, c.lootStats.legendaire], [1, chests, 3, 3], 'les coffres normaux ne bougent pas');
+  assert.strictEqual(c.inventory.length, 3);
+  // ancienne sauvegarde : 0 coffre doré ; un fantôme apporte les siens
+  const old = game.newCharacter();
+  delete old.goldChests;
+  game.upgrade(old);
+  assert.strictEqual(old.goldChests, 0);
+});
