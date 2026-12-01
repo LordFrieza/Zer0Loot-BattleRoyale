@@ -714,7 +714,8 @@
         ctx.fillStyle = c.color;
         [[-11, -13, 5.5], [-12.5, -20, 6.5], [-8, -27.5, 7.5], [1, -30.5, 8], [8.5, -27, 6.5], [11, -21.5, 3.5]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
         ctx.fillStyle = shade(c.color, 0.25);
-        for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.arc(-10 + (k * 13) % 20, -31 + (k * 7) % 18, 1, 0, Math.PI * 2); ctx.fill(); }
+        // reflets des boucles : seulement sur la chevelure (jamais sur le visage)
+        for (const [x, y] of [[-13, -22], [-11, -28], [-6, -33], [1, -36], [7, -33], [-14, -15], [10, -29], [-3, -35]]) { ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI * 2); ctx.fill(); }
         break;
       }
       case 'cheveux_bol':
@@ -1718,7 +1719,11 @@
     ctx.beginPath();
     ctx.arc(0, -16, 10, 0, Math.PI * 2);
     ctx.fill();
-    const drawn = skinOf(app, 'drawing', f.cls) && (app.drawingPixels || drawingPixels(app.drawing));
+    // Visage dessiné : pixels fournis (sa propre fiche, aperçu de la boutique) ou référence « id.version » envoyée par le
+    // serveur (arène, maison, pêche…), résolue une fois par /api/drawing/:id. (La référence n'est pas un cosmétique :
+    // la vérifier avec skinOf() empêchait le dessin de s'afficher ailleurs que sur sa fiche.)
+    const ref = app.drawing && String(app.drawing).includes('.') ? app.drawing : null;
+    const drawn = (app.drawing && app.drawingPixels) || (ref ? drawingPixels(ref) : null);
     if (drawn) drawDrawnFace(ctx, drawn, facing);
     else drawFace(ctx, app);
     if (body) drawBodyExtras(ctx, app.body, body);
@@ -1784,6 +1789,40 @@
     ctx.restore();
   }
 
+  /*
+   * Joueur éliminé (Looteur-Party, arène) : petite pierre tombale « RIP » avec un crâne et un fantôme qui s'envole
+   * au début. x, y : pieds du personnage ; k (0 → 1) : avancée de l'apparition ; t : temps en ms.
+   */
+  function drawTombstone(ctx, x, y, k = 1, t = 0, scale = 1) {
+    const e = Math.min(1, Math.max(0, k));
+    const rise = 1 - Math.pow(1 - e, 3); // la pierre sort du sol
+    ctx.save();
+    ctx.translate(x, y + 16);
+    ctx.scale(scale, scale);
+    // terre retournée
+    ctx.fillStyle = 'rgba(60,40,25,.75)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-30, -60, 60, 62); ctx.clip();
+    ctx.translate(0, (1 - rise) * 44);
+    const g = ctx.createLinearGradient(-14, -40, 14, 0);
+    g.addColorStop(0, '#c9ced8'); g.addColorStop(1, '#7d8494');
+    ctx.fillStyle = g; ctx.strokeStyle = '#3c4150'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-13, -26); ctx.arc(0, -26, 13, Math.PI, 0); ctx.lineTo(13, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3c4150'; ctx.font = '900 8px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('RIP', 0, -27);
+    ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; ctx.fillText('💀', 0, -12);
+    ctx.restore();
+    // fantôme qui s'envole pendant les premières secondes
+    if (e < 1) {
+      ctx.globalAlpha = 0.8 * (1 - e);
+      ctx.font = '22px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👻', Math.sin(t / 120) * 6, -40 - e * 60);
+    }
+    ctx.restore();
+  }
+
+  window.drawTombstone = drawTombstone;
   window.drawFighter = drawFighter;
   window.ZLDrawings = drawings;
   window.RARITY_COLORS = RC;

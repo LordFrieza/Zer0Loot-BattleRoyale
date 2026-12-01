@@ -112,7 +112,14 @@
             fx.push({ kind: 'poof', x: e.x, y: e.y, life: 0.8, why: e.why });
             snd(e.why === 'laser' ? 'pZap' : e.why === 'chute' ? 'pFall' : e.why === 'ring' ? 'pSplash' : e.why === 'rune' ? 'pRuneWrong' : 'pOut');
             break;
-          case 'boom': fx.push({ kind: 'boom', x: e.x, y: e.y, life: 0.9 }); snd('pBoom'); break;
+          case 'boom':
+            fx.push({ kind: 'boom', x: e.x, y: e.y, life: 1.3, max: 1.3,
+              bits: Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * TAU + Math.random() * 0.4, v: 160 + Math.random() * 220, s: 3 + Math.random() * 5 })) });
+            fx.push({ kind: 'flash', life: 0.22 });
+            fx.push({ kind: 'shake', life: 0.45 });
+            snd('pBoom');
+            break;
+          case 'lastBomb': fx.push({ kind: 'banner', text: '💣 TEMPS ÉCOULÉ : DERNIÈRE BOMBE !', color: '#ff9a1f', life: 2.5 }); snd('pHorn', 200); break;
           case 'mobDie': fx.push({ kind: 'poof', x: e.x, y: e.y, life: 0.5, small: true }); snd('pPop', 50); break;
           case 'bump': fx.push({ kind: 'bump', x: e.x, y: e.y, life: 0.4 }); snd('pBump'); break;
           case 'dash': snd('pDash'); break;
@@ -205,13 +212,46 @@
         for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; const r = (1 - e.life) * (e.small ? 34 : 56); ctx.fillStyle = e.why === 'laser' ? '#ff3b5c' : e.why === 'ring' ? '#8ad8ff' : '#e8e0ff'; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, (e.small ? 4 : 7) * e.life + 1, 0, TAU); ctx.fill(); }
         ctx.restore();
       } else if (e.kind === 'boom') {
-        ctx.save(); ctx.globalAlpha = clamp(e.life, 0, 1);
-        const r = (1 - e.life) * 160 + 20;
+        // grosse explosion : boule de feu, onde de choc, éclats, fumée qui monte, « BOUM ! »
+        const k = clamp(1 - e.life / (e.max || 1.3), 0, 1); // 0 → 1
+        ctx.save();
+        // onde de choc
+        ctx.globalAlpha = clamp(1 - k * 1.6, 0, 1);
+        ctx.strokeStyle = '#fff2c0'; ctx.lineWidth = 10 * (1 - k) + 2;
+        ctx.beginPath(); ctx.arc(e.x, e.y, 30 + k * 260, 0, TAU); ctx.stroke();
+        // boule de feu
+        const r = 30 + Math.min(1, k * 3) * 120;
+        ctx.globalAlpha = clamp(1.2 - k * 1.3, 0, 1);
         const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
-        g.addColorStop(0, '#fff6c0'); g.addColorStop(0.35, '#ff9a1f'); g.addColorStop(0.7, 'rgba(160,40,0,.6)'); g.addColorStop(1, 'rgba(60,20,0,0)');
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.2, '#fff6a0'); g.addColorStop(0.5, '#ff8a10'); g.addColorStop(0.8, 'rgba(200,40,0,.65)'); g.addColorStop(1, 'rgba(60,20,0,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, TAU); ctx.fill();
-        for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + i; ctx.fillStyle = '#3a2a2a'; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * r * 0.9, e.y + Math.sin(a) * r * 0.9, 4, 0, TAU); ctx.fill(); }
+        // fumée
+        ctx.globalAlpha = clamp(0.7 - k * 0.5, 0, 1) * Math.min(1, k * 4);
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * TAU;
+          ctx.fillStyle = i % 2 ? '#3a3440' : '#4d4652';
+          ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 50 * k, e.y - 70 * k + Math.sin(a) * 30 * k, 22 + 26 * k, 0, TAU); ctx.fill();
+        }
+        // éclats qui retombent
+        ctx.globalAlpha = clamp(1.3 - k, 0, 1);
+        for (const b of e.bits || []) {
+          const tt = k * 1.1;
+          const bx = e.x + Math.cos(b.a) * b.v * tt;
+          const by = e.y + Math.sin(b.a) * b.v * tt * 0.7 + 260 * tt * tt;
+          ctx.fillStyle = b.s > 5 ? '#ffb030' : '#2a2226';
+          ctx.beginPath(); ctx.arc(bx, by, b.s * (1 - k * 0.5), 0, TAU); ctx.fill();
+        }
+        // « BOUM ! »
+        if (k < 0.7) {
+          ctx.globalAlpha = clamp(1 - k / 0.7, 0, 1);
+          const sz = 34 + k * 40;
+          ctx.font = `900 ${sz}px Orbitron, "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 6; ctx.strokeStyle = '#3a0a00'; ctx.strokeText('BOUM !', e.x, e.y - 90 - k * 30);
+          ctx.fillStyle = '#ffd23f'; ctx.fillText('BOUM !', e.x, e.y - 90 - k * 30);
+        }
         ctx.restore();
+      } else if (e.kind === 'flash') {
+        ctx.save(); ctx.globalAlpha = clamp(e.life / 0.22, 0, 1) * 0.55; ctx.fillStyle = '#fff4d0'; ctx.fillRect(-40, -40, 1360, 800); ctx.restore();
       } else if (e.kind === 'bump') {
         ctx.save(); ctx.globalAlpha = clamp(e.life * 2.5, 0, 1); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(e.x, e.y, (1 - e.life) * 70 + 10, 0, TAU); ctx.stroke();
@@ -252,7 +292,8 @@
 
   // ---------- Joueurs ----------
   function drawPlayers(ctx, p, o) {
-    const list = [...p.players].sort((a, b) => (o.disp.get(a.key) || {}).y - (o.disp.get(b.key) || {}).y);
+    // les éliminés d'abord (au sol, sous les vivants)
+    const list = [...p.players].sort((a, b) => (a.alive - b.alive) || (o.disp.get(a.key) || {}).y - (o.disp.get(b.key) || {}).y);
     for (const x of list) {
       const f = o.byKey.get(x.key);
       const d = o.disp.get(x.key);
@@ -264,8 +305,23 @@
   function drawOne(ctx, f, d, x, o, p) {
     const me = o.me && x.key === o.me;
     const t = o.t;
+    // Éliminé : personnage gris couché au sol + pierre tombale (on ne le confond plus avec les vivants)
+    if (!x.alive) {
+      if (d.outT == null) d.outT = t;
+      const k = Math.min(1, (t - d.outT) / 900);
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.filter = 'grayscale(1) brightness(0.75)';
+      ctx.translate(d.x, d.y + 10);
+      ctx.rotate((Math.PI / 2) * k * (d.face || 1));
+      if (window.drawFighter) drawFighter(ctx, 0, -10, f, { scale: 0.8, facing: d.face || 1 });
+      ctx.restore();
+      if (window.drawTombstone) drawTombstone(ctx, d.x + 16 * (d.face || 1), d.y, k, t, 0.9);
+      label(ctx, `☠ ${f.name}`, d.x, d.y - 34, 11, '#8f8f9f');
+      return;
+    }
+    d.outT = null;
     ctx.save();
-    if (!x.alive) ctx.globalAlpha = 0.28;
     ctx.fillStyle = 'rgba(0,0,0,.3)';
     ctx.beginPath(); ctx.ellipse(d.x, d.y + 18, 16, 6, 0, 0, TAU); ctx.fill();
     if (me && x.alive) {
@@ -789,7 +845,7 @@
     ctx.restore();
     label(ctx, `${G.icon} ${G.label}`, 30, 34, 20, G.color, 'left');
     const urgent = p.intro <= 0 && p.left <= 10;
-    label(ctx, p.intro > 0 ? 'Préparez-vous…' : `⏱ ${Math.floor(p.left / 60)}:${String(Math.floor(p.left % 60)).padStart(2, '0')}${G.survival ? ` · ${p.players.filter((x) => x.alive).length} en jeu` : ''}`, 30, 60, 15, urgent && Math.floor(tNow / 300) % 2 ? '#ff5a5a' : '#cfc6ff', 'left');
+    label(ctx, p.intro > 0 ? 'Préparez-vous…' : p.lastBomb ? `💣 Dernière bombe !${G.survival ? ` · ${p.players.filter((x) => x.alive).length} en jeu` : ''}` : `⏱ ${Math.floor(p.left / 60)}:${String(Math.floor(p.left % 60)).padStart(2, '0')}${G.survival ? ` · ${p.players.filter((x) => x.alive).length} en jeu` : ''}`, 30, 60, 15, urgent && Math.floor(tNow / 300) % 2 ? '#ff5a5a' : '#cfc6ff', 'left');
     let lines;
     if (p.game === 'cuisine') lines = [`🍽️ ${p.served} plats servis`, `⭐ ${p.score} points`];
     else if (p.game === 'chateau') lines = [`🏰 ${Math.round((p.hp / p.maxHp) * 100)} %`, `⚔️ ${p.kills} monstres`];

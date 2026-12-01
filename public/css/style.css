@@ -2309,3 +2309,13 @@ body.party-on { overflow: hidden; }
 .solo-boss.all-cups b { color: #3a2400; }
 .solo-boss.all-cups .boss-cup.ok { filter: drop-shadow(0 0 2px #fff6c8); }
 .solo-boss.all-cups.active { box-shadow: 0 0 0 2px var(--c), 0 0 18px rgba(255,210,63,.9); }
+
+/* World Boss : compte à rebours de la prochaine session */
+.wb-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 10px; border-radius: 10px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,210,63,.35); font-size: 13px; }
+.wb-next .wb-cd { font: 900 18px Orbitron, "Segoe UI", sans-serif; color: #ffd23f; letter-spacing: .5px; text-shadow: 0 0 8px rgba(255,210,63,.5); }
+.wb-next small { opacity: .75; }
+.wb-next.soon { border-color: #ff9a1f; animation: wbSoon 1.4s ease-in-out infinite; }
+.wb-next.open { border-color: #ff4d6d; background: rgba(255,77,109,.18); }
+.wb-next.open .wb-cd { color: #ff8a9a; }
+.wb-next.none { opacity: .8; }
+@keyframes wbSoon { 50% { box-shadow: 0 0 12px rgba(255,154,31,.55); } }

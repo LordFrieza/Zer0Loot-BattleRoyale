@@ -438,7 +438,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     sans perdre les dégâts déjà faits (`POST /api/admin/worldboss`, panneau « World Boss » de l'admin). Phases à 66 % et
     33 % (plus fort, plus rapide), attaques spéciales : onde de choc, **cadeaux piégés** qui tombent sur 4 héros, **charge
     de rennes** qui traverse l'arène. Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
-    barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties.
+    barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties, avec
+    le **compte à rebours de la prochaine session** du planning.
     Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent dans leur **boîte aux
     lettres** ✉️ un colis à récupérer (**100 coffres, 10 clés de boss, 100 000 golds et 5 000 émeraudes**), le succès
     **« Tombeur du Père Grokk »**, la peau **« Grokk de Noël »** (le personnage devient le Père
@@ -458,7 +459,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     🦔 **Boule à piques** (un joueur pilote la grosse boule et écrase les autres, qui marquent en survivant),
     🍔 **Cuisine en folie** (coopération : ingrédients, gril, assiettes, service des commandes), 🧊 **Sol fragile** (les
     dalles s'usent et s'effondrent), 💣 **Patate chaude** (la bombe passe au contact et chaque passe rallonge la mèche de
-    3 s ; tapis roulants qui changent de sens toutes les 10 s, chemins pavés plus rapides et caisses sur la place),
+    3 s ; tapis roulants qui changent de sens toutes les 10 s, chemins pavés plus rapides et caisses sur la place ; à la
+    fin du temps, la partie se termine avec la **dernière bombe**, quand elle explose),
     🔮 **Runes de Simon** (une suite d'au moins 3 runes montrée vite, puis le temps de courir dessus ; dans le désordre à
     partir de la 3e manche ; 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
     dernière manche ×2), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**

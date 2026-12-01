@@ -690,7 +690,7 @@
           if (window.Sound) Sound.play('hillMove');
         } else if (e.t === 'respawn' && to) {
           const dd = this.disp.get(e.to);
-          if (dd) { dd.x = e.x; dd.y = e.y; dd.deathT = 0; }
+          if (dd) { dd.x = e.x; dd.y = e.y; dd.deathT = 0; dd.tombT = 0; }
           this.spark(e.x, e.y - 20, '#9ff6ff', 22);
           this.floaters.push({ x: e.x, y: e.y - 70, text: '↻ De retour !', color: '#9ff6ff', life: 1.2, size: 14 });
         } else if (e.t === 'bossFly') {
@@ -1280,12 +1280,17 @@
         if (fi.clone || isBossKind(fi) || ['oeuf', 'cristal', 'cocon', 'main', 'feu_follet', 'chapeau', 'portail'].includes(fi.kind)) continue; // illusions, œufs, cristaux, cocons, mains, feux follets, chapeau et portails disparaissent
         d.deathT = Math.min(1, d.deathT + dt * 2);
         ctx.save();
-        ctx.globalAlpha = 0.35;
+        // mort : grisé et couché au sol (et une pierre tombale pour les héros) : on ne le confond plus avec les vivants
+        ctx.globalAlpha = 0.45;
         ctx.translate(d.x, d.y);
         ctx.rotate(d.deathT * Math.PI / 2 * (d.facing || 1));
-        if (isMonster(fi)) drawMonster(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing, t });
-        else { if (TINTS[fi.kind]) ctx.filter = TINTS[fi.kind]; drawFighter(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing }); }
+        if (isMonster(fi)) { ctx.filter = 'grayscale(1) brightness(0.55)'; drawMonster(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing, t }); }
+        else { ctx.filter = `${TINTS[fi.kind] ? TINTS[fi.kind] + ' ' : ''}grayscale(1) brightness(0.55)`; drawFighter(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing }); }
         ctx.restore();
+        if (!isMonster(fi) && !TINTS[fi.kind] && window.drawTombstone) {
+          d.tombT = Math.min(1, (d.tombT || 0) + dt / 0.9);
+          drawTombstone(ctx, d.x + 18 * (d.facing || 1), d.y + 4, d.tombT, t, 0.9);
+        }
         // Roi de la Colline, Guerre des clans : compte à rebours avant le retour au combat
         if (fi.respawn !== undefined) this.label(`↻ ${Math.ceil(fi.respawn)} s`, d.x, d.y - 40, 13, '#9ff6ff');
       }

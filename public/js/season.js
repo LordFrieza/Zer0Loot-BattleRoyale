@@ -33,11 +33,41 @@
         <div class="wb-top"><b>World Boss : le Père Grokk</b>${v.live ? '<span class="wb-live">● EN COMBAT</span>' : ''}
           <span class="wb-num">${v.defeated ? 'Vaincu ! 🎄' : `${fmt(v.hp)} / ${fmt(v.maxHp)} PV · <b>${pctText} %</b>`}</span></div>
         <div class="wb-track"><div class="wb-fill" style="width:${pct}%"></div><i style="left:66%"></i><i style="left:33%"></i></div>
+        ${v.defeated || v.live ? '' : '<div class="wb-next" id="wb-next"></div>'}
         <small class="muted">${v.defeated ? 'Tous ceux qui l\'ont combattu ont reçu leurs récompenses dans leur boîte aux lettres ✉️ (colis, succès, peau et skin de familier).' : `${fmt(v.participants)} héros l'ont déjà combattu · ${fmt(v.battles)} partie${v.battles > 1 ? 's' : ''} · participe au moins une fois pour avoir les récompenses de sa chute !`}</small>
         ${v.defeated ? '' : `<div class="wb-loot"><b>🎁 S'il tombe avant le 31 décembre à minuit, chaque héros qui l'a combattu reçoit :</b>
           ${rewardChips()}<small>Sinon, personne ne gagne rien !</small></div>`}
       </div>`;
+    renderNext();
   }
+
+  // Prochaine session de World Boss (planning de l'admin) : gros compte à rebours dans la barre, mis à jour chaque seconde
+  const pad = (n) => String(n).padStart(2, '0');
+  function countdown(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(s / 86400); const h = Math.floor((s % 86400) / 3600); const m = Math.floor((s % 3600) / 60);
+    return d > 0 ? `${d} j ${pad(h)} h ${pad(m)} min` : `${pad(h)}:${pad(m)}:${pad(s % 60)}`;
+  }
+  function renderNext() {
+    const el = document.getElementById('wb-next');
+    if (!el) return;
+    const sch = window.ZLSchedule && ZLSchedule.data;
+    const now = Date.now();
+    if (!sch) { el.innerHTML = ''; return; }
+    if (sch.live && sch.live.mode === 'worldboss') {
+      el.className = 'wb-next open';
+      el.innerHTML = `🔴 <b>File ouverte !</b> Tape <b>!join</b> ou clique sur Rejoindre · lancement dans <span class="wb-cd">${countdown(sch.live.startAt - now)}</span>`;
+      return;
+    }
+    const next = Rules.scheduleUpcoming(sch.items || [], now).find((o) => o.mode === 'worldboss' && o.at > now);
+    if (!next) { el.className = 'wb-next none'; el.innerHTML = '⏰ Prochaine session : <b>pas encore planifiée</b> (surveille le planning 📅)'; return; }
+    const day = new Date(next.at).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' });
+    const soon = next.openAt - now < 3600000;
+    el.className = `wb-next${soon ? ' soon' : ''}`;
+    el.innerHTML = `⏰ Prochaine session : <b>${day} à ${next.time}</b> · dans <span class="wb-cd">${countdown(next.at - now)}</span>
+      <small>(file ouverte 15 min avant)</small>`;
+  }
+  setInterval(renderNext, 1000);
 
   async function load() {
     try {

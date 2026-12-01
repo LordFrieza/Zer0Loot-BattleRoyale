@@ -479,3 +479,33 @@ test('[PARTY-13] paris de la Looteur-Party : ex aequo à la 1re place, tous les 
   assert.deepStrictEqual([by.pb1.payout, by.pb2.payout], [200, 200], 'mises perdues partagées entre les deux premiers');
   assert.deepStrictEqual(users.map((u) => u.character.gold), [1100, 1100, 800]);
 });
+
+test('[PARTY-14] Patate chaude : à la fin du temps, la partie finit avec la dernière bombe (sans rallonge ni nouvelle bombe)', () => {
+  const G = P.games.patate;
+  const S = start('patate', humans(4));
+  for (const p of S.players) p.bot = false; // (personne ne bouge : pas de passe involontaire)
+  S.players.forEach((p, i) => { p.x = 200 + i * 300; p.y = 200; });
+  S.t = G.duration - 0.1;
+  patGive(S, S.players[0]);
+  S.d.fuse = S.d.fuseMax = 3;
+  run(S, 0.5);
+  assert.strictEqual(S.done, false, 'le temps est écoulé mais la bombe tourne encore');
+  assert.strictEqual(party.view(S).lastBomb, true);
+  // une passe pendant la dernière bombe ne rallonge plus la mèche
+  const [a, b] = S.players;
+  b.x = a.x + 20; b.y = a.y; S.d.lastAt = -9;
+  const before = S.d.fuse;
+  party.tick(S, 0.05);
+  assert.strictEqual(S.d.holder, b.key);
+  assert.ok(S.d.fuse < before, 'pas de +3 s');
+  b.x = 900; b.y = 600;
+  run(S, 5);
+  assert.strictEqual(S.done, true, 'fin quand la dernière bombe explose');
+  assert.strictEqual(b.alive, false);
+  assert.strictEqual(S.d.holder, null, 'pas de nouvelle bombe');
+  // sans bombe en main à la fin du temps : fin tout de suite
+  const S2 = start('patate', humans(3));
+  S2.t = G.duration - 0.02; S2.d.next = 99;
+  party.tick(S2, 0.05);
+  assert.strictEqual(S2.done, true);
+});

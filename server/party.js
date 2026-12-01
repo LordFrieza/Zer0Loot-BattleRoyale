@@ -600,9 +600,12 @@ const patate = {
     const G = P.games.patate;
     const d = S.d;
     const alive = aliveOf(S);
+    // Fin du temps : on finit avec la bombe en cours (dernière bombe), sans nouvelle bombe ni rallonge de mèche
+    const over = S.t >= G.duration;
+    if (over && !d.last_) { d.last_ = true; if (d.holder) S.events.push({ t: 'lastBomb' }); }
     if (!d.holder) {
       d.next -= dt;
-      if (d.next <= 0 && alive.length) this.give(S, pick(alive));
+      if (!over && d.next <= 0 && alive.length) this.give(S, pick(alive));
     } else {
       d.fuse -= dt;
       const h = S.players.find((x) => x.key === d.holder);
@@ -629,13 +632,13 @@ const patate = {
       if (to) {
         d.last = h.key; d.lastAt = S.t; d.holder = to.key; h.passes = (h.passes || 0) + 1;
         // chaque passe rallonge la mèche de 3 s (jamais plus de 20 s restantes)
-        const add = Math.max(0, Math.min(G.passBonus, G.fuseCap - d.fuse));
+        const add = over ? 0 : Math.max(0, Math.min(G.passBonus, G.fuseCap - d.fuse));
         d.fuse += add; d.fuseMax += add;
         S.events.push({ t: 'pass', from: h.key, to: to.key, bonus: add });
       }
     }
     survivalEnd(S);
-    if (S.t >= G.duration) S.done = true;
+    if (over && !d.holder) S.done = true; // (la dernière bombe a explosé, ou il n'y en avait pas)
   },
   // Terrain : tapis roulants (ils emportent), chemins (plus rapides), obstacles (on les contourne)
   inRect: (r, x, y, m = 0) => x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m,
@@ -675,7 +678,7 @@ const patate = {
   view(S) {
     const d = S.d;
     // la mèche est visible sans le temps exact : elle grésille plus vite à la fin
-    return { holder: d.holder, heat: d.holder ? r2(1 - d.fuse / d.fuseMax) : 0, flip: d.flip || 1, flipIn: r1(P.games.patate.beltFlip - (S.t % P.games.patate.beltFlip)) };
+    return { holder: d.holder, heat: d.holder ? r2(1 - d.fuse / d.fuseMax) : 0, flip: d.flip || 1, flipIn: r1(P.games.patate.beltFlip - (S.t % P.games.patate.beltFlip)), lastBomb: !!d.last_ };
   },
 };
 
