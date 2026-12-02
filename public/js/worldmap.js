@@ -207,7 +207,7 @@
     // Montagnes : pics du fond vers l'avant
     const peaks = [];
     for (let x = 340; x < 2420; x += 95 + r() * 70) peaks.push([x, mountainBase(x) + 40 + r() * 60, 170 + r() * 130, 210 + r() * 130, r()]);
-    peaks.push([1180, 430, 320, 330, 0.3]); // le grand pic (nid de Pyrax)
+    peaks.push([1180, 430, 320, 330, 0.3]); // le grand pic
     peaks.push([1520, 410, 230, 280, 0.6]); // falaise de la cascade
     for (const [x, y, w, h, sd] of peaks) add({ x, y, bb: [x - w / 2 - 10, y - h - 10, x + w / 2 + 10, y + 10], s: () => drawPeak(_g(), x, y, w, h, sd) });
     // Lampadaires le long des routes
@@ -1093,7 +1093,22 @@
     epee: { s: (g, x, y) => { drawRock(g, x, y + 8, 1.6, false); g.fillStyle = '#c9ced8'; g.fillRect(x - 2, y - 30, 4, 28); g.fillStyle = '#8a6a2a'; g.fillRect(x - 9, y - 32, 18, 4); g.fillRect(x - 2, y - 42, 4, 10); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y - 43, 3, 0, TAU); g.fill(); } },
     bouteille: { d: (g, x, y, t) => { const b = Math.sin(t / 600) * 1.5; g.save(); g.translate(x, y + b); g.rotate(0.5); g.fillStyle = 'rgba(120,200,140,.85)'; g.beginPath(); g.roundRect(-4, -10, 8, 16, 3); g.fill(); g.fillRect(-2, -15, 4, 6); g.fillStyle = '#f4e8c8'; g.fillRect(-2, -6, 4, 8); g.restore(); } },
     tresor: { s: (g, x, y) => { g.strokeStyle = '#a01818'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 9, y - 7); g.lineTo(x + 9, y + 7); g.moveTo(x + 9, y - 7); g.lineTo(x - 9, y + 7); g.stroke(); g.fillStyle = '#8a5a30'; g.fillRect(x + 14, y - 10, 16, 12); g.fillStyle = '#ffd23f'; g.fillRect(x + 14, y - 6, 16, 2); } },
-    nid: { s: (g, x, y) => { g.fillStyle = '#7a5530'; g.beginPath(); g.ellipse(x, y, 18, 7, 0, 0, TAU); g.fill(); for (const dx of [-7, 0, 7]) { g.fillStyle = dx ? '#ff7a3a' : '#ffd23f'; g.beginPath(); g.ellipse(x + dx, y - 5, 4.5, 6, 0, 0, TAU); g.fill(); } } },
+    sirene: { d: (g, x, y, t) => {
+      if (!S.V.night) return;
+      // rocher éclairé par le phare, sirène qui balance sa queue
+      g.fillStyle = '#3a3a4a'; g.beginPath(); g.ellipse(x, y + 4, 26, 10, 0, 0, TAU); g.fill();
+      g.fillStyle = '#4a4a5c'; g.beginPath(); g.moveTo(x - 22, y + 4); g.quadraticCurveTo(x - 6, y - 16, x + 18, y + 2); g.fill();
+      const sw = Math.sin(t / 500) * 0.35;
+      g.save(); g.translate(x + 8, y - 2); g.rotate(sw);
+      g.fillStyle = '#2fd3a0'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(14, 4, 20, -2); g.lineTo(26, -8); g.lineTo(24, 2); g.lineTo(28, 6); g.lineTo(18, 4); g.quadraticCurveTo(10, 8, 0, 6); g.closePath(); g.fill();
+      g.restore();
+      g.fillStyle = '#2fd3a0'; g.beginPath(); g.ellipse(x + 4, y - 4, 7, 5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#f2c9a8'; g.fillRect(x - 1, y - 18, 7, 13);
+      g.beginPath(); g.arc(x + 2.5, y - 22, 5, 0, TAU); g.fill();
+      g.fillStyle = '#ff6a9a'; g.beginPath(); g.moveTo(x - 3, y - 24); g.quadraticCurveTo(x - 9, y - 12, x - 6, y - 4); g.lineTo(x - 1, y - 14); g.quadraticCurveTo(x + 2, y - 30, x + 8, y - 24); g.closePath(); g.fill();
+      if (Math.floor(t / 1800) % 3 === 0) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '10px "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillText('♪', x + 14 + Math.sin(t / 300) * 3, y - 30 - (t % 1800) / 90); }
+      g.globalAlpha = 0.1 + 0.08 * Math.sin(t / 400); g.fillStyle = '#bff8ff'; g.beginPath(); g.arc(x + 2, y - 10, 18, 0, TAU); g.fill(); g.globalAlpha = 1;
+    } },
     chat: { d: (g, x, y, t) => { const br = Math.sin(t / 900) * 0.6; g.fillStyle = '#e88a3a'; g.beginPath(); g.ellipse(x, y, 10 + br, 6, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(x - 9, y - 3, 5, 0, TAU); g.fill(); g.beginPath(); g.moveTo(x - 13, y - 6); g.lineTo(x - 12, y - 12); g.lineTo(x - 9, y - 7); g.moveTo(x - 7, y - 7); g.lineTo(x - 5, y - 12); g.lineTo(x - 4, y - 6); g.fill(); g.strokeStyle = '#e88a3a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 9, y); g.quadraticCurveTo(x + 18, y - 2 + Math.sin(t / 400) * 3, x + 16, y - 9); g.stroke(); if (Math.floor(t / 1500) % 2) { g.fillStyle = '#fff'; g.font = '700 8px system-ui'; g.fillText('z', x - 4, y - 16); } } },
     fantome: { d: (g, x, y, t) => { const a = 0.18 + 0.12 * Math.sin(t / 800); g.globalAlpha = a; g.fillStyle = '#e8f0ff'; g.beginPath(); g.arc(x, y - 16 + Math.sin(t / 500) * 3, 11, Math.PI, 0); g.lineTo(x + 11, y + 2); for (let k = 0; k < 4; k++) g.lineTo(x + 11 - (k + 0.5) * 5.5, y + (k % 2 ? 2 : -3)); g.lineTo(x - 11, y + 2); g.closePath(); g.fill(); g.fillStyle = '#1a1626'; g.fillRect(x - 5, y - 19, 3, 4); g.fillRect(x + 2, y - 19, 3, 4); g.globalAlpha = 1; } },
     canard: { d: (g, x, y, t) => { const b = Math.sin(t / 500) * 1.2; g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(x, y + b, 8, 5, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(x - 5, y - 6 + b, 4, 0, TAU); g.fill(); g.fillStyle = '#ff8a1f'; g.fillRect(x - 12, y - 6 + b, 4, 2); g.fillStyle = '#1a1626'; g.fillRect(x - 6, y - 8 + b, 1.5, 1.5); } },
@@ -1101,7 +1116,23 @@
     toile: { s: (g, x, y) => { g.strokeStyle = 'rgba(240,240,255,.7)'; g.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x + Math.cos(a) * 26, y - 20 + Math.sin(a) * 26); g.stroke(); } for (const rr of [8, 15, 22]) { g.beginPath(); g.arc(x, y - 20, rr, 0, TAU); g.stroke(); } g.fillStyle = '#1a1626'; g.beginPath(); g.arc(x + 4, y - 16, 3, 0, TAU); g.fill(); } },
     mimic: { d: (g, x, y, t) => { const open = Math.floor(t / 3000) % 4 === 0 ? 3 : 0; g.fillStyle = '#a8703e'; g.fillRect(x - 9, y - 9, 18, 10); g.fillStyle = '#8a5a30'; g.fillRect(x - 9, y - 15 - open, 18, 6); g.fillStyle = '#ffd23f'; g.fillRect(x - 2, y - 10 - open, 4, 3); if (open) { g.fillStyle = '#fff'; for (let k = -7; k < 8; k += 4) { g.beginPath(); g.moveTo(k, 0); } g.fillStyle = '#1a0a10'; g.fillRect(x - 8, y - 9 - open, 16, open); g.fillStyle = '#fff'; for (let k = -7; k < 8; k += 4) g.fillRect(x + k, y - 9 - open, 2, 2); } } },
     statuette: { s: (g, x, y) => { g.fillStyle = '#ffcf3a'; g.fillRect(x - 6, y - 4, 12, 4); g.beginPath(); g.arc(x, y - 14, 7, 0, TAU); g.fill(); g.fillRect(x - 5, y - 10, 10, 8); g.fillStyle = '#b8860b'; g.fillRect(x - 3, y - 16, 2, 2); g.fillRect(x + 1, y - 16, 2, 2); } },
-    bug: { s: (g, x, y) => { g.fillStyle = '#6a6678'; g.beginPath(); g.roundRect(x - 10, y - 26, 20, 26, [10, 10, 1, 1]); g.fill(); g.fillStyle = '#1a1626'; g.beginPath(); g.ellipse(x, y - 14, 3.5, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = '#1a1626'; g.lineWidth = 1; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x, y - 15); g.lineTo(x + s * 6, y - 19); g.moveTo(x, y - 13); g.lineTo(x + s * 6, y - 11); g.stroke(); } } },
+    loupgarou: { d: (g, x, y, t) => {
+      if (!S.V.night) return;
+      // silhouette sur un rocher, la lune derrière lui, yeux jaunes ; il hurle de temps en temps
+      g.globalAlpha = 0.35; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(x + 10, y - 46, 24, 0, TAU); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = '#2a2638'; g.beginPath(); g.ellipse(x, y + 2, 24, 8, 0, 0, TAU); g.fill();
+      const howl = Math.floor(t / 2600) % 3 === 0;
+      g.fillStyle = '#15121e';
+      g.beginPath(); g.ellipse(x - 2, y - 14, 9, 13, 0.15, 0, TAU); g.fill();
+      g.save(); g.translate(x + 2, y - 28); g.rotate(howl ? -0.7 : -0.1);
+      g.beginPath(); g.ellipse(0, 0, 6, 6, 0, 0, TAU); g.fill();
+      g.beginPath(); g.moveTo(3, -2); g.lineTo(13, 0); g.lineTo(4, 4); g.fill();
+      g.beginPath(); g.moveTo(-4, -4); g.lineTo(-3, -12); g.lineTo(0, -5); g.moveTo(1, -5); g.lineTo(3, -12); g.lineTo(4, -4); g.fill();
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(3, -1, 1.4, 0, TAU); g.fill();
+      g.restore();
+      g.strokeStyle = '#15121e'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-8, -6); g.quadraticCurveTo(-18, -2, -16, -14 + Math.sin(t / 400) * 2); g.stroke();
+      if (howl) { g.fillStyle = 'rgba(255,246,200,.9)'; g.font = 'italic 700 10px Georgia, serif'; g.textAlign = 'center'; g.fillText('Aouuuh…', x + 26, y - 50 - ((t % 2600) / 2600) * 10); }
+    } },
   };
 
   // ---------- Tuiles du décor fixe ----------
@@ -1449,7 +1480,10 @@
       if (Math.hypot(wx - SNOWMAN.x, wy - (SNOWMAN.y - 50)) < 42) return { kind: 'snowman' };
     }
     if (S.free && S.view.z >= 0.8) {
-      for (const sec of Rules.WORLD_MAP.secrets) if (Math.hypot(wx - sec.x, wy - (sec.y - 8)) < sec.r + 6 / S.view.z) return { kind: 'secret', sec };
+      for (const sec of Rules.WORLD_MAP.secrets) {
+        if (sec.night && !S.V.night) continue; // secrets de nuit : invisibles (et introuvables) le jour
+        if (Math.hypot(wx - sec.x, wy - (sec.y - 8)) < sec.r + 6 / S.view.z) return { kind: 'secret', sec };
+      }
     }
     return null;
   }
@@ -1667,6 +1701,6 @@
     init, bind, enter, leave, setBadges, where, refresh: renderSecrets,
     get active() { return S.active; },
     peek: () => ({ view: { ...S.view }, free: S.free, live: S.live.length, tiles: S.tiles.size, variant: S.variant, cw: S.cw, ch: S.ch }),
-    _focus: focusPlace, _setFree: setFree, _zoom: (f) => zoomAt(f, S.cw / 2, S.ch / 2), _tap: onTap, _toScreen: (x, y) => [(x - S.view.x) * S.view.z, (y - S.view.y) * S.view.z],
+    _focus: focusPlace, _center: (x, y) => { if (!S.free) setFree(true); S.view.z = Math.max(S.view.z, 1.6); S.view.x = x - S.cw / S.view.z / 2; S.view.y = y - S.ch / S.view.z / 2; clampView(); }, _setFree: setFree, _zoom: (f) => zoomAt(f, S.cw / 2, S.ch / 2), _tap: onTap, _toScreen: (x, y) => [(x - S.view.x) * S.view.z, (y - S.view.y) * S.view.z],
   };
 })();

@@ -76,6 +76,12 @@ function upgrade(character) {
   // Carte du monde : secrets trouvés et cadeaux de Noël du jour
   if (!character.worldmap || typeof character.worldmap !== 'object') character.worldmap = { secrets: [], gifts: null, pokeAt: 0 };
   if (!Array.isArray(character.worldmap.secrets)) character.worldmap.secrets = [];
+  // Secrets remplacés (nid de Pyrax, tombe du bug → secrets de nuit) : la trouvaille passe au nouveau secret
+  const REN = Rules.WORLD_MAP.renamed;
+  if (character.worldmap.secrets.some((id) => REN[id])) {
+    character.worldmap.secrets = [...new Set(character.worldmap.secrets.map((id) => REN[id] || id))];
+    if (character.counters) character.counters.mapSecrets = character.worldmap.secrets.length;
+  }
   // Pêche : Pêchédex (espèce → { n prises, best plus grande taille en cm, first date de la première prise })
   if (!character.fishing || typeof character.fishing !== 'object') character.fishing = { dex: {} };
   if (!character.fishing.dex || typeof character.fishing.dex !== 'object') character.fishing.dex = {};

@@ -1366,7 +1366,9 @@
   /*
    * Carte du monde (onglet « carte ») : un grand royaume dessiné (repère W × H) où chaque lieu du site est un bâtiment.
    *  - secrets : petits détails cachés, cliquables en « Se déplaçant librement » (une seule fois chacun : golds, coffre,
-   *    compteur mapSecrets → succès et Chapeau d'explorateur). x, y, r : position et rayon de clic dans le repère du monde.
+   *    compteur mapSecrets → succès et Chapeau d'explorateur). x, y, r : position et rayon de clic dans le repère du monde ;
+   *    night : visible (et cliquable) seulement la nuit, à l'heure du joueur. renamed : anciens secrets remplacés (la
+   *    trouvaille passe au nouveau, rien n'est perdu).
    *  - xmas : en décembre, le grand sapin de la place et le bonhomme de neige donnent parfois un cadeau quand on clique
    *    dessus (chance par clic, 3 cadeaux par jour au plus pour chacun, heure de Paris), tiré comme les merveilles de Noël.
    *  - activities : ce que fait un joueur selon l'onglet ouvert (joueurs en direct sur la carte).
@@ -1374,11 +1376,12 @@
   const WORLD_MAP = {
     W: 3000, H: 1900,
     secretReward: { gold: 300, chests: 1 },
+    renamed: { nid: 'sirene', bug: 'loupgarou' },
     secrets: [
       { id: 'epee', label: 'L\'épée dans le rocher', desc: 'Elle ne bouge pas d\'un poil. Pas encore…', x: 2700, y: 560, r: 26 },
       { id: 'bouteille', label: 'Une bouteille à la mer', desc: '« Si vous lisez ceci, le Troll a mangé mon goûter. »', x: 338, y: 1232, r: 22 },
       { id: 'tresor', label: 'Le trésor de l\'île', desc: 'X marque l\'emplacement. Les pirates ne savent pas creuser.', x: 170, y: 1570, r: 26 },
-      { id: 'nid', label: 'Le nid de Pyrax', desc: 'Trois œufs encore tièdes au sommet de la montagne.', x: 1180, y: 160, r: 24 },
+      { id: 'sirene', label: 'La sirène du phare', desc: 'Elle ne sort de l\'eau que la nuit, quand le phare s\'allume.', x: 175, y: 905, r: 26, night: true },
       { id: 'chat', label: 'Lilith fait la sieste', desc: 'Sur le toit le plus chaud du village, évidemment.', x: 2058, y: 1196, r: 20 },
       { id: 'fantome', label: 'Ether au cimetière', desc: 'Il fait semblant d\'être une simple brume.', x: 2330, y: 1530, r: 24 },
       { id: 'canard', label: 'Le canard du lac', desc: 'Un canard en plastique. Personne ne sait qui l\'a lâché là.', x: 520, y: 1285, r: 18 },
@@ -1386,7 +1389,7 @@
       { id: 'toile', label: 'La toile de Maexxna', desc: 'Une toile géante entre deux arbres morts. Ne touche à rien.', x: 2880, y: 1290, r: 26 },
       { id: 'mimic', label: 'Un coffre bien trop souriant', desc: 'Grignotor s\'est glissé parmi les caisses du marché.', x: 1830, y: 1300, r: 18 },
       { id: 'statuette', label: 'La statuette de Grokk', desc: 'Cachée derrière la cascade, toute en or.', x: 1450, y: 365, r: 20 },
-      { id: 'bug', label: 'La tombe du dernier bug', desc: '« Ici repose le dernier bug. » Il reviendra.', x: 2410, y: 1585, r: 20 },
+      { id: 'loupgarou', label: 'Le loup-garou du bois', desc: 'Les nuits de pleine lune, il hurle au bord du Bois des Murmures.', x: 2860, y: 440, r: 28, night: true },
     ],
     xmas: {
       daily: 3, // cadeaux par jour au plus, pour chacun

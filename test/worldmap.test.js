@@ -33,6 +33,16 @@ test('[MAP-1] secrets de la carte : 12 secrets dans le monde, une récompense ch
   delete old.worldmap;
   game.upgrade(old);
   assert.deepStrictEqual(old.worldmap.secrets, []);
+  // deux secrets de nuit ont remplacé le nid de Pyrax et la tombe du bug : la trouvaille passe au nouveau secret
+  assert.deepStrictEqual(M.secrets.filter((s) => s.night).map((s) => s.id).sort(), ['loupgarou', 'sirene']);
+  assert.ok(!M.secrets.some((s) => s.id === 'nid' || s.id === 'bug'));
+  const found = game.newCharacter();
+  found.worldmap.secrets = ['nid', 'canard', 'bug', 'sirene'];
+  found.counters.mapSecrets = 4;
+  game.upgrade(found);
+  assert.deepStrictEqual(found.worldmap.secrets, ['sirene', 'canard', 'loupgarou'], 'rien n\'est perdu (sans doublon)');
+  assert.strictEqual(found.counters.mapSecrets, 3);
+  assert.throws(() => worldmap.findSecret(found, 'nid'), /Secret inconnu/);
 });
 
 test('[MAP-2] cadeaux de Noël : sapin et bonhomme de neige, chance par clic, 3 cadeaux par jour chacun, seulement en décembre', () => {
@@ -100,7 +110,7 @@ test('[MAP-4] HTTP : secrets et cadeaux de la carte, liste des joueurs en direct
   };
   const reg = await post('/api/register', { username: 'Carto', password: 'secret1' });
   const id = reg.data.me.id;
-  let r = await post('/api/map/secret', { id: 'nid' });
+  let r = await post('/api/map/secret', { id: 'sirene' });
   assert.deepStrictEqual([r.status, r.data.found, r.data.reward.gold], [200, 1, 300]);
   assert.strictEqual((await post('/api/map/secret', { id: 'zzz' })).status, 400);
   db.state.season = { xmas: 'off' };

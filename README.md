@@ -229,8 +229,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
   sud. Par défaut la carte est entièrement dézoomée et sert de **menu** (un clic sur un lieu). Le bouton **« 🧭 Se déplacer
   librement »** permet de la faire glisser (souris ou doigt), de zoomer (molette, pincement, boutons + / −) et de recentrer
   (⟲) ; les lieux hors de la vue restent accessibles par une étiquette fléchée au bord. **12 secrets** sont cachés dans le
-  décor (épée dans le rocher, bouteille à la mer, trésor de l'île, nid de Pyrax, Lilith qui fait la sieste sur un toit,
-  fantôme au cimetière, canard du lac…) : en se déplaçant librement et en zoomant, un clic dessus rapporte 300 golds et un
+  décor (épée dans le rocher, bouteille à la mer, trésor de l'île, Lilith qui fait la sieste sur un toit, fantôme au
+  cimetière, canard du lac… et deux qui ne sortent que **la nuit** : la sirène du phare et le loup-garou du bois) : en se déplaçant librement et en zoomant, un clic dessus rapporte 300 golds et un
   coffre (une fois chacun), avec les succès « Œil de lynx » (1), « Explorateur du royaume » (6) et « Cartographe
   légendaire » (12), et le **Chapeau d'explorateur** pour les 12. Les **joueurs en direct** sont dessinés là où ils sont
   (pêche, casino, maison… ou à l'arène s'ils sont dans la file ou en combat), avec un compteur 👥 sur chaque lieu et la
