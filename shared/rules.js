@@ -2070,7 +2070,7 @@
     energyEveryMs: 10 * 3600 * 1000,
     maxConcurrent: 30,
     speeds: [1, 2],
-    maxDuration: 20 * 60, // garde-fou (s) : au-delà, l'expédition s'arrête avec ses gains
+    maxDuration: 60 * 60, // garde-fou (s, temps réel) : au-delà, la partie s'arrête avec ses gains (2 h de jeu en ×2)
     // 1.4 : Clés de boss, sans limite. Le Défi des boss coûte 1 clé (pas d'énergie). On les trouve dans les choix
     // de reliques de l'Expédition (relique « Clé de boss », proposée au hasard) ; chaque personnage en reçoit une au départ.
     keyCost: 1,

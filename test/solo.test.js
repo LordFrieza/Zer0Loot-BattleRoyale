@@ -54,6 +54,7 @@ test('[SOLO-2] partie solo : un seul joueur, sans potion, vitesse ×1 / ×2, aba
   const b = soloBattle('expedition', { consumable: 'vie' });
   assert.strictEqual(b.players.length, 1);
   assert.strictEqual(b.players[0].consumable, null, 'pas de potion en solo');
+  assert.strictEqual(Rules.SOLO.maxDuration, 60 * 60, 'une partie solo dure au plus 60 min réelles');
   assert.strictEqual(b.speed, 1);
   b.setSpeed(2);
   assert.strictEqual(b.speed, 2);

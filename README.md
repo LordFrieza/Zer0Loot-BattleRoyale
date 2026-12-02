@@ -347,7 +347,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
 - **Mode Solo** (onglet Solo) : une Expédition coûte **1 ⚡ énergie** (3 au maximum, +1 toutes les 10 h), un Défi des boss
   **1 🗝️ Clé de boss** (sans limite, une offerte au départ, affichées en haut de la page à côté de l'énergie). Partie
   privée, visible seulement par le joueur, en vitesse ×1 ou ×2, sans potion ; on peut abandonner, ou fermer la page (la
-  partie continue et les gains arrivent à la fin). Une partie interrompue par un redémarrage rend son énergie (ou sa clé).
+  partie continue et les gains arrivent à la fin). Une partie dure au plus **60 min réelles** (soit 2 h de jeu en ×2) : au-delà,
+  elle s'arrête avec ses gains. Une partie interrompue par un redémarrage rend son énergie (ou sa clé).
   Chaque case de boss du Défi des boss montre **6 coupes**, une par difficulté réussie (Normal → Divin) ; quand les 6
   sont réussies, la case passe **en or**.
   - **Expédition** : descente sans fin, seul contre des monstres de plus en plus forts (croissance exponentielle). Toutes
