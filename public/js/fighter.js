@@ -980,6 +980,15 @@
         ctx.fillStyle = c.trim; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k / 10) * Math.PI * 2; const r = k % 2 ? 1.1 : 2.6; ctx.lineTo(Math.cos(a) * r, -29 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
         break;
       }
+      case 'chapeau_explorateur': {
+        // chapeau d'aventurier : large bord, calotte creusée, bandeau sombre et une petite boussole dorée
+        ctx.beginPath(); ctx.ellipse(0, -22.5, 15.5, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-9, -23); ctx.quadraticCurveTo(-10, -33, -4, -34); ctx.quadraticCurveTo(0, -31.5, 4, -34); ctx.quadraticCurveTo(10, -33, 9, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = c.trim; ctx.fillRect(-9, -26.6, 18, 3);
+        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(5, -25.1, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(5, -26.6); ctx.lineTo(5, -23.6); ctx.stroke();
+        break;
+      }
       case 'chapeau_fete': {
         // chapeau pointu de fête à rayures, pompon doré
         ctx.save();

@@ -685,13 +685,41 @@ li.alch-up { animation: alchUp 1.6s ease-out; font-weight: 800; }
 }
 /* Carte du monde */
 .map-panel { padding: 10px; }
-.map-wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; border: 2px solid rgba(150, 100, 255, .35); background: #2c4a2a; }
+.map-wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; border: 2px solid rgba(150, 100, 255, .35); background: #2a5c8c; touch-action: pan-y; user-select: none; }
+.map-wrap.free, .map-wrap.phone { touch-action: none; }
+.map-wrap.free canvas { cursor: grab; }
+.map-wrap.dragging canvas { cursor: grabbing; }
 .map-wrap canvas { display: block; width: 100%; }
-.map-spots { position: absolute; inset: 0; }
+.map-spots { position: absolute; inset: 0; pointer-events: none; }
 .map-spot {
   position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: transparent; border: 0;
-  box-shadow: none; border-radius: 12px;
+  box-shadow: none; border-radius: 12px; pointer-events: auto;
 }
+.map-spot.edge { transform: translate(-50%, -50%); align-items: center; }
+.map-spot.edge .ms-label { transform: none; opacity: .92; }
+.map-spot.edge:hover .ms-label { transform: scale(1.06); }
+.ms-arrow { display: none; }
+.map-spot.edge .ms-arrow { display: inline-block; width: 0; height: 0; border-left: 7px solid var(--accent2, #29e7ff); border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-right: 2px; }
+.ms-live { display: none; margin-left: 4px; padding: 0 6px; border-radius: 9px; background: rgba(61, 220, 90, .25); color: #9dffb0; font-size: 11px; }
+.ms-live.on { display: inline-block; }
+.map-tools { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; z-index: 3; }
+.map-tools > * { pointer-events: auto; }
+.map-tools #map-free { background: rgba(20, 10, 50, .85); border: 1px solid rgba(150, 100, 255, .7); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.map-tools #map-free.on { background: linear-gradient(90deg, #7b3fe4, #29a3e7); }
+.map-zoom { display: none; gap: 4px; }
+.map-wrap.free .map-zoom { display: inline-flex; }
+.map-zoom button { min-width: 32px; background: rgba(20, 10, 50, .85); color: #fff; }
+.map-tools #map-live-btn { margin-left: auto; background: rgba(20, 10, 50, .85); color: #fff; }
+.map-live-panel { position: absolute; top: 46px; right: 8px; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 60px); overflow: auto; display: none; z-index: 4;
+  background: rgba(12, 8, 34, .94); border: 1px solid rgba(150, 100, 255, .6); border-radius: 12px; padding: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.map-live-panel.open { display: block; }
+.ml-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; margin-bottom: 6px; }
+.ml-row { display: grid; grid-template-columns: 1fr; width: 100%; text-align: left; gap: 1px; padding: 6px 8px; margin-bottom: 4px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid transparent; color: #fff; box-shadow: none; font-size: 12.5px; }
+.ml-row:hover { border-color: var(--accent2, #29e7ff); }
+.ml-row span { color: #cfc6ff; }
+.ml-row small { color: #9a92c8; }
+.map-secrets { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; white-space: nowrap; z-index: 3; padding: 4px 10px; border-radius: 10px; background: rgba(20, 10, 50, .82); border: 1px solid rgba(255, 210, 63, .5); color: #ffe9a8; font-size: 12px; pointer-events: auto; }
+.map-tip { position: absolute; display: none; z-index: 5; max-width: 190px; padding: 6px 9px; border-radius: 9px; background: rgba(12, 8, 34, .94); border: 1px solid rgba(150, 100, 255, .6); color: #fff; font-size: 12px; pointer-events: none; }
 .map-spot:hover, .map-spot:focus-visible { background: rgba(255, 255, 255, .06); box-shadow: none; outline: none; }
 .ms-label {
   position: relative; transform: translateY(70%); display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 12px;

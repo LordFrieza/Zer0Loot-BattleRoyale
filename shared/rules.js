@@ -473,6 +473,11 @@
     { id: 'santa1', metric: 'xmasSanta', goal: 1, name: 'J\'ai vu le Père Grokk !', desc: 'Attraper le Père Grokk dans son traîneau', gold: 1500 },
     { id: 'santa3', metric: 'xmasSanta', goal: 3, name: 'Ami du Père Grokk', desc: 'Attraper le Père Grokk 3 fois', gold: 4000 },
     { id: 'worldboss1', metric: 'worldBoss', goal: 1, name: 'Tombeur du Père Grokk', desc: 'Participer à la chute du Père Grokk (World Boss de décembre)', gold: 2000 },
+    // Carte du monde : secrets cachés (en se déplaçant librement) et cadeaux du sapin / du bonhomme de neige (décembre)
+    { id: 'mapsecret1', metric: 'mapSecrets', goal: 1, name: 'Œil de lynx', desc: 'Trouver un secret caché sur la carte du monde', gold: 300 },
+    { id: 'mapsecret6', metric: 'mapSecrets', goal: 6, name: 'Explorateur du royaume', desc: 'Trouver 6 secrets cachés sur la carte du monde', gold: 1500 },
+    { id: 'mapsecret12', metric: 'mapSecrets', goal: 12, name: 'Cartographe légendaire', desc: 'Trouver les 12 secrets cachés de la carte du monde', gold: 5000 },
+    { id: 'mapgift10', metric: 'mapGifts', goal: 10, name: 'Lutin de la place', desc: 'Recevoir 10 cadeaux du grand sapin ou du bonhomme de neige (décembre)', gold: 1500 },
     { id: 'party1', metric: 'partyGames', goal: 1, name: 'Fêtard', desc: 'Jouer une partie de Looteur-Party', gold: 200 },
     { id: 'party25', metric: 'partyGames', goal: 25, name: 'Pilier de la fête', desc: 'Jouer 25 parties de Looteur-Party', gold: 2000 },
     { id: 'partywin1', metric: 'partyWins', goal: 1, name: 'Roi de la fête', desc: 'Gagner un mini-jeu de Looteur-Party (ou décrocher l\'or en coopération)', gold: 500 },
@@ -522,7 +527,7 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'partyGames', 'partyWins',
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins',
     'pwLasers', 'pwTri', 'pwBoule', 'pwCuisine', 'pwSol', 'pwPatate', 'pwRunes', 'pwDuel', 'pwSumo', 'pwChateau',
     'pLaserBest', 'pTriBest', 'pTriHidden', 'pBouleCrush', 'pBouleSurvive', 'pCuisineServed', 'pSolBest', 'pPatatePass', 'pRunesBest', 'pDuelRounds', 'pDuelFast', 'pChateauKills'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
@@ -1353,6 +1358,55 @@
       { id: 'item', weight: 18, item: 'epique' },
     ],
     santaReward: { gold: 10000, item: 'legendaire' },
+  };
+
+  /*
+   * Carte du monde (onglet « carte ») : un grand royaume dessiné (repère W × H) où chaque lieu du site est un bâtiment.
+   *  - secrets : petits détails cachés, cliquables en « Se déplaçant librement » (une seule fois chacun : golds, coffre,
+   *    compteur mapSecrets → succès et Chapeau d'explorateur). x, y, r : position et rayon de clic dans le repère du monde.
+   *  - xmas : en décembre, le grand sapin de la place et le bonhomme de neige donnent parfois un cadeau quand on clique
+   *    dessus (chance par clic, 3 cadeaux par jour au plus pour chacun, heure de Paris), tiré comme les merveilles de Noël.
+   *  - activities : ce que fait un joueur selon l'onglet ouvert (joueurs en direct sur la carte).
+   */
+  const WORLD_MAP = {
+    W: 3000, H: 1900,
+    secretReward: { gold: 300, chests: 1 },
+    secrets: [
+      { id: 'epee', label: 'L\'épée dans le rocher', desc: 'Elle ne bouge pas d\'un poil. Pas encore…', x: 2700, y: 560, r: 26 },
+      { id: 'bouteille', label: 'Une bouteille à la mer', desc: '« Si vous lisez ceci, le Troll a mangé mon goûter. »', x: 338, y: 1232, r: 22 },
+      { id: 'tresor', label: 'Le trésor de l\'île', desc: 'X marque l\'emplacement. Les pirates ne savent pas creuser.', x: 170, y: 1570, r: 26 },
+      { id: 'nid', label: 'Le nid de Pyrax', desc: 'Trois œufs encore tièdes au sommet de la montagne.', x: 1180, y: 160, r: 24 },
+      { id: 'chat', label: 'Lilith fait la sieste', desc: 'Sur le toit le plus chaud du village, évidemment.', x: 2058, y: 1196, r: 20 },
+      { id: 'fantome', label: 'Ether au cimetière', desc: 'Il fait semblant d\'être une simple brume.', x: 2330, y: 1530, r: 24 },
+      { id: 'canard', label: 'Le canard du lac', desc: 'Un canard en plastique. Personne ne sait qui l\'a lâché là.', x: 520, y: 1285, r: 18 },
+      { id: 'champignon', label: 'Le champignon vert', desc: 'Il donne envie de sauter dans des tuyaux.', x: 1020, y: 1705, r: 18 },
+      { id: 'toile', label: 'La toile de Maexxna', desc: 'Une toile géante entre deux arbres morts. Ne touche à rien.', x: 2880, y: 1290, r: 26 },
+      { id: 'mimic', label: 'Un coffre bien trop souriant', desc: 'Grignotor s\'est glissé parmi les caisses du marché.', x: 1830, y: 1300, r: 18 },
+      { id: 'statuette', label: 'La statuette de Grokk', desc: 'Cachée derrière la cascade, toute en or.', x: 1450, y: 365, r: 20 },
+      { id: 'bug', label: 'La tombe du dernier bug', desc: '« Ici repose le dernier bug. » Il reviendra.', x: 2410, y: 1585, r: 20 },
+    ],
+    xmas: {
+      daily: 3, // cadeaux par jour au plus, pour chacun
+      cooldownMs: 250, // entre deux clics comptés
+      tree: { chance: 0.15, label: 'le grand sapin' },
+      snowman: { chance: 0.12, label: 'le bonhomme de neige' },
+    },
+    places: ['carte', 'heros', 'maison', 'niche', 'commerce', 'donjon', 'gym', 'casino', 'peche', 'survivor', 'hall', 'taverne', 'guide', 'arene'],
+    activities: {
+      carte: '🗺️ se promène', perso: '🧙 se prépare', inventaire: '🎒 trie son équipement', arbre: '🌳 étudie ses compétences',
+      combat: '⚔️ règle son style de combat', maison: '🏠 décore sa maison', familier: '🐾 joue avec ses familiers',
+      boutique: '🛍️ fait du shopping', marche: '🏪 marchande', solo: '🕳️ prépare une expédition', entrainement: '🏋️ s\'entraîne',
+      casino: '🎰 tente sa chance', peche: '🎣 pêche', survivor: '🧟 explore les terres sauvages', classements: '🏆 admire les classements',
+      succes: '🏅 compte ses succès', statistiques: '📊 regarde ses stats', historique: '📜 relit son historique',
+      tchat: '💬 bavarde à la taverne', charte: '📜 lit la charte', regles: '📖 lit les règles',
+    },
+    liveMax: 80, // joueurs affichés au plus
+    // onglet → lieu de la carte (comme PLACES de character.js)
+    tabPlaces: {
+      perso: 'heros', inventaire: 'heros', arbre: 'heros', combat: 'heros', maison: 'maison', familier: 'niche', boutique: 'commerce',
+      marche: 'commerce', solo: 'donjon', entrainement: 'gym', casino: 'casino', peche: 'peche', survivor: 'survivor', classements: 'hall',
+      succes: 'hall', statistiques: 'hall', historique: 'hall', tchat: 'taverne', charte: 'guide', regles: 'guide',
+    },
   };
 
   // Boss (Combat de Boss et autres) ou Père Grokk (World Boss)
@@ -4098,6 +4152,7 @@
     mawashi: { slot: 'belt', label: 'Mawashi du yokozuna', price: 0, color: '#2a2a6a', trim: '#f2f2f2', unlock: { metric: 'pwSumo', goal: 10, desc: 'Gagner 10 parties de Sumo glissant' } },
     armure_rempart: { slot: 'chest', label: 'Armure des remparts', price: 0, color: '#8a8a96', trim: '#ffd23f', unlock: { metric: 'pChateauKills', goal: 1000, desc: 'Abattre 1 000 monstres en Défense du château' } },
     aura_fete: { slot: 'aura', label: 'Aura de la fête', price: 0, legend: true, color: '#ff7ad9', unlock: { metric: 'partyAllWon', goal: 10, desc: 'Gagner chacun des 10 mini-jeux de Looteur-Party' } },
+    chapeau_explorateur: { slot: 'hat', label: 'Chapeau d\'explorateur', price: 0, color: '#a8794a', trim: '#5a3a1e', unlock: { metric: 'mapSecrets', goal: 12, desc: 'Trouver les 12 secrets cachés de la carte du monde' } },
     chapeau_fete: { slot: 'hat', label: 'Chapeau de fête', price: 0, color: '#ff7ad9', trim: '#ffd23f', unlock: { metric: 'partyWins', goal: 5, desc: 'Gagner 5 mini-jeux de Looteur-Party' } },
     grokk_noel: { slot: 'body', label: 'Grokk de Noël', price: 0, color: '#e8343a', transform: 'pere_grokk', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     peau_spectre: { slot: 'body', label: 'Forme spectrale', price: 0, color: '#b8d8ff', unlock: { metric: 'heroSorcier', goal: 1, desc: 'Vaincre le Magicien des ténèbres en Défi des boss, en Héroïque ou Légendaire' } },
@@ -4346,7 +4401,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

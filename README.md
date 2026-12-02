@@ -218,11 +218,26 @@ de la file, confirme les `!join` et annonce le vainqueur.
     l'immortel (vague 100 au Survivor), Pluie d'or (posséder 1 000 000 de golds en même temps), Auréole céleste
     (niveau 100), Cape du conquérant (1 000 victoires), Gantelets du carnage (10 000 éliminations), Ceinture du chasseur
     de trésors (5 000 coffres ouverts), Lunettes du flambeur (25 jackpots), Chaussons du palais (décoration niveau 20).
-- **Page perso : la carte du monde et ses lieux** : au lieu d'une dizaine d'onglets, une **carte du monde** dessinée
-  (jour ou nuit selon l'heure réelle) où l'on clique sur un lieu : la maison du joueur au centre (couleurs de ses murs et de
-  son toit) et la **niche** avec son familier, son personnage sur la place, le **Hall des héros**, le **donjon**, les
-  **Terres sauvages**, l'**arène** en direct, le **gymnase**, le **casino**, le **ponton de pêche**, la **place du marché**
-  et le **guide**. Pour aller droit au but, le menu **▾** (en haut, à côté du bouton 🗺️ Carte) liste tous les lieux d'un
+- **Page perso : la carte du monde et ses lieux** : au lieu d'une dizaine d'onglets, une grande **carte du royaume de
+  Minilooteur** façon vieux RPG (jour, crépuscule ou nuit selon l'heure réelle) où l'on clique sur un lieu. Au centre, le
+  **Bourg de Minilooteur** et ses remparts : la place (fontaine, ou grand sapin à Noël) avec son personnage, la maison du
+  joueur (couleurs de ses murs et de son toit) et la **niche** avec son familier, le **Hall des héros**, le **gymnase**, le
+  **casino**, la **taverne**, la **place du marché** et les maisons des villageois. Autour : l'**arène** hors des murs, le
+  **donjon** creusé dans les Monts Grokkiens et leur cascade, la rivière et ses ponts jusqu'au **Lac Miroir** et son
+  **ponton de pêche**, la Mer des Loots, son île et son phare, les champs et le moulin, la Forêt Sombre, le Bois des
+  Murmures, le cimetière et les **Terres sauvages**, reliés par des routes ; le **guide** attend au carrefour sous la porte
+  sud. Par défaut la carte est entièrement dézoomée et sert de **menu** (un clic sur un lieu). Le bouton **« 🧭 Se déplacer
+  librement »** permet de la faire glisser (souris ou doigt), de zoomer (molette, pincement, boutons + / −) et de recentrer
+  (⟲) ; les lieux hors de la vue restent accessibles par une étiquette fléchée au bord. **12 secrets** sont cachés dans le
+  décor (épée dans le rocher, bouteille à la mer, trésor de l'île, nid de Pyrax, Lilith qui fait la sieste sur un toit,
+  fantôme au cimetière, canard du lac…) : en se déplaçant librement et en zoomant, un clic dessus rapporte 300 golds et un
+  coffre (une fois chacun), avec les succès « Œil de lynx » (1), « Explorateur du royaume » (6) et « Cartographe
+  légendaire » (12), et le **Chapeau d'explorateur** pour les 12. Les **joueurs en direct** sont dessinés là où ils sont
+  (pêche, casino, maison… ou à l'arène s'ils sont dans la file ou en combat), avec un compteur 👥 sur chaque lieu et la
+  liste « 🟢 En ligne » (qui fait quoi ; un clic y emmène). **En décembre**, tout passe en mode Noël : neige, sapins
+  enneigés, guirlandes lumineuses, flocons qui tombent, grand sapin décoré et bonhomme de neige sur la place : cliquer
+  dessus donne parfois un cadeau (golds, émeraudes ou objet épique ; 3 cadeaux par jour au plus pour chacun ; succès
+  « Lutin de la place » à 10). Pour aller droit au but, le menu **▾** (en haut, à côté du bouton 🗺️ Carte) liste tous les lieux d'un
   coup d'œil. Un lieu peut avoir des **sous-onglets** : Personnage (Fiche — case de potion, caractéristiques, apparence et
   visage dessiné ; Équipement — coffres, équipement avec boutons 🔓 verrou et « ✕ Retirer », presets, coffre personnel
   paginé par 20 objets avec filtres par emplacement / rareté / stat / panoplie et badge « Nouveau ! » (bouton « 👁️ Tout vu »

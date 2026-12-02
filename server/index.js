@@ -18,6 +18,7 @@ const chat = require('./chat');
 const pond = require('./pond');
 const worldboss = require('./worldboss');
 const xmas = require('./xmas');
+const worldmap = require('./worldmap');
 const mailer = require('./mailer');
 const account = require('./account');
 const survivor = require('./survivor');
@@ -673,6 +674,42 @@ app.post('/api/xmas/catch', requirePlayer, action((req) => {
   return r;
 }));
 // Toutes les 5 s (start()) : merveilles de Noël pour les joueurs connectés (saison de décembre)
+// ---------- Carte du monde : secrets, cadeaux de Noël, joueurs en direct ----------
+app.post('/api/map/secret', requirePlayer, action((req) => worldmap.findSecret(req.user.character, String(req.body.id || ''))));
+app.post('/api/map/poke', requirePlayer, action((req) => worldmap.poke(req.user.character, String(req.body.target || ''), worldboss.season())));
+
+// Ce que fait un joueur, d'après ce que le serveur sait déjà (prioritaire sur l'onglet ouvert)
+function mapOverride(uid) {
+  const user = db.state.users[uid];
+  const p = battle.participants.get('u' + uid);
+  if (p && ['queue', 'ready', 'battle'].includes(battle.phase)) {
+    const M = Rules.GAME_MODES[battle.mode] || {};
+    const G = battle.mode === 'party' && Rules.PARTY.games[battle.partyGame];
+    const what = G ? `${G.icon} ${G.label}` : `${M.icon || '⚔️'} ${M.label || 'bataille'}`;
+    return { place: 'arene', act: battle.phase === 'battle' ? `en plein combat : ${what}` : `dans la file : ${what}` };
+  }
+  if (solos.has(uid)) return { place: 'donjon', act: '🕳️ explore le donjon en solo' };
+  if (trainings.has(uid)) return { place: 'gym', act: '🏋️ s\'entraîne au gymnase' };
+  if (user && user.character && user.character.survivorActive) return { place: 'survivor', act: '🧟 survit dans les terres sauvages' };
+  return null;
+}
+function mapLive() {
+  return worldmap.live({
+    users: db.state.users,
+    placeOfTab: (tab) => Rules.WORLD_MAP.tabPlaces[tab] || null,
+    describe: (u) => ({ name: u.twitchDisplayName || u.username, cls: u.character.cls || null, look: lookOf(u), app: appOf(u) }),
+    override: mapOverride,
+  });
+}
+let mapLiveSent = '';
+function mapTick() {
+  const list = mapLive();
+  const key = JSON.stringify(list);
+  if (key === mapLiveSent) return;
+  mapLiveSent = key;
+  io.to('map').emit('mapLive', list);
+}
+
 function xmasTick(now = Date.now()) {
   const sent = xmas.tick([...online.keys()], worldboss.season(now), now, 5);
   for (const { uid, event } of sent) {
@@ -2152,6 +2189,13 @@ io.on('connection', (socket) => {
     });
     socket.on('disconnect', () => pondLeave(socket, user.id));
   }
+  // Carte du monde : la page dit quel onglet est ouvert (joueurs en direct) ; l'onglet Carte s'abonne à la liste
+  if (user && user.role === 'player') {
+    socket.on('map:where', (tab) => worldmap.setWhere(socket.id, user.id, tab));
+    socket.on('disconnect', () => worldmap.leave(socket.id));
+  }
+  socket.on('map:join', () => { socket.join('map'); socket.emit('mapLive', mapLive()); });
+  socket.on('map:leave', () => socket.leave('map'));
   // Survivor : position du joueur (ZQSD), jusqu'à 30 fois par seconde
   if (user) socket.on('sv:pos', (msg) => survivor.input(user.id, msg));
   if (user) socket.on('party:in', (msg) => battle.partyInput('u' + user.id, msg || {})); // Looteur-Party : direction et appuis
@@ -2189,6 +2233,7 @@ function start(port = PORT) {
   setInterval(() => scheduleTick(), 5000);
   setInterval(() => fishTick(), 5000);
   setInterval(() => xmasTick(), 5000);
+  setInterval(() => mapTick(), 3000); // joueurs en direct sur la carte du monde
 
   // Nettoyage des sessions expirées.
   setInterval(() => {
@@ -2208,4 +2253,4 @@ function start(port = PORT) {
 if (require.main === module) start();
 
 module.exports = {
-  survivorTick, scheduleTick, fishTick, xmasTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };
+  survivorTick, scheduleTick, fishTick, xmasTick, mapLive, mapTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };

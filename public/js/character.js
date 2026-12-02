@@ -2073,7 +2073,7 @@ function renderPlaceBar() {
   sub.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
   const act = sub.querySelector('.active');
   if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (window.WorldMap) WorldMap.setBadges(Object.fromEntries(PLACES.map((x) => [x.id, placeBadge(x)])));
+  if (window.WorldMap) { WorldMap.setBadges(Object.fromEntries(PLACES.map((x) => [x.id, placeBadge(x)]))); WorldMap.refresh(); }
   if ($('place-menu').classList.contains('open')) renderPlaceMenu();
   renderSideNav();
   placeSideNav(); // (la hauteur de la barre change avec les sous-onglets du lieu)
@@ -2166,6 +2166,7 @@ function showTab(name) {
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   renderPlaceBar();
   if (name === 'carte') WorldMap.enter(); else WorldMap.leave();
+  WorldMap.where(name); // joueurs en direct sur la carte : ce que fait ce joueur
   if (name !== 'solo') GameScreen.exit($('solo-screen'));
   if (name !== 'entrainement') GameScreen.exit($('training-screen'));
   if (name === 'arbre' && me) renderTalents(); // la largeur de l'arbre ne se mesure qu'onglet affiché
@@ -3121,6 +3122,8 @@ function myFighter(appOverride, clsOverride) {
 
 // Temps réel
 const socket = io();
+WorldMap.bind(socket); // carte du monde : joueurs en direct
+window.ZLRefresh = () => refresh();
 socket.on('me', (m) => { me = m; render(); });
 // Tchat : la Taverne (vue complète) et la bulle flottante (vue compacte), branchées sur le même salon
 Chat.mount($('chat-full'), 'full');

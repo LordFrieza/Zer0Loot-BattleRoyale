@@ -73,6 +73,9 @@ function upgrade(character) {
   if (!Number.isFinite(character.casinoTickets)) character.casinoTickets = 0;
   // Coffres dorés (chute du Père Grokk) : 3 objets légendaires garantis
   if (!Number.isFinite(character.goldChests)) character.goldChests = 0;
+  // Carte du monde : secrets trouvés et cadeaux de Noël du jour
+  if (!character.worldmap || typeof character.worldmap !== 'object') character.worldmap = { secrets: [], gifts: null, pokeAt: 0 };
+  if (!Array.isArray(character.worldmap.secrets)) character.worldmap.secrets = [];
   // Pêche : Pêchédex (espèce → { n prises, best plus grande taille en cm, first date de la première prise })
   if (!character.fishing || typeof character.fishing !== 'object') character.fishing = { dex: {} };
   if (!character.fishing.dex || typeof character.fishing.dex !== 'object') character.fishing.dex = {};
@@ -201,6 +204,7 @@ function newCharacter() {
     bossKeys: Rules.SOLO.startKeys, // Clés de boss (Défi des boss), sans limite, trouvées dans l'Expédition
     pets: newPets(), // familiers (onglet Familier)
     emeralds: 0, // émeraudes (Survivor → méta-progression et Maison)
+    worldmap: { secrets: [], gifts: null, pokeAt: 0 }, // carte du monde : secrets trouvés, cadeaux de Noël du jour
     goldChests: 0, // coffres dorés : 3 objets légendaires garantis (chute du Père Grokk)
     casinoTickets: 0, // tickets de casino (Mini Lilith) : une partie gratuite à 50 golds
     fishing: { dex: {}, streak: 0, baits: {}, bait: null }, // Pêchédex, série de prises, appâts
@@ -1442,6 +1446,8 @@ function absorbGhost(user, ghost) {
   c.emeralds += g.emeralds || 0;
   c.casinoTickets = (c.casinoTickets || 0) + (g.casinoTickets || 0);
   c.goldChests = (c.goldChests || 0) + (g.goldChests || 0);
+  for (const id of (g.worldmap && g.worldmap.secrets) || []) if (!c.worldmap.secrets.includes(id)) c.worldmap.secrets.push(id);
+  c.counters.mapSecrets = c.worldmap.secrets.length;
   if (g.survivor && g.survivor.best && (!c.survivor.best || g.survivor.best.score > c.survivor.best.score)) c.survivor.best = g.survivor.best;
   for (const [id, n] of Object.entries((g.house && g.house.owned) || {})) c.house.owned[id] = (c.house.owned[id] || 0) + n;
   // Historique et statistiques du fantôme : réunis (records au maximum)

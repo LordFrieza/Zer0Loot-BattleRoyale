@@ -114,4 +114,4 @@ function catchEvent(user, id, now = Date.now()) {
   return { kind: ev.kind, reward };
 }
 
-module.exports = { tick, catchEvent, events, presence, thresholds, santaTimes, makeEvent, publicEvent };
+module.exports = { rollSmall, tick, catchEvent, events, presence, thresholds, santaTimes, makeEvent, publicEvent };
