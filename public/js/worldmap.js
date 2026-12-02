@@ -249,7 +249,7 @@
     // Secrets (dessinés dans le décor : à trouver en zoomant)
     for (const sec of Rules.WORLD_MAP.secrets) {
       const fn = SECRET_DRAW[sec.id];
-      if (fn) add({ x: sec.x, y: sec.y + 1, bb: [sec.x - 50, sec.y - 60, sec.x + 50, sec.y + 30], s: fn.s ? () => fn.s(_g(), sec.x, sec.y) : null, d: fn.d ? (g, t) => fn.d(g, sec.x, sec.y, t) : null });
+      if (fn) add({ x: sec.x, y: fn.over ? 401 : sec.y + 1, bb: [sec.x - 50, sec.y - 60, sec.x + 50, sec.y + 30], s: fn.s ? () => fn.s(_g(), sec.x, sec.y) : null, d: fn.d ? (g, t) => fn.d(g, sec.x, sec.y, t) : null });
     }
     items.sort((a, b) => a.y - b.y);
     // taches d'herbe / de neige
@@ -1115,7 +1115,16 @@
     champignon: { s: (g, x, y) => { g.fillStyle = '#f4ead8'; g.fillRect(x - 4, y - 8, 8, 8); g.fillStyle = '#2fbf4a'; g.beginPath(); g.arc(x, y - 8, 10, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 4, y - 12, 2.4, 0, TAU); g.arc(x + 5, y - 11, 2, 0, TAU); g.fill(); g.fillStyle = '#1a1626'; g.fillRect(x - 3, y - 6, 1.5, 3); g.fillRect(x + 1.5, y - 6, 1.5, 3); } },
     toile: { s: (g, x, y) => { g.strokeStyle = 'rgba(240,240,255,.7)'; g.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x + Math.cos(a) * 26, y - 20 + Math.sin(a) * 26); g.stroke(); } for (const rr of [8, 15, 22]) { g.beginPath(); g.arc(x, y - 20, rr, 0, TAU); g.stroke(); } g.fillStyle = '#1a1626'; g.beginPath(); g.arc(x + 4, y - 16, 3, 0, TAU); g.fill(); } },
     mimic: { d: (g, x, y, t) => { const open = Math.floor(t / 3000) % 4 === 0 ? 3 : 0; g.fillStyle = '#a8703e'; g.fillRect(x - 9, y - 9, 18, 10); g.fillStyle = '#8a5a30'; g.fillRect(x - 9, y - 15 - open, 18, 6); g.fillStyle = '#ffd23f'; g.fillRect(x - 2, y - 10 - open, 4, 3); if (open) { g.fillStyle = '#fff'; for (let k = -7; k < 8; k += 4) { g.beginPath(); g.moveTo(k, 0); } g.fillStyle = '#1a0a10'; g.fillRect(x - 8, y - 9 - open, 16, open); g.fillStyle = '#fff'; for (let k = -7; k < 8; k += 4) g.fillRect(x + k, y - 9 - open, 2, 2); } } },
-    statuette: { s: (g, x, y) => { g.fillStyle = '#ffcf3a'; g.fillRect(x - 6, y - 4, 12, 4); g.beginPath(); g.arc(x, y - 14, 7, 0, TAU); g.fill(); g.fillRect(x - 5, y - 10, 10, 8); g.fillStyle = '#b8860b'; g.fillRect(x - 3, y - 16, 2, 2); g.fillRect(x + 1, y - 16, 2, 2); } },
+    statuette: {
+      s: (g, x, y) => statuette(g, x, y),
+      // derrière la cascade, mais pas invisible : on la devine à travers l'eau (et un reflet doré passe de temps en temps)
+      over: true,
+      d: (g, x, y, t) => {
+        g.save(); g.globalAlpha = 0.32; statuette(g, x, y); g.restore();
+        const k = (t % 4200) / 4200;
+        if (k < 0.18) { const a = Math.sin((k / 0.18) * Math.PI); g.save(); g.globalAlpha = 0.75 * a; g.fillStyle = '#fff6c8'; g.beginPath(); for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU; const rad = i % 2 ? 1.5 : 5; g.lineTo(x + 4 + Math.cos(an) * rad, y - 16 + Math.sin(an) * rad); } g.closePath(); g.fill(); g.restore(); }
+      },
+    },
     loupgarou: { d: (g, x, y, t) => {
       if (!S.V.night) return;
       // silhouette sur un rocher, la lune derrière lui, yeux jaunes ; il hurle de temps en temps
@@ -1134,6 +1143,11 @@
       if (howl) { g.fillStyle = 'rgba(255,246,200,.9)'; g.font = 'italic 700 10px Georgia, serif'; g.textAlign = 'center'; g.fillText('Aouuuh…', x + 26, y - 50 - ((t % 2600) / 2600) * 10); }
     } },
   };
+
+  function statuette(g, x, y) {
+    g.fillStyle = '#ffcf3a'; g.fillRect(x - 6, y - 4, 12, 4); g.beginPath(); g.arc(x, y - 14, 7, 0, TAU); g.fill(); g.fillRect(x - 5, y - 10, 10, 8);
+    g.fillStyle = '#b8860b'; g.fillRect(x - 3, y - 16, 2, 2); g.fillRect(x + 1, y - 16, 2, 2);
+  }
 
   // ---------- Tuiles du décor fixe ----------
   const TILE = 512;
