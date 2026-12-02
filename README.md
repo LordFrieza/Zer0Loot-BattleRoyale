@@ -452,7 +452,7 @@ de la file, confirme les `!join` et annonce le vainqueur.
   - **🎅 World Boss** (décembre, coopératif, dès 1 joueur, 2 min par partie) : le **Père Grokk** (Grokk en manteau rouge)
     et son **milliard de PV**, **communs à tout le site** : chaque partie part de sa vie restante, et les dégâts faits sont
     gardés pour de bon. L'admin le programme dans le planning (par exemple 3 fois par jour) et peut baisser sa vie maximale
-    sans perdre les dégâts déjà faits (`POST /api/admin/worldboss`, panneau « World Boss » de l'admin). Phases à 66 % et
+    sans perdre les dégâts déjà faits (`POST /api/admin/worldboss`, panneau « World Boss » de l'admin). L'admin peut aussi corriger sa vie restante, ou la recaler sur les dégâts réellement comptés aux joueurs (le panneau affiche « PV retirés » et « dégâts comptés aux joueurs »). Contre lui, le poison de la Lame empoisonnée est plafonné (sinon 1,5 % de sa vie max par seconde) et compté au classement. Phases à 66 % et
     33 % (plus fort, plus rapide), attaques spéciales : onde de choc, **cadeaux piégés** qui tombent sur 4 héros, **charge
     de rennes** qui traverse l'arène. Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
     barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties, avec

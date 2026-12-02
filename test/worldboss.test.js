@@ -252,3 +252,43 @@ test('[WB-9] colis du courrier d\'un fantôme : gardé quand il rejoint un compt
   market.claimMail(user, m[0].id);
   assert.strictEqual(user.character.emeralds, 5000);
 });
+
+test('[WB-10] World Boss : le poison (Lame empoisonnée) est plafonné aux dégâts de l\'empoisonneur et compté au classement', () => {
+  const b = wbBattle({ hp: 50000000, maxHp: 50000000 }, 1);
+  const hero = b.players[0];
+  hero.damage = 400;
+  const boss = b.boss;
+  b.addBuff(boss, 'poison', 4, { poison: 0.015, tick: b.time, src: hero });
+  const before = boss.hp;
+  b.updateBuffs(boss, 0.05);
+  const lost = before - boss.hp;
+  assert.strictEqual(lost, Math.round(400 * Rules.WORLD_BOSS.poisonCap), 'et non 0,75 % de 50 M (375 000 PV)');
+  assert.strictEqual(hero.bossHit, lost, 'compté au joueur');
+  // épines : les dégâts renvoyés au boss sont comptés au joueur qui les renvoie
+  hero.thorns = 0.5;
+  const hit0 = hero.bossHit;
+  b.hit(boss, hero, 100);
+  assert.ok(hero.bossHit > hit0);
+  // les PV retirés correspondent aux dégâts comptés
+  let end = null;
+  b.on('worldBossEnd', (r) => { end = r; });
+  b.time = Rules.WORLD_BOSS.duration;
+  b.checkWorldBossEnd();
+  assert.strictEqual(end.world.dealt, end.ranking.reduce((a, r) => a + r.dealt, 0));
+});
+
+test('[WB-11] World Boss : l\'admin corrige la vie restante ou la recale sur les dégâts comptés aux joueurs', () => {
+  db.state.worldBoss = null;
+  db.state.season = { xmas: 'on' };
+  worldboss.setMaxHp(50000000);
+  worldboss.recordBattle({ world: { dealt: 5117072 } }, [{ userId: 'wb1', bossHit: 616487 }]);
+  let v = worldboss.view();
+  assert.deepStrictEqual([v.dealt, v.counted, v.hp], [5117072, 616487, 50000000 - 5117072]);
+  v = worldboss.recount();
+  assert.deepStrictEqual([v.dealt, v.hp], [616487, 50000000 - 616487], 'PV rendus au boss');
+  assert.strictEqual(worldboss.setHp(40000000).hp, 40000000);
+  assert.throws(() => worldboss.setHp(0), /invalide/);
+  assert.throws(() => worldboss.setHp(60000000), /invalide/);
+  db.state.worldBoss = null;
+  db.state.season = { xmas: 'auto' };
+});

@@ -2871,9 +2871,13 @@ class Battle extends EventEmitter {
     for (const b of f.buffs) {
       if (!b.poison || this.time < b.tick) continue;
       b.tick += 0.5;
-      const dmg = Math.max(1, Math.round(f.maxHp * b.poison * 0.5));
+      let dmg = Math.max(1, Math.round(f.maxHp * b.poison * 0.5));
+      // World Boss : vie commune gigantesque → poison plafonné aux dégâts de l'empoisonneur (sinon 1,5 % de 50 M par seconde)
+      if (f.isBoss && this.mode === 'worldboss' && b.src) dmg = Math.min(dmg, Math.max(1, Math.round((b.src.damage || 1) * Rules.WORLD_BOSS.poisonCap)));
+      const real = Math.min(dmg, Math.max(0, f.hp));
       f.hp -= dmg;
       if (b.src) b.src.dealt += dmg;
+      if (b.src && f.isBoss) b.src.bossHit = (b.src.bossHit || 0) + real; // (compté au classement des dégâts au boss)
       this.events.push({ t: 'hit', from: b.src ? b.src.key : null, to: f.key, dmg, poison: true });
       if (f.hp <= 0) { this.kill(b.src && b.src.alive ? b.src : null, f); return; }
     }
@@ -3357,6 +3361,7 @@ class Battle extends EventEmitter {
     // Épines : une partie des dégâts reçus est renvoyée à l'attaquant.
     const reflected = Math.round(dmg * (target.thorns + this.buffSum(target, 'thorns')));
     if (reflected >= 1 && attacker.alive && !this.immune(attacker, target)) {
+      if (attacker.isBoss) target.bossHit = (target.bossHit || 0) + Math.min(reflected, Math.max(0, attacker.hp)); // épines renvoyées au boss
       attacker.hp -= reflected;
       target.dealt += reflected;
       this.events.push({ t: 'thorns', from: target.key, to: attacker.key, dmg: reflected });

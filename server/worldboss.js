@@ -46,9 +46,12 @@ function view(liveHp = null, now = Date.now()) {
   const st = state();
   const hp = liveHp != null ? Math.max(0, Math.round(liveHp)) : hpOf(st);
   const ratio = st.maxHp > 0 ? hp / st.maxHp : 0;
+  const counted = Object.values(st.participants).reduce((a, n) => a + (n || 0), 0);
   return {
     maxHp: st.maxHp,
     hp,
+    dealt: st.dealt, // PV retirés au total
+    counted, // dégâts comptés aux joueurs (somme des participants) : doit suivre `dealt`
     ratio,
     phase: ratio <= 0.33 ? 2 : ratio <= 0.66 ? 1 : 0,
     defeated: !!st.defeatedAt,
@@ -112,10 +115,29 @@ function setMaxHp(n) {
   db.save();
   return view();
 }
+// Admin : vie restante choisie à la main (les dégâts retirés deviennent maxHp − vie), sans toucher aux participants
+function setHp(n) {
+  const v = Math.round(Number(n));
+  const st = state();
+  if (!Number.isFinite(v) || v < 1 || v > st.maxHp) throw new Error('Vie restante invalide (entre 1 et la vie maximale)');
+  if (st.defeatedAt) throw new Error('Le Père Grokk est déjà vaincu cette saison');
+  st.dealt = st.maxHp - v;
+  db.save();
+  return view();
+}
+// Admin : recale les PV retirés sur les dégâts comptés aux joueurs (après un bug qui en aurait retiré trop)
+function recount() {
+  const st = state();
+  if (st.defeatedAt) throw new Error('Le Père Grokk est déjà vaincu cette saison');
+  const counted = Object.values(st.participants).reduce((a, n) => a + (n || 0), 0);
+  st.dealt = Math.min(st.maxHp - 1, Math.max(0, Math.round(counted)));
+  db.save();
+  return view();
+}
 function reset() {
   db.state.worldBoss = { maxHp: state().maxHp, dealt: 0, participants: {}, battles: 0, defeatedAt: null };
   db.save();
   return view();
 }
 
-module.exports = { state, view, season, setSeason, battleStart, recordBattle, defeat, setMaxHp, reset };
+module.exports = { state, view, season, setSeason, battleStart, recordBattle, defeat, setMaxHp, setHp, recount, reset };

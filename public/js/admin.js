@@ -148,10 +148,16 @@ function renderWorldBossAdmin() {
     <div class="row">Saison de Noël (décor, événements rares, barre du boss) :
       ${['auto', 'on', 'off'].map((m) => `<button class="small secondary" data-season="${m}">${m === 'auto' ? 'Auto (décembre)' : m === 'on' ? 'Forcée' : 'Coupée'}</button>`).join('')}
       <span class="muted">En ce moment : <b>${wbXmas ? 'Noël 🎄' : 'hors saison'}</b></span></div>
+    <div class="row"><label>Vie restante <input id="wb-hp" type="number" min="1" step="1000" value="${v.hp}" style="width:180px"></label>
+      <button class="small" id="wb-hp-save">Corriger</button>
+      <span class="muted">PV retirés : <b>${fmtN(v.dealt || 0)}</b> · dégâts comptés aux joueurs : <b>${fmtN(v.counted || 0)}</b></span>
+      ${(v.dealt || 0) > (v.counted || 0) * 1.05 + 1000 && !v.defeated ? `<button class="small secondary" id="wb-recount" title="Rend au boss les PV retirés sans qu'aucun joueur ne les ait infligés (bug du poison)">↩️ Recaler sur les dégâts comptés (+${fmtN((v.dealt || 0) - (v.counted || 0))} PV)</button>` : ''}</div>
     <div class="row"><button class="small danger" id="wb-reset">Nouvelle saison (vie pleine, participants effacés)</button></div>
     <p class="muted">Planifie le mode « World Boss » (par exemple 3 fois par jour) avec le planning ci-dessous ; chaque partie dure ${Rules.WORLD_BOSS.duration / 60} min.</p>`;
   $('wb-max-save').onclick = () => api('/api/admin/worldboss', { maxHp: Number($('wb-max').value) }).then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); toast('🎅 Vie maximale enregistrée'); }).catch((e) => toast('⚠️ ' + e.message));
   el.querySelectorAll('[data-season]').forEach((b) => { b.onclick = () => api('/api/admin/worldboss', { season: b.dataset.season }).then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); }).catch((e) => toast('⚠️ ' + e.message)); });
+  $('wb-hp-save').onclick = () => api('/api/admin/worldboss', { hp: Number($('wb-hp').value) }).then((r) => { wbState = r.worldBoss; renderWorldBossAdmin(); toast('🎅 Vie restante corrigée'); }).catch((e) => toast('⚠️ ' + e.message));
+  if ($('wb-recount')) $('wb-recount').onclick = async () => { if (await confirmBox(`Rendre ${fmtN((v.dealt || 0) - (v.counted || 0))} PV au Père Grokk (PV retirés recalés sur les dégâts comptés aux joueurs) ?`)) api('/api/admin/worldboss', { recount: true }).then((r) => { wbState = r.worldBoss; renderWorldBossAdmin(); toast('🎅 Vie recalée'); }).catch((e) => toast('⚠️ ' + e.message)); };
   $('wb-reset').onclick = async () => { if (await confirmBox('Remettre le Père Grokk à pleine vie et effacer les participants ?')) api('/api/admin/worldboss', { reset: true }).then((r) => { wbState = r.worldBoss; renderWorldBossAdmin(); }).catch((e) => toast('⚠️ ' + e.message)); };
 }
 api('/api/season').then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); }).catch(() => {});

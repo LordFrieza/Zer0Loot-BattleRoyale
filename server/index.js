@@ -653,6 +653,8 @@ app.get('/api/season', (req, res) => res.json({ xmas: worldboss.season(), worldB
 app.post('/api/admin/worldboss', requireAdmin, action((req) => {
   let v = req.body.reset ? worldboss.reset() : null;
   if (req.body.maxHp != null) v = worldboss.setMaxHp(req.body.maxHp);
+  if (req.body.hp != null) v = worldboss.setHp(req.body.hp);
+  if (req.body.recount) v = worldboss.recount();
   if (req.body.season) worldboss.setSeason(String(req.body.season));
   v = worldboss.view();
   io.emit('worldBoss', v);
@@ -1753,6 +1755,11 @@ battle.on('frame', (f) => {
 });
 // World Boss : fin d'une partie (dégâts gardés pour de bon), et peut-être la chute du Père Grokk
 battle.on('worldBossEnd', (result, fighters) => {
+  // Journal : PV retirés et dégâts comptés aux joueurs (ils doivent correspondre ; un écart signale un bug)
+  const counted = (result.ranking || []).reduce((a, r) => a + (r.dealt || 0), 0);
+  const w = result.world || {};
+  console.log(`[worldboss] partie : ${w.startHp} → ${w.endHp} PV (retirés ${w.dealt}, comptés aux joueurs ${counted}) ; ${(result.ranking || []).map((r) => `${r.name} ${r.dealt}`).join(', ')}`);
+  if (w.dealt > counted * 1.05 + 1000) console.warn(`[worldboss] ÉCART : ${w.dealt - counted} PV retirés sans être comptés à un joueur`);
   const defeated = worldboss.recordBattle(result, fighters);
   for (const f of fighters) {
     const user = f.userId && db.state.users[f.userId];

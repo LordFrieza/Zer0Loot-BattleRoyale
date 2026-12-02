@@ -1166,6 +1166,9 @@
     maxHp: 1000000000, // l'admin peut le baisser en cours de mois (les dégâts déjà faits sont gardés)
     duration: 120,
     reward: { xp: 300, gold: 150, chests: 1 }, // chaque partie, pour tous les participants
+    // Le poison (Lame empoisonnée) prend un % de la vie MAX de la cible : sur une vie commune de plusieurs millions de
+    // PV, il est plafonné à poisonCap × les dégâts de l'empoisonneur par tick (2 ticks par seconde).
+    poisonCap: 0.5,
     // à sa chute (avant la fin de l'événement : le 31 décembre à minuit, heure de Paris), pour tous ceux qui l'ont combattu
     // au moins une fois : un colis à récupérer dans la boîte aux lettres (courrier), en plus des skins
     defeat: { chests: 100, goldChests: 5, keys: 15, gold: 100000, emeralds: 5000, casinoTickets: 50 },
