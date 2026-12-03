@@ -41,6 +41,8 @@ function upgrade(character) {
   if (!character.consumables) character.consumables = {}; // stock de potions : { id: quantité }
   if (character.consumableSlot === undefined) character.consumableSlot = null; // potion prête pour la prochaine partie
   if (!character.presets) character.presets = []; // presets d'équipement
+  // Rôles des presets : Combat (mis au lancement d'une partie) et Chance (coffres, forge)
+  if (!character.presetRoles) character.presetRoles = { combat: null, luck: null };
   if (!character.talents) character.talents = []; // nœuds appris dans l'arbre de compétences (dans l'ordre)
   if (!Array.isArray(character.talentExtra)) character.talentExtra = []; // nœuds bonus (branche terminée), 5 points d'arbre chacun
   if (!character.talentExtraTree) {
@@ -71,6 +73,8 @@ function upgrade(character) {
   if (!Number.isFinite(character.emeralds)) character.emeralds = 0;
   // 2.3 : tickets de casino (familier de Lilith)
   if (!Number.isFinite(character.casinoTickets)) character.casinoTickets = 0;
+  // Calendrier de l'Avent : cases ouvertes de l'année en cours
+  if (!character.advent || !Array.isArray(character.advent.opened)) character.advent = { year: null, opened: [] };
   // Coffres dorés (chute du Père Grokk) : 3 objets légendaires garantis
   if (!Number.isFinite(character.goldChests)) character.goldChests = 0;
   // Carte du monde : secrets trouvés et cadeaux de Noël du jour
@@ -198,6 +202,7 @@ function newCharacter() {
     consumables: {}, // stock de potions : { id: quantité }
     consumableSlot: null, // potion équipée pour la prochaine partie
     presets: [], // presets d'équipement : [{ id, name, items: { slot: itemId | null } }]
+    presetRoles: { combat: null, luck: null }, // preset mis automatiquement au lancement d'une partie / pour la chance
     talents: [], // arbre de compétences : nœuds appris, dans l'ordre
     talentExtra: [], // nœuds bonus de la branche terminée (5 points d'arbre chacun)
     talentExtraTree: true,
@@ -213,6 +218,7 @@ function newCharacter() {
     worldmap: { secrets: [], gifts: null, pokeAt: 0 }, // carte du monde : secrets trouvés, cadeaux de Noël du jour
     goldChests: 0, // coffres dorés : 3 objets légendaires garantis (chute du Père Grokk)
     casinoTickets: 0, // tickets de casino (Mini Lilith) : une partie gratuite à 50 golds
+    advent: { year: null, opened: [] }, // calendrier de l'Avent : cases ouvertes (jours de décembre) de l'année `year`
     fishing: { dex: {}, streak: 0, baits: {}, bait: null }, // Pêchédex, série de prises, appâts
     boat: newBoat(), // barque de la pêche (pièces achetées « pièce:option » et choisies)
     emotes: [], // émotes du tchat achetées à la boutique
@@ -780,6 +786,28 @@ function deletePreset(character, id) {
   const before = character.presets.length;
   character.presets = character.presets.filter((p) => p.id !== id);
   if (character.presets.length === before) throw new Error('Preset introuvable');
+  for (const role of Rules.PRESET_ROLE_IDS) if (character.presetRoles[role] === id) character.presetRoles[role] = null;
+}
+
+// Marque un preset comme preset Combat ou Chance (un seul preset par rôle : le dernier choisi) ; le redemander retire
+// le rôle. Un même preset peut avoir les deux rôles.
+function setPresetRole(character, id, role) {
+  upgrade(character);
+  if (!Rules.PRESET_ROLES[role]) throw new Error('Rôle de preset inconnu');
+  if (!character.presets.some((p) => p.id === id)) throw new Error('Preset introuvable');
+  character.presetRoles[role] = character.presetRoles[role] === id ? null : id;
+  return { role, id: character.presetRoles[role] };
+}
+
+// Met l'équipement du preset de ce rôle, s'il y en a un et que ce n'est pas déjà le cas.
+// Retourne { role, name, changed } quand l'équipement a changé, sinon null.
+function autoPreset(character, role) {
+  if (!character || !character.presetRoles) return null;
+  const id = character.presetRoles[role];
+  const preset = id && (character.presets || []).find((p) => p.id === id);
+  if (!preset) return null;
+  const r = applyPreset(character, id);
+  return r.changed ? { role, name: r.name, changed: r.changed } : null;
 }
 
 // ---------- Consommables ----------
@@ -1429,6 +1457,55 @@ function getOrCreateTwitchUser(login, displayName) {
 }
 
 // Rattache un personnage fantôme à un vrai compte (gains cumulés).
+// ---------- Calendrier de l'Avent ----------
+
+// Cases ouvertes cette année (la liste repart de zéro chaque mois de décembre).
+function adventOpened(character, year) {
+  upgrade(character);
+  if (character.advent.year !== year) character.advent = { year, opened: [] };
+  return character.advent.opened;
+}
+
+// Vue du calendrier pour la fenêtre du navigateur : jour du jour, cases ouvertes, cases de lancement en attente.
+function adventState(character, now = Date.now()) {
+  const today = Rules.adventDay(now);
+  if (!today) return { active: false };
+  const opened = adventOpened(character, today.year).slice();
+  const L = Rules.ADVENT.launch;
+  const launch = today.year === L.year && !opened.length ? L.days.filter((d) => d < today.day) : [];
+  return { active: true, year: today.year, day: today.day, opened, canOpen: !opened.includes(today.day), launch };
+}
+
+// Donne la récompense d'une case.
+function grantAdvent(character, r) {
+  if (r.gold) { character.gold += r.gold; addStat(character, 'goldEarned', r.gold); }
+  if (r.chests) character.chests += r.chests;
+  if (r.goldChests) character.goldChests = (character.goldChests || 0) + r.goldChests;
+  if (r.keys) addKeys(character, r.keys);
+  if (r.emeralds) character.emeralds += r.emeralds;
+  if (r.casinoTickets) character.casinoTickets = (character.casinoTickets || 0) + r.casinoTickets;
+  for (const [id, q] of Object.entries(r.potions || {})) {
+    character.consumables[id] = Math.min(Rules.CONSUMABLE_STACK_MAX, (character.consumables[id] || 0) + q);
+  }
+  if (r.cosmetic && !character.owned.includes(r.cosmetic)) character.owned.push(r.cosmetic);
+}
+
+// Ouvre la case du jour (et, la première fois, les cases de lancement d'avant l'arrivée du calendrier).
+function openAdvent(character, now = Date.now()) {
+  const st = adventState(character, now);
+  if (!st.active) throw new Error('Le calendrier de l’Avent ouvre ses cases du 1er au 25 décembre');
+  if (!st.canOpen) throw new Error('Tu as déjà ouvert la case du jour : reviens demain !');
+  const days = st.launch.concat([st.day]);
+  const opened = character.advent.opened;
+  for (const day of days) {
+    if (day === Rules.ADVENT.lastDay) character.counters.adventNoel = 1;
+    grantAdvent(character, Rules.ADVENT.days[day]);
+    opened.push(day);
+  }
+  character.counters.adventDays = Math.max(character.counters.adventDays || 0, opened.length); // record d'une année
+  return { days: days.map((day) => ({ day, reward: Rules.ADVENT.days[day] })), advent: adventState(character, now) };
+}
+
 function absorbGhost(user, ghost) {
   const c = user.character;
   const g = ghost.character;
@@ -1523,6 +1600,7 @@ function publicCharacter(user) {
     protectedIds: [...protectedIds(c)],
     power: powerOf(c),
     energyState: energyOf(c),
+    adventState: adventState(c),
   };
 }
 
@@ -1533,7 +1611,7 @@ module.exports = {
   newLifetime, addStat, snapshot, recordActivity, respecStats,
   newPets, newSurvivor, newHouse, petsTick, addPet, rollPetDrop, setActivePet, petAction, feedPet, buyPetFood, buyEnclos, collectFinds, renamePet, setPetFollow, petGainXp,
   getOrCreateTwitchUser, linkTwitch, publicCharacter,
-  protectedIds, toggleLock, markSeen, markAllSeen, addBossCup, openGoldChest, savePreset, applyPreset, deletePreset,
+  protectedIds, toggleLock, markSeen, markAllSeen, addBossCup, openGoldChest, savePreset, applyPreset, deletePreset, setPresetRole, autoPreset, adventState, openAdvent,
   buyConsumable, equipConsumable, useConsumable,
   talentState, learnTalent, resetTalents,
 };

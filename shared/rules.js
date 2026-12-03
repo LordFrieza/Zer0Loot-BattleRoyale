@@ -472,6 +472,7 @@
     { id: 'xmas25', metric: 'xmasEvents', goal: 25, name: 'Esprit de Noël', desc: 'Attraper 25 merveilles de Noël (flocons, étoiles, Père Grokk)', gold: 2500 },
     { id: 'santa1', metric: 'xmasSanta', goal: 1, name: 'J\'ai vu le Père Grokk !', desc: 'Attraper le Père Grokk dans son traîneau', gold: 1500 },
     { id: 'santa3', metric: 'xmasSanta', goal: 3, name: 'Ami du Père Grokk', desc: 'Attraper le Père Grokk 3 fois', gold: 4000 },
+    { id: 'advent25', metric: 'adventDays', goal: 25, name: 'Lutin de l’Avent', desc: 'Ouvrir les 25 cases du calendrier de l’Avent', gold: 2500 },
     { id: 'worldboss1', metric: 'worldBoss', goal: 1, name: 'Tombeur du Père Grokk', desc: 'Participer à la chute du Père Grokk (World Boss de décembre)', gold: 2000 },
     // Carte du monde : secrets cachés (en se déplaçant librement) et cadeaux du sapin / du bonhomme de neige (décembre)
     { id: 'mapsecret1', metric: 'mapSecrets', goal: 1, name: 'Œil de lynx', desc: 'Trouver un secret caché sur la carte du monde', gold: 300 },
@@ -527,7 +528,7 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins',
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'adventDays', 'adventNoel', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins',
     'pwLasers', 'pwTri', 'pwBoule', 'pwCuisine', 'pwSol', 'pwPatate', 'pwRunes', 'pwDuel', 'pwSumo', 'pwChateau',
     'pLaserBest', 'pTriBest', 'pTriHidden', 'pBouleCrush', 'pBouleSurvive', 'pCuisineServed', 'pSolBest', 'pPatatePass', 'pRunesBest', 'pDuelRounds', 'pDuelFast', 'pChateauKills'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
@@ -1352,6 +1353,65 @@
    * serveur). Flocon d'or ou étoile filante : pour chaque joueur connecté, environ une fois par heure (entre 40 et 80 min
    * de présence). Le Père Grokk en traîneau : deux fois par jour à une heure inconnue, pour tous les connectés à la fois.
    */
+  // ---------- Calendrier de l'Avent (1er au 25 décembre, heure de Paris) ----------
+  // Une case par jour, à ouvrir le jour même (un jour manqué est perdu). Les cases de `launch.days` (avant l'arrivée du
+  // calendrier) sont données avec la première case ouverte de l'année `launch.year`. Récompenses : golds, coffres,
+  // coffres dorés, clés de boss, émeraudes, tickets de casino, potions ({ id: quantité }) et cosmétique (la Cape de
+  // l'Avent le 25, aussi exploit `adventNoel`).
+  const ADVENT = {
+    month: 12,
+    lastDay: 25,
+    launch: { year: 2026, days: [1, 2] },
+    big: [6, 13, 20, 24, 25], // grandes cases (étoile)
+    days: {
+      1: { gold: 500 },
+      2: { chests: 2 },
+      3: { emeralds: 150 },
+      4: { casinoTickets: 2 },
+      5: { keys: 1 },
+      6: { gold: 1500, chests: 3 },
+      7: { potions: { vie: 3 } },
+      8: { gold: 800 },
+      9: { chests: 3 },
+      10: { emeralds: 250 },
+      11: { casinoTickets: 3 },
+      12: { keys: 1 },
+      13: { gold: 2500, chests: 5, keys: 1 },
+      14: { gold: 1200 },
+      15: { chests: 4 },
+      16: { emeralds: 400 },
+      17: { casinoTickets: 4 },
+      18: { keys: 2 },
+      19: { potions: { phenix: 3 } },
+      20: { gold: 4000, chests: 6, emeralds: 500 },
+      21: { chests: 5 },
+      22: { emeralds: 600 },
+      23: { casinoTickets: 5, keys: 2 },
+      24: { goldChests: 1, chests: 10, keys: 3 },
+      25: { cosmetic: 'cape_avent', gold: 10000, emeralds: 1000, casinoTickets: 10 },
+    },
+  };
+  // Jour du calendrier pour un instant (heure de Paris) : { year, day } en décembre jusqu'au 25, sinon null.
+  function adventDay(ts = Date.now()) {
+    const p = parisParts(ts);
+    if (p.m !== ADVENT.month || p.d > ADVENT.lastDay) return null;
+    return { year: p.y, day: p.d };
+  }
+  // Texte d'une récompense du calendrier (« 500 golds, 2 coffres… »).
+  function adventText(r) {
+    const parts = [];
+    const n = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    if (r.cosmetic && COSMETICS[r.cosmetic]) parts.push(`${COSMETICS[r.cosmetic].label} (exclusif)`);
+    if (r.gold) parts.push(`${n(r.gold)} golds`);
+    if (r.chests) parts.push(`${r.chests} coffre${r.chests > 1 ? 's' : ''}`);
+    if (r.goldChests) parts.push(`${r.goldChests} coffre${r.goldChests > 1 ? 's' : ''} doré${r.goldChests > 1 ? 's' : ''}`);
+    if (r.keys) parts.push(`${r.keys} clé${r.keys > 1 ? 's' : ''} de boss`);
+    if (r.emeralds) parts.push(`${n(r.emeralds)} émeraudes`);
+    if (r.casinoTickets) parts.push(`${r.casinoTickets} ticket${r.casinoTickets > 1 ? 's' : ''} de casino`);
+    for (const [id, q] of Object.entries(r.potions || {})) parts.push(`${q} × ${CONSUMABLES[id] ? CONSUMABLES[id].label : id}`);
+    return parts.join(', ');
+  }
+
   const XMAS = {
     small: { every: [40, 80], life: 14, star: 0.3 }, // minutes ; part d'étoiles filantes (le reste : flocons d'or)
     santa: { perDay: 2, life: 16 },
@@ -1754,6 +1814,19 @@
   // Les objets d'un preset sont protégés : ni recyclage, ni fusion à la forge.
   const PRESET_MAX = 5;
   const PRESET_NAME_MAX = 24;
+  // Rôles d'un preset : mis automatiquement au lancement d'une partie (Combat) ou avant une action qui dépend de la
+  // Chance (ouverture de coffre, fusion à la forge). Golden Shower : le preset Chance (la Chance y agrandit le
+  // ramassage) ; Looteur-Party : aucun (les stats n'y comptent pas).
+  const PRESET_ROLES = {
+    combat: { label: 'Combat', icon: '⚔️' },
+    luck: { label: 'Chance', icon: '🍀' },
+  };
+  const PRESET_ROLE_IDS = Object.keys(PRESET_ROLES);
+  function presetRoleForMode(mode) {
+    if (mode === 'party') return null;
+    if (mode === 'gold') return 'luck';
+    return 'combat';
+  }
 
   // ---------- Stamina, arbre de compétences et ultimes ----------
   // Temps de remplissage de la barre de stamina (secondes, sans bonus) : TRÈS long, mais les ultimes frappent fort.
@@ -4145,6 +4218,7 @@
     bois_dores: { slot: 'hat', label: 'Bois de renne dorés', price: 0, color: '#ffcc33', trim: '#fff4b0', unlock: { metric: 'xmasStars', goal: 5, desc: 'Attraper 5 étoiles filantes (décembre)' } },
     aura_aurore: { slot: 'aura', label: 'Aurore boréale', price: 0, color: '#7cffc4', unlock: { metric: 'worldBoss', goal: 1, desc: 'Participer à la chute du Père Grokk (World Boss de décembre)' } },
     aura_flocons: { slot: 'aura', label: 'Tourbillon de flocons', price: 0, color: '#e8f8ff', unlock: { metric: 'xmasFlakes', goal: 10, desc: 'Attraper 10 flocons d\'or (décembre)' } },
+    cape_avent: { slot: 'cape', label: 'Cape de l’Avent', price: 0, color: '#16204a', trim: '#ffd34a', unlock: { metric: 'adventNoel', goal: 1, desc: 'Ouvrir la case du 25 décembre du calendrier de l’Avent' } },
     cape_neige: { slot: 'cape', label: 'Cape des neiges', price: 0, color: '#eef6ff', trim: '#8ac8ff', unlock: { metric: 'xmasEvents', goal: 25, desc: 'Attraper 25 merveilles de Noël (décembre)' } },
     // Looteur-Party : un skin d'exploit par mini-jeu
     visiere_laser: { slot: 'face', label: 'Visière laser', price: 0, color: '#ff3b5c', unlock: { metric: 'pwLasers', goal: 10, desc: 'Gagner 10 parties de Laser mortel' } },
@@ -4404,10 +4478,10 @@
     ACHIEVEMENTS, COUNTERS, MAX_COUNTERS, SOLO_BOSS_COUNTER, BOSS_WIN_COUNTER, HERO_BOSS_COUNTER, LEGEND_BOSS_COUNTER, achievementValue, achievementState, achievementById,
     SCHEDULE, parisParts, parisToTs, scheduleTimeValid, scheduleUpcoming, BATTLE_EVENTS, GAME_MODES, KOTH, TOURNEY, tourneyBracket, tourneyReward, tourneyRoundName, CLANS, GOLD, goldPickup, clanUnderdog, clanRespawnDelay, BOSS, BOSSES, BOSS_SCALE, bossLevelScale, bossStats, BOSS_RAID, BOSS_RAID_DIFF, BOSS_RAID_ORDER, raidPowerScale, raidHpScale, raidBossStats, raidReward, raidDiffFromCommand, MONSTERS, ELITES, ELITE, DUNGEON, DUNGEON_TIERS,
     dungeonRoom, dungeonMultipliers, dungeonReward, DUNGEON_POLL, DUNGEON_BOONS, boonFromCommand, SUB_REWARD_GOLD, APPEARANCE,
-    CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
+    CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX, PRESET_ROLES, PRESET_ROLE_IDS, presetRoleForMode,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, ADVENT, adventDay, adventText, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

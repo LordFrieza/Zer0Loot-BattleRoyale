@@ -305,6 +305,13 @@ de la file, confirme les `!join` et annonce le vainqueur.
   recyclage, ni fusion à la forge, tant que le preset existe. Une barre **Tenue** permet d'équiper un preset en un clic
   depuis le mode Solo et depuis la fiche du personnage ; sur la fiche, survoler une tenue affiche tout de suite dans les
   caractéristiques ce qui changerait (avant → après, et la puissance).
+  **Preset Combat et preset Chance** : chaque preset a deux boutons, « ⚔️ Utiliser comme preset Combat » et « 🍀 Utiliser
+  comme preset Chance » (un seul preset par rôle, le dernier choisi ; un même preset peut avoir les deux ; un second clic
+  retire le rôle). Le preset **Combat** est mis tout seul au lancement de chaque partie (parties du stream — même hors
+  ligne —, Solo, Entraînement ; pas en Looteur-Party, où les stats ne comptent pas, et le preset Chance en Golden Shower,
+  où la Chance agrandit le ramassage). Le preset **Chance** est mis tout seul avant d'ouvrir un coffre ou de fusionner à
+  la forge (la relance, l'Alchimie noire et le coffre doré ne dépendent pas de la Chance). Un message prévient à chaque
+  changement.
 - **Potions** (onglet Boutique, en haut) : 9 consommables payés en golds, stock jusqu'à 99 chacun. On en équipe **une**
   dans la case à côté du personnage ; elle est **consommée au lancement de la prochaine partie** (tous les modes), qu'elle
   se déclenche ou non, et ne se déclenche qu'une fois (une fois par raid dans le donjon). Jamais utilisée en Golden Shower
@@ -745,6 +752,30 @@ de la file, confirme les `!join` et annonce le vainqueur.
   observées correspondent à la table. La page perso affiche l'historique réel des tirages de chaque joueur.
 - **Recyclage** : bouton « Recycler » dans le coffre personnel, sélection multiple (ou par rareté), 3 golds par objet
   quelle que soit sa rareté. Les objets équipés ne sont pas recyclables ; confirmation demandée pour Épique/Légendaire.
+
+## Calendrier de l'Avent (1er au 25 décembre)
+
+À la première visite de la page joueur dans la journée, une fenêtre façon calendrier de l'Avent s'ouvre (et le bouton 🎄
+du bandeau la rouvre) : 25 portes, la case du jour brille et un clic l'ouvre. **Un jour manqué est perdu.** Les cases du
+1er et du 2 décembre 2026 (avant l'arrivée du calendrier) sont offertes avec la première case ouverte.
+
+| Jour | Récompense | Jour | Récompense |
+|---|---|---|---|
+| 1 | 500 golds | 14 | 1 200 golds |
+| 2 | 2 coffres | 15 | 4 coffres |
+| 3 | 150 émeraudes | 16 | 400 émeraudes |
+| 4 | 2 tickets de casino | 17 | 4 tickets de casino |
+| 5 | 1 clé de boss | 18 | 2 clés de boss |
+| ⭐ 6 | 1 500 golds + 3 coffres | 19 | 3 Plumes de phénix |
+| 7 | 3 Potions de vie | ⭐ 20 | 4 000 golds + 6 coffres + 500 émeraudes |
+| 8 | 800 golds | 21 | 5 coffres |
+| 9 | 3 coffres | 22 | 600 émeraudes |
+| 10 | 250 émeraudes | 23 | 5 tickets + 2 clés |
+| 11 | 3 tickets de casino | ⭐ 24 | 1 coffre doré + 10 coffres + 3 clés |
+| 12 | 1 clé de boss | 🎁 25 | **Cape de l'Avent** (exclusive) + 10 000 golds + 1 000 émeraudes + 10 tickets |
+| ⭐ 13 | 2 500 golds + 5 coffres + 1 clé | | |
+
+Ouvrir les 25 cases donne le succès « Lutin de l'Avent » (et son titre). Valeurs dans `Rules.ADVENT` (`shared/rules.js`).
 
 ## Saison de Noël (décembre)
 
