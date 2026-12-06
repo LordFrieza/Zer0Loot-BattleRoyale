@@ -386,6 +386,25 @@
       for (let k = 0; k < 4; k++) { const ph = ((t / 500) + k / 4) % 1; ctx.globalAlpha = 1 - ph; ctx.fillStyle = k % 2 ? '#ffd23f' : '#ff6a1f'; ctx.beginPath(); ctx.arc(-22 + wave + Math.sin(k * 2 + t / 200) * 3, 15 - ph * 14, 1.4, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
+    if (id === 'cape_avent') {
+      // Cape de l'Avent : bleu nuit brodé d'étoiles dorées et de flocons qui scintillent
+      ctx.save(); ctx.clip();
+      const t = performance.now();
+      const stars = [[-17, -2], [-9, 4], [-20, 9], [-4, -4], [-12, 13], [-2, 9]];
+      stars.forEach(([x, y], k) => {
+        ctx.globalAlpha = 0.55 + Math.sin(t / 260 + k * 1.9) * 0.45;
+        if (k % 2) {
+          ctx.strokeStyle = '#dff1ff'; ctx.lineWidth = 0.8;
+          for (let a = 0; a < 3; a++) { const r = a * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(r) * 2, y - Math.sin(r) * 2); ctx.lineTo(x + Math.cos(r) * 2, y + Math.sin(r) * 2); ctx.stroke(); }
+        } else {
+          ctx.fillStyle = c.trim; ctx.beginPath();
+          for (let p = 0; p < 10; p++) { const r = p % 2 ? 0.9 : 2.2; const a = -Math.PI / 2 + p * Math.PI / 5; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+          ctx.closePath(); ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
     if (id === 'manteau_abysses' || id === 'cape_conquerant') {
       ctx.save();
       ctx.clip();

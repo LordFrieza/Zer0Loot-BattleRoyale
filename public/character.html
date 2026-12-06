@@ -16,6 +16,7 @@
     <div class="right">
       <a href="/arena.html" target="_blank" class="arena-link" title="Arène en direct">📺<span class="wide-only"> Arène en direct</span></a>
       <button type="button" class="sched-chip" id="sched-chip" style="display:none"></button>
+      <button type="button" class="mail-btn advent-btn" id="advent-btn" title="Calendrier de l’Avent" style="display:none">🎄</button>
       <button type="button" class="mail-btn" id="mail-btn" title="Courrier">✉️<span class="mail-count" id="mail-count"></span></button>
       <span class="gold-chip" id="gold-chip" title="Tes golds"></span>
       <a href="#survivor" class="gold-chip emerald-chip" id="emerald-chip" title="Tes émeraudes (gagnées au Survivor, dépensées en méta-progression et à la Maison)"></a>
@@ -777,6 +778,19 @@
     </div>
   </div>
 
+  <div class="modal advent-modal" id="advent-modal">
+    <div class="modal-box advent-box">
+      <div class="advent-garland" aria-hidden="true"></div>
+      <h2>🎄 Calendrier de l’Avent</h2>
+      <p class="muted advent-sub">Une case par jour jusqu’à Noël : ouvre celle du jour, elle ne t’attendra pas demain !</p>
+      <div class="advent-grid" id="advent-grid"></div>
+      <div class="advent-info" id="advent-info"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button class="gold" id="advent-close">Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="mail-modal">
     <div class="modal-box" style="max-width:640px">
       <h2>✉️ Courrier</h2>
@@ -837,6 +851,7 @@
   <script src="/js/season.js"></script>
   <script src="/js/worldmap.js"></script>
   <script src="/js/party.js"></script>
+  <script src="/js/advent.js"></script>
   <script src="/js/character.js"></script>
   <script src="/js/schedule.js"></script>
 </body>

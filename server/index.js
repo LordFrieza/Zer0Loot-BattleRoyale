@@ -356,7 +356,7 @@ app.post('/api/chest/buy', requirePlayer, action((req) => {
   game.buyChests(req.user.character, req.body.count);
 }));
 
-app.post('/api/chest/open', requirePlayer, action((req) => game.openChest(req.user.character)));
+app.post('/api/chest/open', requirePlayer, action(withLuckPreset((req) => game.openChest(req.user.character))));
 app.post('/api/chest/open-gold', requirePlayer, action((req) => game.openGoldChest(req.user.character)));
 
 app.post('/api/recycle', requirePlayer, action((req) => game.recycle(req.user.character, req.body.itemIds)));
@@ -365,8 +365,8 @@ app.post('/api/recycle', requirePlayer, action((req) => game.recycle(req.user.ch
 
 app.post('/api/class', requirePlayer, action((req) => game.chooseClass(req.user.character, String(req.body.cls || ''))));
 
-app.post('/api/forge/fuse', requirePlayer, action((req) => game.fuse(req.user.character, req.body.itemIds)));
-app.post('/api/forge/batch', requirePlayer, action((req) => game.fuseBatch(req.user.character, req.body.rarity, req.body.count)));
+app.post('/api/forge/fuse', requirePlayer, action(withLuckPreset((req) => game.fuse(req.user.character, req.body.itemIds))));
+app.post('/api/forge/batch', requirePlayer, action(withLuckPreset((req) => game.fuseBatch(req.user.character, req.body.rarity, req.body.count))));
 
 // ---------- Casino ----------
 // Un coup de casino : le résultat est décidé ici ; un gros gain met à jour le fil diffusé à tous.
@@ -771,6 +771,10 @@ app.post('/api/unequip', requirePlayer, action((req) => {
 app.post('/api/preset/save', requirePlayer, action((req) => game.savePreset(req.user.character, req.body.name, req.body.id || null)));
 app.post('/api/preset/apply', requirePlayer, action((req) => game.applyPreset(req.user.character, String(req.body.id || ''))));
 app.post('/api/preset/delete', requirePlayer, action((req) => game.deletePreset(req.user.character, String(req.body.id || ''))));
+// ---------- Calendrier de l'Avent ----------
+app.post('/api/advent/open', requirePlayer, action((req) => game.openAdvent(req.user.character)));
+
+app.post('/api/preset/role', requirePlayer, action((req) => game.setPresetRole(req.user.character, String(req.body.id || ''), String(req.body.role || ''))));
 
 // ---------- Consommables ----------
 
@@ -968,9 +972,29 @@ function randomTechs(cls, level) {
   return pool.slice(0, Rules.techSlots(level));
 }
 
+// Au lancement d'une partie du stream : le preset Combat (ou Chance en Golden Shower) est mis d'abord, même hors ligne.
 function refreshParticipant(p) {
   const user = p.userId && db.state.users[p.userId];
-  return user ? participantFromUser(user) : p;
+  if (!user) return p;
+  const role = Rules.presetRoleForMode(battle.mode);
+  if (role && autoPresetFor(user, role)) { db.save(); pushMe(user); }
+  return participantFromUser(user);
+}
+
+// Met le preset Combat ou Chance du joueur s'il en a un (et que ce n'est pas déjà fait), et le prévient.
+function autoPresetFor(user, role) {
+  const sw = game.autoPreset(user.character, role);
+  if (sw) io.to('user:' + user.id).emit('presetSwitch', sw);
+  return sw;
+}
+
+// Action qui dépend de la Chance (ouverture de coffre, fusion à la forge) : le preset Chance est mis avant.
+function withLuckPreset(fn) {
+  return (req) => {
+    const presetSwitch = autoPresetFor(req.user, 'luck');
+    const result = fn(req);
+    return presetSwitch ? Object.assign({ presetSwitch }, result || {}) : result;
+  };
 }
 
 let botCount = 0;
@@ -1915,6 +1939,7 @@ app.post('/api/training/start', requirePlayer, (req, res) => {
     game.requireCharter(user.character);
     if (!user.character.cls) throw new Error('Choisis d\'abord une classe');
     stopTraining(user.id);
+    if (autoPresetFor(user, 'combat')) { db.save(); pushMe(user); } // preset Combat avant de calculer ses stats
     if (trainings.size >= Rules.TRAINING.maxConcurrent) throw new Error('Trop d\'entraînements en cours, réessaie dans un instant');
     // Répétition du mode Solo (Expédition, Défi des boss) ou Boss Rush en solo : sans énergie, sans récompense,
     // rien n'est compté.
@@ -2149,6 +2174,7 @@ app.post('/api/solo/start', requirePlayer, (req, res) => {
     if (solos.size >= Rules.SOLO.maxConcurrent) throw new Error('Trop de parties solo en cours, réessaie dans un instant');
     if (kind === 'boss') game.spendKey(c);
     else game.spendEnergy(c);
+    autoPresetFor(user, 'combat'); // preset Combat avant de calculer ses stats
     c.soloActive = { kind, startedAt: Date.now() };
     db.save();
 

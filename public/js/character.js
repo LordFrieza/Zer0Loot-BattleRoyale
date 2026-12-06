@@ -32,6 +32,7 @@ function render() {
   $('emerald-chip').innerHTML = `<i class="ico-emerald"></i> ${(c.emeralds || 0).toLocaleString('fr-FR')}`;
   $('ticket-chip').style.display = c.casinoTickets > 0 ? '' : 'none';
   $('ticket-chip').textContent = `🎟️ ${c.casinoTickets || 0}`;
+  Advent.update(c); // calendrier de l'Avent (décembre) : bouton du bandeau et fenêtre du jour
   $('char-name').textContent = me.twitchDisplayName || me.username;
   window.ZL_CLASS = c.cls; // pour l'affichage des objets réservés dans les animations
   // Casino : ouvert au chargement de la page (onglet mémorisé) dès que le personnage est connu
@@ -552,12 +553,22 @@ function renderPresets() {
   const c = me.character;
   $('preset-max').textContent = Rules.PRESET_MAX;
   const equippedIds = Object.fromEntries(Rules.SLOTS.map((s) => [s, c.equipment[s] ? c.equipment[s].id : null]));
+  const roles0 = c.presetRoles || {};
   const list = c.presets.map((p) => {
     const n = Object.values(p.items).filter(Boolean).length;
     const current = Rules.SLOTS.every((s) => (p.items[s] || null) === equippedIds[s]);
+    const roles = Rules.PRESET_ROLE_IDS.map((role) => {
+      const info = Rules.PRESET_ROLES[role];
+      const on = roles0[role] === p.id;
+      const tip = role === 'combat'
+        ? (on ? 'Preset Combat : mis tout seul au lancement de chaque partie. Clique pour retirer ce rôle.' : 'Utiliser comme preset Combat : il sera mis tout seul au lancement de chaque partie (stream, Solo, Entraînement)')
+        : (on ? 'Preset Chance : mis tout seul avant d’ouvrir un coffre ou de fusionner à la forge. Clique pour retirer ce rôle.' : 'Utiliser comme preset Chance : il sera mis tout seul avant d’ouvrir un coffre ou de fusionner à la forge (et en Golden Shower)');
+      return `<button class="small preset-role ${on ? 'on' : 'secondary'}" data-role="${role}" title="${tip}">${info.icon} ${on ? `Preset ${info.label}` : `Utiliser comme preset ${info.label}`}</button>`;
+    }).join('');
     return `<div class="preset ${current ? 'current' : ''}" data-id="${p.id}">
       <span class="preset-name">${current ? '✅ ' : '💾 '}${esc(p.name)}</span><span class="muted">${n} objet${n > 1 ? 's' : ''}</span>
       <button class="small" data-apply ${current ? 'disabled' : ''}>${current ? 'Équipé' : 'Équiper'}</button>
+      ${roles}
       <button class="small secondary" data-update title="Remplacer ce preset par l'équipement actuel">⟳</button>
       <button class="small secondary" data-del title="Supprimer ce preset (les objets ne sont plus protégés)">🗑</button>
     </div>`;
@@ -577,6 +588,13 @@ function renderPresets() {
       const r = await act('/api/preset/apply', { id: p.id }, 'equip');
       if (r) toast(`✅ Preset « ${r.name} » équipé${r.missing ? ` (${r.missing} objet(s) introuvable(s))` : ''}${r.locked ? ` (${r.locked} objet(s) d'une autre classe)` : ''}`);
     };
+    el.querySelectorAll('[data-role]').forEach((b) => {
+      b.onclick = async () => {
+        const info = Rules.PRESET_ROLES[b.dataset.role];
+        const r = await act('/api/preset/role', { id: p.id, role: b.dataset.role });
+        if (r) toast(r.id ? `${info.icon} « ${p.name} » est ton preset ${info.label}` : `${info.icon} « ${p.name} » n'est plus ton preset ${info.label}`);
+      };
+    });
     el.querySelector('[data-update]').onclick = async () => {
       if (!await confirmBox(`Remplacer « ${p.name} » par l'équipement actuel ?`)) return;
       if (await act('/api/preset/save', { name: p.name, id: p.id }, 'equip')) toast(`💾 Preset « ${p.name} » mis à jour`);
@@ -591,6 +609,13 @@ function renderPresets() {
 
 // Tenues sauvegardées, aussi dans le mode Solo et sur la fiche du personnage : changer d'équipement en un clic. Sur la fiche,
 // survoler une tenue montre dans le tableau des caractéristiques ce qui changerait (avant → après).
+// Icônes des rôles d'un preset (⚔️ Combat, 🍀 Chance) à côté de son nom.
+function presetRoleIcons(c, p) {
+  const roles = c.presetRoles || {};
+  const icons = Rules.PRESET_ROLE_IDS.filter((r) => roles[r] === p.id).map((r) => Rules.PRESET_ROLES[r].icon).join('');
+  return icons ? ` <span class="preset-role-icons" title="${Rules.PRESET_ROLE_IDS.filter((r) => roles[r] === p.id).map((r) => 'Preset ' + Rules.PRESET_ROLES[r].label).join(', ')}">${icons}</span>` : '';
+}
+
 function renderSoloLoadout() {
   renderLoadout('solo-loadout', false);
   renderLoadout('sheet-loadout', true);
@@ -629,7 +654,7 @@ function renderLoadout(elId, sheet) {
   const equippedIds = Object.fromEntries(Rules.SLOTS.map((s) => [s, c.equipment[s] ? c.equipment[s].id : null]));
   const chips = c.presets.map((p) => {
     const current = Rules.SLOTS.every((s) => (p.items[s] || null) === equippedIds[s]);
-    return `<button type="button" class="chip ${current ? 'active' : ''}" data-preset="${p.id}" ${current ? 'disabled' : ''} title="${current ? 'Déjà équipée' : sheet ? 'Survole pour voir les changements de stats, clique pour équiper' : 'Équiper cette tenue'}">${current ? '✅' : '💾'} ${esc(p.name)}</button>`;
+    return `<button type="button" class="chip ${current ? 'active' : ''}" data-preset="${p.id}" ${current ? 'disabled' : ''} title="${current ? 'Déjà équipée' : sheet ? 'Survole pour voir les changements de stats, clique pour équiper' : 'Équiper cette tenue'}">${current ? '✅' : '💾'} ${esc(p.name)}${presetRoleIcons(c, p)}</button>`;
   }).join('');
   box.innerHTML = `<div class="solo-loadout-head"><b>🎽 Tenue</b><span class="muted">💪 Puissance : <b>${String(c.power).replace('.', ',')}</b></span>
       <button type="button" class="small secondary" data-manage>Gérer les tenues</button></div>
@@ -1360,6 +1385,7 @@ $('mail-btn').onclick = async () => {
   }
 };
 $('mail-close').onclick = () => { $('mail-modal').classList.remove('open'); };
+Advent.init();
 // Colis du courrier (ex. chute du Père Grokk) : un clic crédite tout
 $('mail-list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-claim]');
@@ -3129,6 +3155,11 @@ const socket = io();
 WorldMap.bind(socket); // carte du monde : joueurs en direct
 window.ZLRefresh = () => refresh();
 socket.on('me', (m) => { me = m; render(); });
+// Preset Combat / Chance mis tout seul (lancement d'une partie, coffre, forge)
+socket.on('presetSwitch', (sw) => {
+  const info = Rules.PRESET_ROLES[sw.role];
+  if (info) toast(`${info.icon} Équipement passé sur ton preset ${info.label} « ${sw.name} »`);
+});
 // Tchat : la Taverne (vue complète) et la bulle flottante (vue compacte), branchées sur le même salon
 Chat.mount($('chat-full'), 'full');
 Chat.mount($('chat-pop-body'), 'bubble');
