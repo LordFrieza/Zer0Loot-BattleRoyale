@@ -23,7 +23,11 @@
   let last = 0;
 
   const myKey = () => { const me = getMe(); return me ? 'u' + me.id : null; };
-  const inGame = (f) => f && f.party && f.mode === 'party' && (f.fighters || []).some((x) => x.key === myKey());
+  // (Tournoi Looteur-Party : la fenêtre reste ouverte entre deux mini-jeux et pendant la cérémonie)
+  const isTour = (f) => !!(f && f.mode === 'partytour' && f.ptour);
+  const inGame = (f) => f && ((f.party && f.mode === 'party') || isTour(f)) && (f.fighters || []).some((x) => x.key === myKey());
+  const keepOpen = () => (isTour(frame) ? 40000 : 9000); // ms après la fin (cérémonie : les résultats et l'acclamation)
+  let cer = null; // dessin de la cérémonie du tournoi
 
   function build() {
     el = document.createElement('div');
@@ -84,10 +88,14 @@
     if (!el) return;
     if (frame && frame.party) {
       const G = Rules.PARTY.games[frame.party.game];
-      el.querySelector('#party-title').textContent = `🎉 ${G.icon} ${G.label}`;
+      const T = isTour(frame) ? frame.ptour : null;
+      el.querySelector('#party-title').textContent = T ? `🎊 Tournoi ${T.index + 1}/${T.order.length} · ${G.icon} ${G.label}` : `🎉 ${G.icon} ${G.label}`;
       el.querySelector('#party-help').textContent = `🎮 ${G.controls}`;
+    } else if (isTour(frame)) {
+      el.querySelector('#party-title').textContent = frame.ptour.ceremony ? '🎭 Tournoi Looteur-Party : la cérémonie des boss' : '🎊 Tournoi Looteur-Party';
+      el.querySelector('#party-help').textContent = frame.ptour.ceremony ? '🤞 Pourvu que les boss t\'épargnent…' : '🤫 Les points restent secrets jusqu\'à la cérémonie';
     }
-    const active = inGame(frame) && (frame.phase === 'battle' || Date.now() - endedAt < 9000);
+    const active = inGame(frame) && (frame.phase === 'battle' || Date.now() - endedAt < keepOpen());
     el.classList.toggle('open', active && !hidden);
     document.getElementById('party-back').classList.toggle('show', active && hidden);
     document.body.classList.toggle('party-on', active && !hidden);
@@ -96,8 +104,10 @@
     // musique des mini-jeux (Aquatic Race) tant qu'on joue
     const playing = inGame(frame) && frame.phase === 'battle';
     if (window.Sound && Sound.music) {
-      if (playing && !music) { music = true; Sound.music.start(0.3, 'party'); }
-      if (!playing && music) { music = false; Sound.music.stop(); }
+      const tour = isTour(frame);
+      if (tour && window.PartyTour) PartyTour.music(active ? frame : null); // (roulement de tambour, puis l'acclamation)
+      if (playing && !music && !(tour && frame.ptour.ceremony)) { music = true; Sound.music.start(0.3, 'party'); }
+      if (!playing && music && !(tour && active)) { music = false; Sound.music.stop(); if (window.PartyTour) PartyTour.music(null); }
     }
   }
   let music = false;
@@ -132,7 +142,8 @@
 
   function loop(t) {
     raf = 0;
-    if (!el || !el.classList.contains('open') || !frame || !frame.party) { if (el && inGame(frame)) raf = requestAnimationFrame(loop); return; }
+    const tourScreen = frame && isTour(frame) && !frame.party && window.PartyTour;
+    if (!el || !el.classList.contains('open') || !frame || (!frame.party && !tourScreen)) { if (el && inGame(frame)) raf = requestAnimationFrame(loop); return; }
     raf = requestAnimationFrame(loop);
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
     last = t;
@@ -140,6 +151,11 @@
     const ctx = canvas.getContext('2d');
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.clearRect(0, 0, 1280, 720);
+    if (tourScreen) {
+      // Tournoi Looteur-Party : entracte, puis la cérémonie (et les résultats, sa ligne en surbrillance)
+      if (frame.ptour.ceremony) { if (!cer) cer = PartyTour.ceremony(); cer.draw(ctx, frame, { t, me: myKey(), result: window.lastQueue && window.lastQueue.result }); } else PartyTour.board(ctx, frame, t);
+      return;
+    }
     renderer.draw(ctx, frame, { t, dt, me: myKey(), personal: true });
     if (frame.phase === 'battle') PartyDraw.hud(ctx, frame, { personal: true, me: myKey(), asym: true });
     else drawEnd(ctx);
@@ -166,10 +182,12 @@
     const was = frame;
     frame = f;
     if (f.party) {
-      if (!renderer || (f.phase === 'battle' && (!was || was.phase !== 'battle' || !was.party))) { renderer = PartyDraw.create(); hidden = false; presses = 0; lastSent = { mx: 9, my: 9, a: -1, at: 0 }; }
+      const fresh = !renderer || (f.phase === 'battle' && (!was || was.phase !== 'battle' || !was.party));
+      if (fresh) { renderer = PartyDraw.create(); if (!isTour(f) || !was || was.phase !== 'battle') hidden = false; presses = 0; lastSent = { mx: 9, my: 9, a: -1, at: 0 }; }
       renderer.events(f.events, { me: myKey() });
     }
-    if (was && was.phase === 'battle' && f.phase !== 'battle' && was.party) endedAt = Date.now();
+    if (isTour(f) && f.phase === 'battle' && (!was || was.phase !== 'battle')) { cer = null; hidden = false; }
+    if (was && was.phase === 'battle' && f.phase !== 'battle' && (was.party || isTour(was))) endedAt = Date.now();
     if (!el && inGame(f)) build();
     sync();
   }
@@ -183,6 +201,7 @@
     window.addEventListener('keyup', (e) => onKey(e, false));
     window.addEventListener('blur', () => { keys.clear(); send(true); });
     setInterval(() => { if (frame && frame.phase !== 'battle') sync(); }, 1000);
+    socket.on('queue', (q) => { if (q && q.phase !== 'ended' && q.phase !== 'battle' && frame && isTour(frame)) { endedAt = 0; sync(); } }); // (nouvelle file : la cérémonie se ferme)
   }
 
   window.Party = { init, peek: () => ({ open: !!(el && el.classList.contains('open')), game: frame && frame.party && frame.party.game, presses, dir: dir() }) };

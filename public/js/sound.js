@@ -799,6 +799,9 @@
     survivor: '/audio/survivor.mp3', // Last Battle — Cave Story (Survivor)
     worldboss: '/audio/worldboss.mp3', // World Boss : Carol of the Bells (le Père Grokk)
     party: '/audio/party.mp3', // Looteur-Party : Aquatic Race (Super Mario Galaxy)
+    partytour: '/audio/party.mp3', // Tournoi Looteur-Party : les mini-jeux (même musique)
+    ptourDrum: '/audio/party-roulement.mp3', // cérémonie du tournoi : roulement de tambour pendant les éliminations
+    ptourCheer: '/audio/party-ceremonie.mp3', // cérémonie : les boss acclament le champion (Commendation Ceremony)
   };
   // Listes de lecture : les morceaux s'enchaînent dans l'ordre, puis la liste recommence (onglet Pêche, lo-fi).
   const PLAYLISTS = {

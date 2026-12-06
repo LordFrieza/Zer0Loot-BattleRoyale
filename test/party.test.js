@@ -19,13 +19,13 @@ function start(id, players) {
 }
 const run = (S, sec, dt = 0.05) => { for (let i = 0; i < sec / dt && !S.done; i++) party.tick(S, dt); };
 
-test('[PARTY-1, PARTY-13] Looteur-Party : 10 mini-jeux de 2 min au plus, tiré au hasard à l\'ouverture (ou choisi), affiché dans la file, paris sur les jeux où l\'on s\'affronte', () => {
+test('[PARTY-1, PARTY-13] Looteur-Party : 10 mini-jeux de 2 min au plus (Runes de Simon : 5 min), tiré au hasard à l\'ouverture (ou choisi), affiché dans la file, paris sur les jeux où l\'on s\'affronte', () => {
   const M = Rules.GAME_MODES.party;
   assert.ok(M.party && !M.coop && M.minPlayers === 2);
   assert.deepStrictEqual(Rules.PARTY_GAMES, ['lasers', 'tri', 'boule', 'cuisine', 'sol', 'patate', 'runes', 'duel', 'sumo', 'chateau']);
   for (const id of Rules.PARTY_GAMES) {
     const G = P.games[id];
-    assert.ok(G.label && G.desc && G.controls && G.duration <= 120, id);
+    assert.ok(G.label && G.desc && G.controls && G.duration <= (id === 'runes' ? 300 : 120), id);
   }
   assert.deepStrictEqual(Rules.PARTY_GAMES.filter((id) => P.games[id].coop), ['cuisine', 'chateau']);
   const seen = new Set();
@@ -253,6 +253,32 @@ test('[PARTY-6] Runes de Simon : suite de 3 runes dès le départ, montrée plus
   assert.strictEqual(on, G.flash.min);
   S.d.round = 1;
   assert.strictEqual(party.GAMES.runes.flash(S)[0], G.flash.on);
+});
+
+test('[PARTY-6] Runes de Simon : 5 min, et toute la suite change quand elle passe à 6 puis à 11 runes', () => {
+  const G = P.games.runes;
+  assert.strictEqual(G.duration, 300);
+  const S = start('runes', humans(2));
+  const R = party.GAMES.runes;
+  const lens = [];
+  for (let n = S.d.seq.length; n < 12; n++) {
+    const before = [...S.d.seq];
+    S.events = [];
+    R.grow(S);
+    const len = S.d.seq.length;
+    lens.push(len);
+    assert.ok(S.d.seq.every((id, i) => i === 0 || id !== S.d.seq[i - 1]), 'jamais deux fois la même d\'affilée');
+    if (len === 6 || len === 11) {
+      assert.ok(S.d.fresh && S.events.some((e) => e.t === 'runeNew' && e.len === len), `nouvelle série à ${len}`);
+      assert.notDeepStrictEqual(S.d.seq.slice(0, len - 1), before, 'la suite n\'est plus la même');
+    } else {
+      assert.ok(!S.d.fresh);
+      assert.deepStrictEqual(S.d.seq.slice(0, len - 1), before, 'la suite s\'allonge d\'une rune');
+    }
+  }
+  assert.deepStrictEqual(lens, [4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.strictEqual(S.d.series, 3);
+  assert.ok(party.view(S).series === 3);
 });
 
 test('[PARTY-8] Défense du château : groupes de monstres et hordes toutes les 18 s', () => {

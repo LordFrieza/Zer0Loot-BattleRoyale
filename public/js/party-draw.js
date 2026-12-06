@@ -139,6 +139,7 @@
           case 'pass': snd('pPass'); fx.push({ kind: 'pass', from: e.from, to: e.to, life: 0.35 }); if (e.bonus) fx.push({ kind: 'bonus', key: e.to, text: `+${Math.round(e.bonus)} s`, life: 1.2 }); break;
           case 'beltFlip': snd('pFlip'); fx.push({ kind: 'banner', text: '🔄 LES TAPIS CHANGENT DE SENS !', color: '#ffb000', life: 2 }); break;
           case 'bomb': snd('pFuse'); break;
+          case 'runeNew': snd('pHorn'); break;
           case 'runeCheck': if (me) snd(e.wrong.includes(me) ? 'pRuneWrong' : 'pRuneOk'); else snd(e.wrong.length ? 'pRuneWrong' : 'pRuneOk'); break;
           case 'fire': snd('pFire'); break;
           case 'fake': snd('pFake'); break;
@@ -712,10 +713,10 @@
         }
         // pierre d'annonce en haut
         ctx.save(); ctx.fillStyle = 'rgba(14,10,32,.9)'; rr(ctx, 500, 104, 280, 132, 18); ctx.fill(); ctx.strokeStyle = '#9a7bff'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
-        label(ctx, `Manche ${p.round} · ${p.len} runes`, 640, 124, 15, '#cfc6ff');
+        label(ctx, `Manche ${p.round} · ${p.len} runes${p.series > 1 ? ` · série ${p.series}` : ''}`, 640, 124, 15, '#cfc6ff');
         if (p.stage === 'show') {
           const pad = p.lit && G.pads.find((x) => x.id === p.lit);
-          if (pad) { ctx.save(); ctx.fillStyle = pad.color; ctx.shadowColor = pad.color; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(640, 145); ctx.lineTo(668, 176); ctx.lineTo(640, 207); ctx.lineTo(612, 176); ctx.closePath(); ctx.fill(); ctx.restore(); emoji(ctx, GLYPH[pad.id], 640, 176, 30); } else label(ctx, 'MÉMORISEZ…', 640, 176, 24, '#fff');
+          if (pad) { ctx.save(); ctx.fillStyle = pad.color; ctx.shadowColor = pad.color; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(640, 145); ctx.lineTo(668, 176); ctx.lineTo(640, 207); ctx.lineTo(612, 176); ctx.closePath(); ctx.fill(); ctx.restore(); emoji(ctx, GLYPH[pad.id], 640, 176, 30); } else if (p.fresh) { label(ctx, '🌀 NOUVELLE SÉRIE !', 640, 168, 24, '#ff9ae0'); label(ctx, 'toute la suite a changé…', 640, 202, 14, '#fff'); } else label(ctx, 'MÉMORISEZ…', 640, 176, 24, '#fff');
         } else if (p.stage === 'play') {
           label(ctx, `RUNE N°${p.ask || p.step + 1} ?`, 640, 168, 30, '#ffd23f');
           if (p.shuffled) label(ctx, '🔀 dans le désordre !', 640, 226, 14, '#ff9ae0');
@@ -844,6 +845,9 @@
     ctx.strokeStyle = G.color; ctx.lineWidth = 2; ctx.stroke();
     ctx.restore();
     label(ctx, `${G.icon} ${G.label}`, 30, 34, 20, G.color, 'left');
+    // Tournoi Looteur-Party : n° du mini-jeu (les points restent secrets)
+    const T = frame.mode === 'partytour' && frame.ptour;
+    if (T) { ctx.save(); ctx.fillStyle = 'rgba(8,5,28,.85)'; rr(ctx, 352, 12, 150, 40, 12); ctx.fill(); ctx.strokeStyle = '#ffb0f0'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); label(ctx, `🎊 ${T.index + 1} / ${T.order.length}`, 427, 33, 17, '#ffd6f6'); }
     const urgent = p.intro <= 0 && p.left <= 10;
     label(ctx, p.intro > 0 ? 'Préparez-vous…' : p.lastBomb ? `💣 Dernière bombe !${G.survival ? ` · ${p.players.filter((x) => x.alive).length} en jeu` : ''}` : `⏱ ${Math.floor(p.left / 60)}:${String(Math.floor(p.left % 60)).padStart(2, '0')}${G.survival ? ` · ${p.players.filter((x) => x.alive).length} en jeu` : ''}`, 30, 60, 15, urgent && Math.floor(tNow / 300) % 2 ? '#ff5a5a' : '#cfc6ff', 'left');
     let lines;
@@ -859,7 +863,7 @@
       ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(20,12,48,.96)'; rr(ctx, 220, 150, 840, 420, 26); ctx.fill();
       ctx.strokeStyle = G.color; ctx.lineWidth = 4; ctx.shadowColor = G.color; ctx.shadowBlur = 24; ctx.stroke(); ctx.restore();
-      label(ctx, '🎉 LOOTEUR-PARTY', 640, 190, 22, '#ff7ad9');
+      label(ctx, T ? `🎊 TOURNOI LOOTEUR-PARTY · MINI-JEU ${T.index + 1} / ${T.order.length}` : '🎉 LOOTEUR-PARTY', 640, 190, 22, '#ff7ad9');
       label(ctx, `${G.icon} ${G.label.toUpperCase()}`, 640, 244, 46, G.color);
       wrap(ctx, G.desc, 640, 300, 740, 19, '#fff');
       label(ctx, `🎮 ${G.controls}`, 640, 420, 18, '#9ff6ff');

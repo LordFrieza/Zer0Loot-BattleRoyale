@@ -57,10 +57,11 @@ class Bets {
   }
 
   // Paris seulement dans les modes où l'on s'affronte (pas en coopération ni dans le mode bonus) ; en Looteur-Party,
-  // sur les mini-jeux où l'on s'affronte (pas sur Cuisine en folie ni la Défense du château, joués en équipe).
+  // sur les mini-jeux où l'on s'affronte (pas sur Cuisine en folie ni la Défense du château, joués en équipe) ; au
+  // Tournoi Looteur-Party, sur le champion.
   open() {
     const m = Rules.GAME_MODES[this.battle.mode];
-    if (m.party) {
+    if (m.party && !m.tour) {
       const G = Rules.PARTY.games[this.battle.partyGame];
       if (!G || G.coop) return false;
     }

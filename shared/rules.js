@@ -515,6 +515,10 @@
     { id: 'chateaugold', metric: 'pwChateau', goal: 5, name: 'Héros du royaume', desc: 'Décrocher 5 médailles d\'or en Défense du château', gold: 2000 },
     { id: 'partyall5', metric: 'partyAllWon', goal: 5, name: 'Polyvalent', desc: 'Gagner 5 mini-jeux différents de Looteur-Party', gold: 1500 },
     { id: 'partyall10', metric: 'partyAllWon', goal: 10, name: 'Touche-à-tout', desc: 'Gagner chacun des 10 mini-jeux de Looteur-Party', gold: 5000 },
+    { id: 'ptour1', metric: 'ptourGames', goal: 1, name: 'Invité d\'honneur', desc: 'Aller au bout d\'un Tournoi Looteur-Party (les 10 mini-jeux et la cérémonie)', gold: 500 },
+    { id: 'ptourpodium', metric: 'ptourPodiums', goal: 5, name: 'Habitué du podium', desc: 'Finir 5 fois dans les 3 premiers d\'un Tournoi Looteur-Party', gold: 2500 },
+    { id: 'ptourwin1', metric: 'ptourWins', goal: 1, name: 'Acclamé par les boss', desc: 'Gagner un Tournoi Looteur-Party', gold: 2000 },
+    { id: 'ptourwin5', metric: 'ptourWins', goal: 5, name: 'Idole des boss', desc: 'Gagner 5 Tournois Looteur-Party', gold: 6000 },
     { id: 'party100', metric: 'partyGames', goal: 100, name: 'Âme de la fête', desc: 'Jouer 100 parties de Looteur-Party', gold: 4000 },
     { id: 'contest1', metric: 'fishContest', goal: 1, name: 'Roi de l\'étang', desc: 'Gagner le concours de pêche du jour', gold: 500 },
     { id: 'contest10', metric: 'fishContest', goal: 10, name: 'Légende du ponton', desc: 'Gagner 10 concours de pêche du jour', gold: 3000 },
@@ -527,7 +531,7 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins',
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins', 'ptourGames', 'ptourWins', 'ptourPodiums',
     'pwLasers', 'pwTri', 'pwBoule', 'pwCuisine', 'pwSol', 'pwPatate', 'pwRunes', 'pwDuel', 'pwSumo', 'pwChateau',
     'pLaserBest', 'pTriBest', 'pTriHidden', 'pBouleCrush', 'pBouleSurvive', 'pCuisineServed', 'pSolBest', 'pPatatePass', 'pRunesBest', 'pDuelRounds', 'pDuelFast', 'pChateauKills'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
@@ -606,6 +610,10 @@
     party: {
       label: 'Looteur-Party', icon: '🎉', color: '#ff7ad9', coop: false, party: true, minPlayers: 2,
       desc: 'Un mini-jeu tiré au hasard (annoncé dans la file) où tes stats ne comptent pas : seuls tes réflexes ! Joue depuis ta fiche avec ZQSD (ou les flèches) et Espace.',
+    },
+    partytour: {
+      label: 'Tournoi Looteur-Party', icon: '🎊', color: '#ffb0f0', coop: false, party: true, tour: true, minPlayers: 2,
+      desc: 'Les 10 mini-jeux de la Looteur-Party, une fois chacun dans un ordre au hasard ! Chacun rapporte des points secrets selon ta place. À la fin, grande cérémonie sur la scène de Lilith : les boss éliminent les moins bons un par un… et acclament le champion. Plus tu finis haut, plus tu gagnes !',
     },
     gold: {
       label: 'Golden Shower', icon: '🪙', color: '#ffd23f', coop: false, bonus: true, minPlayers: 1,
@@ -1273,12 +1281,13 @@
         },
       },
       runes: {
-        label: 'Runes de Simon', icon: '🔮', color: '#9a7bff', duration: 110, survival: true, lives: 3,
-        controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur celle qu\'on te demande : dans l\'ordre au début, puis dans le désordre à partir de la 3e manche (« rune n°4 ? »). Trois erreurs et c\'est fini !',
+        label: 'Runes de Simon', icon: '🔮', color: '#9a7bff', duration: 300, survival: true, lives: 3,
+        controls: 'ZQSD : courir sur la bonne rune', desc: 'Mémorise la suite de runes qui s\'allument, puis cours sur celle qu\'on te demande : dans l\'ordre au début, puis dans le désordre à partir de la 3e manche (« rune n°4 ? »). À 6 runes puis à 11 runes, toute la suite change : nouvelle série à apprendre ! Trois erreurs et c\'est fini !',
         pads: [{ id: 'feu', label: 'Feu', color: '#ff5a3a', x: 330, y: 250 }, { id: 'eau', label: 'Eau', color: '#3aa8ff', x: 950, y: 250 }, { id: 'terre', label: 'Terre', color: '#4ccf5a', x: 330, y: 560 }, { id: 'foudre', label: 'Foudre', color: '#ffd23f', x: 950, y: 560 }],
         padRadius: 95,
         startLength: 3, // la suite commence à 3 runes et s'allonge d'une rune par manche
         shuffleFrom: 3, // à partir de la 3e manche, les runes sont demandées dans le désordre
+        newSeriesEvery: 5, // quand la suite passe à 6, 11, 16… runes, elle est entièrement retirée (série inconnue)
         flash: { on: 0.5, off: 0.14, faster: 0.03, min: 0.32 }, // secondes d'allumage (de plus en plus courtes) et de pause
         window: [4.6, 3, 0.12], // secondes pour rejoindre une rune : départ, minimum, baisse par manche
       },
@@ -1311,7 +1320,7 @@
    */
   // Succès de la Looteur-Party : mini-jeu de chaque compteur (« party » = tout le mode), pour le filtre de l'onglet Succès
   const PARTY_METRIC_GAME = {
-    partyGames: 'party', partyWins: 'party', partyAllWon: 'party',
+    partyGames: 'party', partyWins: 'party', partyAllWon: 'party', ptourGames: 'party', ptourWins: 'party', ptourPodiums: 'party',
     pLaserBest: 'lasers', pTriBest: 'tri', pTriHidden: 'tri', pBouleCrush: 'boule', pBouleSurvive: 'boule', pCuisineServed: 'cuisine',
     pSolBest: 'sol', pPatatePass: 'patate', pRunesBest: 'runes', pDuelRounds: 'duel', pDuelFast: 'duel', pChateauKills: 'chateau',
   };
@@ -1345,6 +1354,55 @@
   function partyReward(rank, medal = null) {
     if (medal) return { ...PARTY.rewards.coop[medal] };
     return { ...(PARTY.rewards.places[rank - 1] || PARTY.rewards.others) };
+  }
+
+  /*
+   * Tournoi Looteur-Party (mode `partytour`) : les 10 mini-jeux une fois chacun, dans un ordre tiré au hasard. Aucun
+   * mini-jeu ne rapporte de récompense : chacun donne des points selon la place (ex aequo : mêmes points ; en coopération,
+   * la place selon sa propre contribution), cachés jusqu'à la fin de la cérémonie. Classement final : points, puis
+   * victoires de mini-jeux, puis somme des places (la plus petite), puis au hasard — chacun a sa propre place.
+   * Cérémonie sur la scène du théâtre de Lilith : les joueurs alignés, puis les boss viennent éliminer les moins bons un par
+   * un (le dernier d'abord), chacun à sa façon ; il reste le champion, que tous les boss entourent… et lancent en l'air
+   * pour l'acclamer, pendant que les résultats s'affichent. Récompense de plus en plus grande selon la place.
+   */
+  const PARTY_TOUR = {
+    intro: 7, // s : présentation du tournoi (l'ordre des 10 mini-jeux)
+    break: 7, // s entre deux mini-jeux
+    points: [12, 9, 7, 5, 4, 3, 2], // points de la 1re à la 7e place d'un mini-jeu, puis 1 point
+    otherPoints: 1,
+    ceremony: {
+      intro: 5, // les joueurs entrent sur scène et s'alignent
+      total: 80, per: [2.2, 5], // durée visée des éliminations ; secondes par élimination (au moins, au plus)
+      surround: 5, zoom: 3.5, reveal: 2.5, // les boss entourent le champion, zoom inquiétant, puis acclamation (résultats à +2,5 s)
+      // l'ordre de passage des boss (Grokk écrase, Grignotor mange, Pyrax brûle, le Magicien foudroie, la Liche gèle,
+      // Maexxna emmaillote, Ether emporte, Lilith griffe, Daedra embrase)
+      bosses: ['troll', 'mimic', 'dragon', 'sorcier', 'liche', 'maexxna', 'ether', 'lilith', 'daedra'],
+    },
+    rewards: {
+      places: [
+        { xp: 5000, gold: 1000, chests: 25 }, { xp: 4000, gold: 800, chests: 20 }, { xp: 3300, gold: 650, chests: 16 },
+        { xp: 2800, gold: 550, chests: 13 }, { xp: 2400, gold: 450, chests: 11 }, { xp: 2100, gold: 400, chests: 10 }, { xp: 1900, gold: 350, chests: 9 },
+      ],
+      others: { xp: 1500, gold: 250, chests: 7 },
+    },
+  };
+  const partyTourPoints = (rank) => PARTY_TOUR.points[rank - 1] || PARTY_TOUR.otherPoints;
+  const partyTourReward = (place) => ({ ...(PARTY_TOUR.rewards.places[place - 1] || PARTY_TOUR.rewards.others) });
+  // Classement final : rows = [{ key, points, wins, rankSum }] → la même liste triée, place 1, 2, 3… (rnd départage)
+  function partyTourStandings(rows, rnd = Math.random) {
+    const tie = new Map(rows.map((r) => [r.key, rnd()]));
+    return [...rows]
+      .sort((a, b) => b.points - a.points || b.wins - a.wins || a.rankSum - b.rankSum || tie.get(a.key) - tie.get(b.key))
+      .map((r, i) => ({ ...r, place: i + 1 }));
+  }
+  // Durées de la cérémonie pour n joueurs : début de chaque élimination, puis entourage, acclamation, résultats
+  function partyTourTimeline(n) {
+    const C = PARTY_TOUR.ceremony;
+    const kills = Math.max(0, n - 1);
+    const per = kills ? Math.min(C.per[1], Math.max(C.per[0], C.total / kills)) : 0;
+    const surround = C.intro + kills * per + 0.6;
+    const cheer = surround + C.surround + C.zoom;
+    return { intro: C.intro, per, kills, killAt: (k) => C.intro + k * per, surround, zoom: surround + C.surround, cheer, reveal: cheer + C.reveal };
   }
 
   /*
@@ -4407,7 +4465,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_TOUR, partyTourPoints, partyTourReward, partyTourStandings, partyTourTimeline, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

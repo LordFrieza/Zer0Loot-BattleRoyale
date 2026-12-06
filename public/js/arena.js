@@ -464,6 +464,7 @@
           setTimeout(() => Sound.play('roar', true), Math.max(0, fanfare * 1000 - 300));
         }
       } else if (prev.phase === 'battle' && q.phase !== 'battle') {
+        if (q.mode === 'partytour' && q.phase === 'ended') return; // (la musique de la cérémonie continue pendant les résultats)
         Sound.music.stop();
         const r = q.result;
         if (q.phase !== 'ended' || !r) return;
@@ -471,6 +472,7 @@
         else if (r.mode === 'boss' || ((r.mode === 'dungeon' || r.mode === 'rush') && !r.reward)) setTimeout(() => Sound.play('defeat'), 350);
         else setTimeout(() => Sound.play('victory'), 350);
       }
+      if (window.PartyTour && PartyTour.track && !(q.mode === 'partytour' && (q.phase === 'battle' || q.phase === 'ended'))) PartyTour.music(null);
       if (q.phase === 'queue' && prev.phase !== 'queue') { Sound.play('queueOpen'); Sound.music.preload(q.mode); }
       else if (q.phase === 'queue' && q.participants.length > prev.participants.length) {
         const now = performance.now();
@@ -479,9 +481,14 @@
     }
 
     onFrame(f) {
-      if (f.party) { // Looteur-Party : effets des mini-jeux
-        if (!this.partyR || (this.frame && this.frame.phase !== 'battle' && f.phase === 'battle')) this.partyR = PartyDraw.create();
+      if (f.party) { // Looteur-Party : effets des mini-jeux (un nouveau dessinateur à chaque mini-jeu du tournoi)
+        if (!this.partyR || (this.frame && this.frame.phase !== 'battle' && f.phase === 'battle') || (f.events || []).some((e) => e.t === 'ptGame')) this.partyR = PartyDraw.create();
         this.partyR.events(f.events);
+      }
+      if (f.mode === 'partytour' && window.PartyTour) { // Tournoi Looteur-Party : cérémonie et sa musique
+        if (f.ptour && f.ptour.ceremony && (!this.ptCer || f.ptour.ceremony.t < this.ptCerT)) this.ptCer = PartyTour.ceremony();
+        this.ptCerT = f.ptour && f.ptour.ceremony ? f.ptour.ceremony.t : 0;
+        PartyTour.music(f);
       }
       if (f.phase === 'battle' && (!this.frame || this.frame.phase !== 'battle')) {
         this.disp.clear(); this.feed = []; this.floaters = []; this.sparks = [];
@@ -948,6 +955,10 @@
 
       if (phase === 'ended' && this.queue.result && this.queue.result.mode === 'tourney') {
         this.drawResult(t); // (l'arbre occupe tout l'écran)
+      } else if ((phase === 'battle' || phase === 'ended') && this.frame && this.frame.mode === 'partytour' && this.frame.ptour && !this.frame.party && window.PartyTour) {
+        // Tournoi Looteur-Party : présentation / entracte, puis la cérémonie des boss et les résultats
+        if (this.frame.ptour.ceremony && this.ptCer) this.ptCer.draw(ctx, this.frame, { t, result: this.queue.result });
+        else PartyTour.board(ctx, this.frame, t);
       } else if ((phase === 'battle' || phase === 'ended') && this.frame && this.frame.party && this.partyR) {
         // Looteur-Party : le mini-jeu (vue d'ensemble), puis le classement
         this.partyR.draw(ctx, this.frame, { t, dt });

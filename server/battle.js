@@ -88,6 +88,7 @@ class Battle extends EventEmitter {
       diffVote: this.publicDiffVote(),
       bossDiff: this.mode === 'boss' && !this.solo && (this.phase === 'battle' || this.phase === 'ended') ? this.bossDiff : undefined,
       party: this.mode === 'party' ? this.partyGame : undefined, // mini-jeu tiré à l'ouverture de la file
+      ptour: this.publicPartyTour(), // Tournoi Looteur-Party : ordre des mini-jeux (jamais les points avant la fin)
     };
   }
 
@@ -107,6 +108,7 @@ class Battle extends EventEmitter {
     // Looteur-Party : le mini-jeu choisi par l'admin (3e paramètre), sinon tiré au hasard
     this.partyGame = mode === 'party' ? (Rules.PARTY.games[bossId] ? bossId : Rules.PARTY_GAMES[Math.floor(Math.random() * Rules.PARTY_GAMES.length)]) : null;
     this.party = null;
+    this.ptour = null;
     this.rush = null;
     this.stopLoop();
     this.emit('cleared'); // la bataille précédente n'aura pas lieu : paris remboursés
@@ -148,6 +150,7 @@ class Battle extends EventEmitter {
     this.rush = null;
     this.tourney = null;
     this.party = null;
+    this.ptour = null;
     this.webs = [];
     this.slams = [];
     this.result = null;
@@ -298,6 +301,8 @@ class Battle extends EventEmitter {
       this.setupWorldBoss();
     } else if (this.mode === 'party') {
       this.party = party.create(this.partyGame, this.players); // (les stats ne servent pas)
+    } else if (this.mode === 'partytour') {
+      this.setupPartyTour();
     } else if (this.mode === 'rush') {
       this.setupRush();
     } else {
@@ -2011,6 +2016,7 @@ class Battle extends EventEmitter {
     else if (this.mode === 'tourney' && this.tourney.stage !== 'fight') this.tickTourneyStage(dt);
     else if (this.mode === 'gold') this.tickGold(dt);
     else if (this.mode === 'party') this.tickParty(dt);
+    else if (this.mode === 'partytour') this.tickPartyTour(dt);
     else this.tickFight(dt);
     this.tally();
     this.emit('frame', this.frame());
@@ -2478,10 +2484,125 @@ class Battle extends EventEmitter {
     if (S.done) this.finishParty();
   }
 
-  // Entrée d'un joueur (socket `party:in`) pendant la partie
+  // Entrée d'un joueur (socket `party:in`) pendant la partie (ou un mini-jeu du Tournoi Looteur-Party)
   partyInput(key, msg) {
-    if (this.phase !== 'battle' || this.mode !== 'party' || !this.party) return false;
+    if (this.phase !== 'battle' || (this.mode !== 'party' && this.mode !== 'partytour') || !this.party) return false;
     return party.input(this.party, key, msg);
+  }
+
+  // ---------- Tournoi Looteur-Party (Rules.PARTY_TOUR) ----------
+
+  // Les 10 mini-jeux dans un ordre au hasard ; présentation, puis un mini-jeu à la fois (entractes entre deux)
+  setupPartyTour() {
+    const T = Rules.PARTY_TOUR;
+    const order = [...Rules.PARTY_GAMES];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    this.ptour = { order, index: -1, stage: 'intro', stageT: T.intro, played: [], score: {}, ceremony: null };
+    for (const p of this.players) this.ptour.score[p.key] = { points: 0, wins: 0, rankSum: 0 };
+    this.party = null;
+    this.partyGame = order[0];
+  }
+
+  tickPartyTour(dt) {
+    const T = this.ptour;
+    if (T.stage === 'game') {
+      const S = this.party;
+      party.tick(S, dt);
+      if (S.events.length) { this.events.push(...S.events); S.events = []; }
+      if (S.done) this.endPartyTourGame();
+    } else if (T.stage === 'intro' || T.stage === 'break') {
+      T.stageT -= dt;
+      if (T.stageT <= 0) this.startPartyTourGame();
+    } else if (T.stage === 'ceremony') {
+      const C = T.ceremony;
+      C.t += dt;
+      // les éliminations par les boss (annoncées une à une : le moins bon d'abord)
+      while (C.next < C.order.length && C.t >= C.line.killAt(C.next)) {
+        this.events.push({ t: 'ptKill', key: C.order[C.next], boss: C.bosses[C.next], i: C.next });
+        C.next += 1;
+      }
+      if (!C.cheered && C.t >= C.line.cheer) { C.cheered = true; this.events.push({ t: 'ptCheer', key: C.winner }); }
+      if (C.t >= C.line.reveal) this.finishPartyTour();
+    }
+  }
+
+  startPartyTourGame() {
+    const T = this.ptour;
+    T.index += 1;
+    this.partyGame = T.order[T.index];
+    this.party = party.create(this.partyGame, this.players);
+    T.stage = 'game';
+    this.events.push({ t: 'ptGame', game: this.partyGame, i: T.index });
+    this.changed();
+  }
+
+  // Fin d'un mini-jeu : points selon la place (cachés), puis entracte ou cérémonie
+  endPartyTourGame() {
+    const T = this.ptour;
+    const r = party.result(this.party);
+    for (const row of r.ranking) {
+      const s = T.score[row.key];
+      if (!s) continue;
+      s.points += Rules.partyTourPoints(row.rank);
+      s.rankSum += row.rank;
+      if (row.rank === 1) s.wins += 1;
+    }
+    T.played.push({ game: r.game, ranking: r.ranking.map((x) => ({ key: x.key, rank: x.rank, score: x.score, stats: x.stats })), coop: r.coop ? { medal: r.coop.medal } : null });
+    this.party = null;
+    for (const p of this.players) { p.alive = true; p.inp = { mx: 0, my: 0, a: 0 }; }
+    if (T.index + 1 < T.order.length) { T.stage = 'break'; T.stageT = Rules.PARTY_TOUR.break; this.changed(); return; }
+    this.startPartyTourCeremony();
+  }
+
+  startPartyTourCeremony() {
+    const T = this.ptour;
+    const C = Rules.PARTY_TOUR.ceremony;
+    const rows = this.players.map((p) => ({ key: p.key, name: p.name, ...T.score[p.key] }));
+    T.standings = Rules.partyTourStandings(rows);
+    const worstFirst = [...T.standings].reverse();
+    const start = Math.floor(Math.random() * C.bosses.length);
+    const order = worstFirst.slice(0, -1).map((r) => r.key);
+    T.ceremony = {
+      t: 0, next: 0, cheered: false, order, winner: T.standings[0].key, line: Rules.partyTourTimeline(this.players.length),
+      bosses: order.map((_, i) => C.bosses[(start + i) % C.bosses.length]),
+      lineup: [...this.players].sort(() => Math.random() - 0.5).map((p) => p.key), // ordre sur scène : au hasard (rien ne trahit le classement)
+    };
+    T.stage = 'ceremony';
+    for (const p of this.players) p.alive = true;
+    this.changed();
+  }
+
+  finishPartyTour() {
+    const T = this.ptour;
+    this.stopLoop();
+    this.phase = 'ended';
+    const ranking = T.standings.map((s) => ({
+      place: s.place, rank: s.place, key: s.key, name: s.name, points: s.points, wins: s.wins,
+      games: Object.fromEntries(T.played.map((g) => { const row = g.ranking.find((x) => x.key === s.key); return [g.game, row ? row.rank : null]; })),
+    }));
+    this.result = { mode: 'partytour', label: Rules.GAME_MODES.partytour.label, games: T.order, ranking, winner: ranking[0] ? ranking[0].key : null };
+    this.emit('partyTourEnd', this.result, this.players, T.played);
+    this.changed();
+  }
+
+  // Vue publique (file) : l'ordre des mini-jeux et l'avancée ; jamais les points avant la fin
+  publicPartyTour() {
+    if (this.mode !== 'partytour' || !this.ptour) return undefined;
+    const T = this.ptour;
+    return { order: T.order, index: T.index, stage: T.stage };
+  }
+
+  // Ce que voient l'arène et les joueurs (frame.ptour)
+  partyTourView() {
+    const T = this.ptour;
+    if (!T) return null;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const v = { stage: T.stage, order: T.order, index: T.index, left: T.stage === 'intro' || T.stage === 'break' ? r1(Math.max(0, T.stageT)) : null, next: T.order[T.index + 1] || null };
+    if (T.ceremony) {
+      const C = T.ceremony;
+      v.ceremony = { t: Math.round(C.t * 100) / 100, order: C.order, bosses: C.bosses, winner: C.winner, lineup: C.lineup, n: this.players.length };
+    }
+    return v;
   }
 
   finishParty() {
@@ -3579,6 +3700,7 @@ class Battle extends EventEmitter {
         ? { id: w.id, ring: true, x: Math.round(w.x), y: Math.round(w.y), r: w.r, w: w.w, left: Math.round((w.until - this.time) * 10) / 10 }
         : { id: w.id, x1: Math.round(w.x1), y1: Math.round(w.y1), x2: Math.round(w.x2), y2: Math.round(w.y2), w: w.w, left: Math.round((w.until - this.time) * 10) / 10 })) : undefined,
       party: this.party ? party.view(this.party) : null,
+      ptour: this.mode === 'partytour' ? this.partyTourView() : undefined,
       gold: this.gold ? {
         chests: this.gold.chests.map((c) => ({ id: c.id, x: Math.round(c.x), y: Math.round(c.y), fall: Math.max(0, Math.round((c.land - this.time) * 100) / 100) })),
         items: this.gold.items.map((c) => ({ id: c.id, kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), fall: Math.max(0, Math.round((c.land - this.time) * 100) / 100) })),

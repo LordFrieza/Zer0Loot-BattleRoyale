@@ -687,11 +687,23 @@ const runes = {
   setup(S) {
     const G = P.games.runes;
     for (const p of S.players) { p.lives = G.lives; p.x = 640 + rnd(-60, 60); p.y = 405 + rnd(-40, 40); }
-    S.d = { seq: [], round: 1, stage: 'show', stageT: 0, step: 0, lit: null, check: null };
+    S.d = { seq: [], round: 1, stage: 'show', stageT: 0, step: 0, lit: null, check: null, series: 1, fresh: false };
     for (let i = 0; i < G.startLength; i++) this.lengthen(S);
   },
   // jamais deux fois la même rune d'affilée (sinon on ne voit pas qu'elle s'est rallumée)
   lengthen(S) { const last = S.d.seq[S.d.seq.length - 1]; S.d.seq.push(pick(P.games.runes.pads.filter((x) => x.id !== last)).id); },
+  // Manche suivante : une rune de plus ; à 6, 11, 16… runes, toute la suite est retirée (nouvelle série que personne ne connaît)
+  grow(S) {
+    const d = S.d;
+    const len = d.seq.length + 1;
+    const every = P.games.runes.newSeriesEvery;
+    d.fresh = !!every && len > every && (len - 1) % every === 0;
+    if (!d.fresh) { this.lengthen(S); return; }
+    const old = d.seq.join();
+    do { d.seq = []; for (let i = 0; i < len; i++) this.lengthen(S); } while (d.seq.slice(0, len - 1).join() === old);
+    d.series += 1;
+    S.events.push({ t: 'runeNew', len, series: d.series });
+  },
   window: (S) => Math.max(P.games.runes.window[1], P.games.runes.window[0] - S.d.round * P.games.runes.window[2]),
   // Ordre dans lequel les runes sont demandées : dans l'ordre, puis dans le désordre à partir de la 3e manche
   order(S) {
@@ -735,7 +747,7 @@ const runes = {
     } else if (d.stage === 'check' && d.stageT >= 0.7) {
       d.check = null;
       d.step += 1;
-      if (d.step >= d.seq.length) { d.round += 1; this.lengthen(S); d.stage = 'show'; d.stageT = -0.8; } else { d.stage = 'play'; d.stageT = 0; }
+      if (d.step >= d.seq.length) { d.round += 1; this.grow(S); d.stage = 'show'; d.stageT = d.fresh ? -2 : -0.8; } else { d.stage = 'play'; d.stageT = 0; }
     }
     for (const p of aliveOf(S)) {
       if (p.bot) this.bot(S, p);
@@ -769,6 +781,7 @@ const runes = {
       done: d.stage === 'play' || d.stage === 'check' ? d.order.slice(0, d.step).map((i) => d.seq[i]) : [],
       ask: (d.stage === 'play' || d.stage === 'check') && d.order ? d.order[d.step] + 1 : null, // n° de la rune demandée dans la suite
       shuffled: !!d.shuffled,
+      fresh: !!d.fresh, series: d.series, // nouvelle série (toute la suite a changé)
     };
   },
 };

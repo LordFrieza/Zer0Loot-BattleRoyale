@@ -44,6 +44,11 @@
         const RD = d.difficulty && Rules.BOSS_RAID_DIFF[d.difficulty];
         return boss ? `${boss.icon} ${boss.short}${RD ? ` (${RD.label})` : ''}${e.outcome === 'win' ? ' vaincu' : ` : il lui restait ${d.bossHp} % de vie`}` : '';
       }
+      case 'party': {
+        const G = Rules.PARTY.games[d.party];
+        return G ? `${G.icon} ${G.label} · ${d.medal ? `${Rules.PARTY.medals[d.medal].icon} médaille ${Rules.PARTY.medals[d.medal].label.toLowerCase()}` : `${d.rank === 1 ? '🏆 ' : ''}${d.rank || '?'}ᵉ`}` : '';
+      }
+      case 'partytour': return `${d.rank === 1 ? '🏆 Champion · ' : `${d.rank || '?'}ᵉ${e.total ? ` sur ${e.total}` : ''} · `}${d.points || 0} points · ${d.wins || 0} mini-jeu${d.wins > 1 ? 'x' : ''} gagné${d.wins > 1 ? 's' : ''}`;
       case 'dungeon': return `🏰 Salle ${d.room || 0} atteinte`;
       case 'rush': return `💀 ${d.killed || 0} boss vaincu${d.killed > 1 ? 's' : ''} ${(d.defeated || []).map((id) => (Rules.BOSSES[id] || {}).icon || '').join('')}`;
       case 'expedition': return `🕳️ Profondeur ${d.depth || 0}${d.relics ? ` · 🔮 ${d.relics} relique${d.relics > 1 ? 's' : ''}` : ''}${d.abandoned ? ' · remonté' : ''}`;

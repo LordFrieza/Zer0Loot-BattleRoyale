@@ -471,7 +471,7 @@ de la file, confirme les `!join` et annonce le vainqueur.
     à l'ouverture de la file (et annoncé dedans) ou choisi par l'admin. Au lancement, une fenêtre de jeu s'ouvre sur la
     fiche de chaque participant : **ZQSD / flèches** pour bouger, **Espace / E** pour l'action (joystick et bouton sur
     téléphone ; bouton « ⛶ Plein écran », touche F ou double-clic pour jouer en grand) ; l'arène montre la vue d'ensemble.
-    Chaque jeu a son décor animé et ses sons. Dix mini-jeux de 2 min au plus :
+    Chaque jeu a son décor animé et ses sons. Dix mini-jeux de 2 min au plus (5 min pour les Runes de Simon) :
     🔴 **Laser mortel** (esquiver les lasers par leur ouverture, dernier debout), 📦 **Tapis trieur** (les cadeaux dans la
     hotte, les monstres dans la cage, sur un tapis rapide ; dans les 30 dernières secondes des monstres se cachent dans les
     paquets — un bras, une queue, une aile ou des yeux dépassent ; ton tapis s'agrandit, puis tous les scores à la fin),
@@ -480,8 +480,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     dalles s'usent et s'effondrent), 💣 **Patate chaude** (la bombe passe au contact et chaque passe rallonge la mèche de
     3 s ; tapis roulants qui changent de sens toutes les 10 s, chemins pavés plus rapides et caisses sur la place ; à la
     fin du temps, la partie se termine avec la **dernière bombe**, quand elle explose),
-    🔮 **Runes de Simon** (une suite d'au moins 3 runes montrée vite, puis le temps de courir dessus ; dans le désordre à
-    partir de la 3e manche ; 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
+    🔮 **Runes de Simon** (5 min au plus : une suite d'au moins 3 runes montrée vite, puis le temps de courir dessus ; dans
+    le désordre à partir de la 3e manche ; à 6 runes puis à 11, **toute la suite change** : nouvelle série ; 3 vies), 🤠 **Dégaine !** (méfie-toi des faux signaux, puis presse la touche affichée avant les autres ;
     dernière manche ×2), 🥋 **Sumo glissant** (pousser les autres hors du ring qui rétrécit), 🏰 **Défense du château**
     (coopération contre des groupes de monstres et des hordes). Récompenses : 1er 500 XP, 100 golds, 3 coffres ; 2e 350 XP, 70 golds,
     2 coffres ; 3e 250 XP, 50 golds, 1 coffre ; les autres 150 XP et 25 golds. En coopération, selon la médaille de
@@ -492,6 +492,34 @@ de la file, confirme les `!join` et annonce le vainqueur.
     bombe, manches de runes, tirs éclair, monstres abattus) et son skin d'exploit : visière laser, gants du trieur, casque
     à pointes, toque de chef, patins à glace, cape de l'artificier, masque runique, chapeau du shérif, mawashi du
     yokozuna, armure des remparts. Gagner les 10 mini-jeux donne « Touche-à-tout » et la légendaire aura de la fête.
+  - **🎊 Tournoi Looteur-Party** (dès 2 joueurs, bots compris) : les **10 mini-jeux, chacun une fois, dans un ordre
+    tiré au hasard** (présentation de 7 s, puis 7 s d'entracte entre deux jeux avec le tableau des jeux joués et le
+    suivant). Aucun mini-jeu ne rapporte de récompense : chacun donne des **points secrets** selon la place (1er 12, 2e 9,
+    3e 7, 4e 5, 5e 4, 6e 3, 7e 2, les suivants 1 ; ex aequo : mêmes points ; en coopération, selon le
+    score personnel de chacun). Les points ne sont **jamais montrés** avant la toute fin. Classement final : points, puis mini-jeux gagnés,
+    puis somme des places, puis au hasard. Ensuite, la **cérémonie** sur la scène du théâtre de Lilith : tous les joueurs
+    alignés, puis les boss arrivent un par un et éliminent le **moins bon d'abord**, jusqu'au 2e (Grokk l'écrase de tout
+    son poids, Grignotor le gobe, Pyrax le brûle, le Magicien le change en grenouille, la Liche le gèle, Maexxna
+    l'emporte dans un cocon, Ether lui prend son âme, Lilith le griffe, Daedra le carbonise) ; une tombe garde sa place.
+    Il en reste un : les boss l'entourent lentement, zoom inquiétant… puis ils le lancent en l'air en boucle pour
+    l'acclamer, et le **tableau des résultats** apparaît en transparence. Durée : 15 à 20 min. Récompenses selon la place
+    (même les derniers gagnent) :
+
+    | Place | XP | Golds | Coffres |
+    |---|---|---|---|
+    | 1re | 5000 | 1000 | 25 |
+    | 2e | 4000 | 800 | 20 |
+    | 3e | 3300 | 650 | 16 |
+    | 4e | 2800 | 550 | 13 |
+    | 5e | 2400 | 450 | 11 |
+    | 6e | 2100 | 400 | 10 |
+    | 7e | 1900 | 350 | 9 |
+    | suivants | 1500 | 250 | 7 |
+
+    **Paris** sur le champion pendant la file. Pas de potion consommée. Chaque mini-jeu joué compte pour les succès de la
+    Looteur-Party (parties, victoires, records). Succès du tournoi : « Invité d'honneur » (1 tournoi), « Habitué du
+    podium » (5 podiums), « Acclamé par les boss » (1 victoire), « Idole des boss » (5 victoires). Musique : roulement de
+    tambour pendant les éliminations, « Commendation Ceremony » dès que les boss acclament le champion.
   - **Tournoi** (dès 2 joueurs, 32 au plus) : un **tableau à élimination directe**. Les combattants sont classés par
     puissance et appariés dans l'ordre (les plus forts ensemble, les plus faibles ensemble) ; avec un nombre impair, les
     trois plus faibles se départagent dans un **1v1v1** (même règle aux tours suivants : 7 joueurs → 2 duels + 1v1v1, puis
@@ -775,6 +803,8 @@ jouées en boucle pendant le combat, une par mode :
 | Raid de Donjon | Mattashi — « The Final Battle » (Epic 8-Bit Orchestral Battle) | `donjon.mp3` |
 | Ruée vers l'or | « YV Remix » | `ruee.mp3` |
 | Looteur-Party (tous les mini-jeux) | « Aquatic Race » (Super Mario Galaxy) | `party.mp3` |
+| Tournoi Looteur-Party : éliminations de la cérémonie | « Drum Roll Sound Effect » | `party-roulement.mp3` |
+| Tournoi Looteur-Party : acclamation et résultats | « Commendation Ceremony » (Mario Kart: Double Dash!!) | `party-ceremonie.mp3` |
 | World Boss (le Père Grokk) | « Carol of the Bells » | `worldboss.mp3` |
 
 Le Roi de la Colline, la Guerre des clans et le Tournoi reprennent la musique du Battle Royale.

@@ -2895,10 +2895,12 @@ function renderQueue() {
     tickCountdown();
   } else if (queue.phase === 'queue') {
     const QP = queue.mode === 'party' && Rules.PARTY.games[queue.party];
-    box.innerHTML = `<div class="row"><b style="font-size:18px">${QP ? `🎉 Looteur-Party : ${QP.icon} ${esc(QP.label)}` : '⚔️ La file est ouverte !'}</b>
+    const QT = queue.mode === 'partytour';
+    box.innerHTML = `<div class="row"><b style="font-size:18px">${QP ? `🎉 Looteur-Party : ${QP.icon} ${esc(QP.label)}` : QT ? '🎊 Tournoi Looteur-Party : les 10 mini-jeux !' : '⚔️ La file est ouverte !'}</b>
       <span class="countdown" id="cd"></span><span class="muted">${n} combattant(s) inscrit(s)</span><span class="spacer"></span>
       ${inQueue ? '<b class="up">✅ Tu es inscrit !</b>' : '<span class="muted">Tape <b>!join</b> sur le stream ou</span> <button id="join">Rejoindre</button>'}</div>`;
     if (QP) box.insertAdjacentHTML('beforeend', `<div class="muted" style="margin-top:4px">${esc(QP.desc)} 🎮 ${esc(QP.controls)} — la fenêtre de jeu s'ouvre ici au lancement.</div>`);
+    if (QT) box.insertAdjacentHTML('beforeend', `<div class="muted" style="margin-top:4px">${esc(Rules.GAME_MODES.partytour.desc)} 🎮 ZQSD / flèches + Espace — la fenêtre de jeu s'ouvre ici au lancement.</div>`);
     if ($('join')) $('join').onclick = () => act('/api/queue/join', {}, 'join');
     if (queue.diffVote) renderDiffVote(box);
     tickCountdown();
@@ -2909,13 +2911,15 @@ function renderQueue() {
     const ev = queue.event && Rules.BATTLE_EVENTS[queue.event];
     const QB = Rules.BOSSES[queue.boss];
     const QPB = queue.mode === 'party' && Rules.PARTY.games[queue.party];
-    const what = QPB ? `🎉 Looteur-Party en cours : ${QPB.icon} ${QPB.label} !` : queue.mode === 'worldboss' ? '🎅 World Boss en cours : tout le monde contre le Père Grokk !' : queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
+    const QT = queue.mode === 'partytour' && queue.ptour;
+    const what = QPB ? `🎉 Looteur-Party en cours : ${QPB.icon} ${QPB.label} !` : QT ? (QT.stage === 'ceremony' ? '🎭 Tournoi Looteur-Party : la cérémonie des boss commence…' : `🎊 Tournoi Looteur-Party en cours : mini-jeu ${Math.max(1, QT.index + 1)} / ${QT.order.length} !`) : queue.mode === 'worldboss' ? '🎅 World Boss en cours : tout le monde contre le Père Grokk !' : queue.mode === 'gold' ? '🪙 Golden Shower en cours : il pleut des pièces !' : queue.mode === 'clans' ? '⚔️ Guerre des clans en cours !' : queue.mode === 'koth' ? '👑 Roi de la Colline en cours !' : queue.mode === 'tourney' ? '🏆 Tournoi en cours !' : queue.mode === 'boss' ? `${QB ? QB.icon : '👹'} Combat contre ${QB ? QB.name : 'le boss'} en cours !` : queue.mode === 'dungeon' ? '🏰 Raid de Donjon en cours !' : '🔥 Bataille en cours !';
     box.innerHTML = `<b>${what}</b> ${ev ? `<span class="tag" style="color:${ev.color}">${ev.icon} ${ev.label}</span>` : ''} <a href="/arena.html" target="_blank">Regarder l'arène</a> ${inQueue ? '<span class="up">Ton perso se bat !</span>' : ''}`;
     if (queue.poll) renderPollVote(box);
   } else if (queue.phase === 'ended' && queue.result) {
     const r = queue.result;
     let text;
-    if (r.mode === 'party') text = r.coop ? `🎉 ${r.label} : ${Rules.PARTY.medals[r.coop.medal].icon} médaille ${Rules.PARTY.medals[r.coop.medal].label.toLowerCase()} pour l'équipe !` : `🎉 ${r.label} : victoire de ${r.ranking.filter((x) => x.rank === 1).map((x) => esc(x.name)).join(' et ')} !`;
+    if (r.mode === 'partytour') text = r.ranking[0] ? `🎊 ${esc(r.ranking[0].name)} remporte le Tournoi Looteur-Party avec ${r.ranking[0].points} points ! Les boss l'acclament !` : 'Tournoi terminé.';
+    else if (r.mode === 'party') text = r.coop ? `🎉 ${r.label} : ${Rules.PARTY.medals[r.coop.medal].icon} médaille ${Rules.PARTY.medals[r.coop.medal].label.toLowerCase()} pour l'équipe !` : `🎉 ${r.label} : victoire de ${r.ranking.filter((x) => x.rank === 1).map((x) => esc(x.name)).join(' et ')} !`;
     else if (r.mode === 'worldboss') text = r.world.defeated ? '🎄 Le Père Grokk est tombé ! Merci à tous les héros !' : `🎅 ${Math.round(r.world.dealt).toLocaleString('fr-FR')} PV arrachés au Père Grokk cette partie !`;
     else if (r.mode === 'boss') text = r.victory ? `🏆 ${r.boss.name} est vaincu ! Tous les participants sont récompensés.` : `💀 ${r.boss.name} a gagné… Retentez votre chance !`;
     else if (r.mode === 'dungeon') text = `🏰 Le raid s'est arrêté en salle ${r.room}${r.reward ? ' : récompense pour tous les participants !' : '.'}`;
@@ -3208,6 +3212,7 @@ socket.on('reward', (r) => {
   if (r.emeralds) gains.push(`+${r.emeralds} {em} émeraude${r.emeralds > 1 ? 's' : ''}`);
   const label = r.type === 'dungeon' ? `🏰 Raid : salle ${r.room} atteinte !`
     : r.type === 'solo_expedition' ? `🕳️ Expédition : profondeur ${r.depth} !`
+      : r.type === 'partytour' ? (r.rank === 1 ? `🎊 CHAMPION DU TOURNOI LOOTEUR-PARTY ! (${r.points} points)` : `🎊 Tournoi Looteur-Party : ${r.rank}ᵉ place (${r.points} points)`)
       : r.type === 'tourney' ? (r.champion ? '🏆 CHAMPION DU TOURNOI !' : `🏆 Tournoi : ${r.wins} match${r.wins > 1 ? 's' : ''} gagné${r.wins > 1 ? 's' : ''} !`) : REWARD_LABELS[r.type];
   const mult = r.mult && r.mult !== 1 ? ` (×${String(r.mult).replace('.', ',')} ${r.mult > 1 ? '⬆️ adversaires plus forts' : '⬇️ adversaires plus faibles'})` : '';
   toast(`${label} ${gains.join(', ')}${mult}`, 5000);
