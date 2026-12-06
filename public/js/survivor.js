@@ -1195,7 +1195,13 @@
         rg.addColorStop(0, `rgba(255, 40, 20, ${0.35 + Math.sin(now / 150) * 0.15})`); rg.addColorStop(1, 'rgba(255, 40, 20, 0)');
         ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(b.x, b.y - 30, 110, 0, Math.PI * 2); ctx.fill();
       }
-      drawMonster(ctx, b.x, b.y - BD[1], { kind: b.kind, enraged: b.rage }, { scale: BD[0], t: now, facing: b.x > G.me.x ? -1 : 1, enraged: b.rage, intangible: !!b.ghost, vanish: !!b.hidden });
+      // pas du boss : distance parcourue et vitesse lissée (animation de marche)
+      const W = G.bossWalk && G.bossWalk.kind === b.kind ? G.bossWalk : (G.bossWalk = { kind: b.kind, x: b.x, y: b.y, walk: 0, move: 0, at: now });
+      const stepLen = Math.hypot(b.x - W.x, b.y - W.y);
+      const wdt = Math.max(0.001, (now - W.at) / 1000);
+      W.walk += stepLen; W.x = b.x; W.y = b.y; W.at = now;
+      W.move += (Math.min(1, stepLen / wdt / 45) - W.move) * Math.min(1, wdt * 6);
+      drawMonster(ctx, b.x, b.y - BD[1], { kind: b.kind, enraged: b.rage }, { scale: BD[0], t: now, facing: b.x > G.me.x ? -1 : 1, enraged: b.rage, intangible: !!b.ghost, vanish: !!b.hidden, walk: W.walk, move: W.move });
     }
     if (f.lb) {
       if (!meDrawn && f.lb.y > G.me.y) drawMe();

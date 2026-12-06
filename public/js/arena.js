@@ -25,6 +25,7 @@
     mimic: { scale: 1.2, lift: 22 }, liche: { scale: 1.25, lift: 26 }, maexxna: { scale: 1.15, lift: 6 },
     ether: { scale: 1.2, lift: 30 }, lilith: { scale: 1.15, lift: 18 }, daedra: { scale: 1.2, lift: 22 },
   };
+  const BOSS_DEATH_T = 2.4; // durée de l'animation de mort d'un boss, avant l'explosion et le butin
   const FLY_HEIGHT = 150; // le Dragon en vol plane au-dessus de son ombre
   const isBossKind = (f) => !!BOSS_DRAW[f.kind];
 
@@ -2303,8 +2304,19 @@
         ctx.beginPath(); ctx.ellipse(dx, dy - 20, 92, 70, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
+      // Marche : distance parcourue (rythme des pas) et vitesse lissée (0 à l'arrêt, 1 en pleine course)
+      if (d.px == null) { d.px = dx; d.py = dy; d.walk = 0; d.move = 0; }
+      const stepLen = leap ? 0 : Math.hypot(dx - d.px, dy - d.py);
+      d.px = dx; d.py = dy;
+      d.walk += stepLen;
+      const speed = dt > 0 ? stepLen / dt : 0;
+      d.move += (Math.min(1, speed / 45) - d.move) * Math.min(1, dt * 6);
+      // Attaque spéciale annoncée : la plus avancée (pose d'incantation du boss)
+      let cast = null;
+      if (real) for (const sl of this.frame.slams || []) if (!cast || sl.p > cast.p) cast = sl;
       drawMonster(ctx, dx, dy - lift, fi, {
-        scale: BD.scale, facing: d.facing, flash: d.flash, swing: leap ? 0.6 : swing, t, seed: fi.x,
+        scale: BD.scale, facing: d.facing, flash: d.flash, swing: leap ? 0.6 : swing, atk: d.swing > 0 ? 1 - d.swing : 0, t, seed: fi.x,
+        move: d.move, walk: d.walk, cast: cast ? { kind: cast.kind, p: cast.p, loot: cast.loot } : null,
         phase: state.phase, enraged: state.enraged, flying: d.air > 0.3,
         intangible: state.intangible, vanish: state.vanish, dazed: state.dazed,
       });
@@ -2622,21 +2634,23 @@
       if (!bd) return; // page ouverte après la fin : on ne rejoue pas l'animation
       const ctx = this.ctx;
       bd.t += dt;
-      if (bd.t < 1.3) {
-        const k = bd.t / 1.3;
-        const jx = (Math.random() - 0.5) * 10 * k;
-        const jy = (Math.random() - 0.5) * 6 * k;
+      if (bd.t < BOSS_DEATH_T) {
+        // animation de mort propre au boss (dying de 0 à 1), puis la lumière monte avant l'explosion
+        const k = bd.t / BOSS_DEATH_T;
+        const glowK = Math.max(0, (k - 0.7) / 0.3);
+        const jx = (Math.random() - 0.5) * 8 * glowK;
+        const jy = (Math.random() - 0.5) * 5 * glowK;
         const BD = BOSS_DRAW[fi.kind];
-        drawMonster(ctx, d.x + jx, d.y - BD.lift + jy, fi, { scale: BD.scale, facing: d.facing, t, phase: 2, flash: Math.sin(t / 40) > 0 ? 0.4 + k : 0 });
-        if (Math.random() < 0.5) this.spark(d.x + (Math.random() - 0.5) * 80, d.y - 40 + (Math.random() - 0.5) * 80, '#ffe9a0', 2);
+        drawMonster(ctx, d.x + jx, d.y - BD.lift + jy, fi, { scale: BD.scale, facing: d.facing, t, phase: 2, dying: k, flash: glowK && Math.sin(t / 40) > 0 ? 0.3 + glowK * 0.6 : 0 });
+        if (glowK && Math.random() < 0.5) this.spark(d.x + (Math.random() - 0.5) * 80, d.y - 20 + (Math.random() - 0.5) * 60, '#ffe9a0', 2);
         // lumière qui grandit
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(d.x, d.y - 30, 4, d.x, d.y - 30, 60 + k * 120);
-        g.addColorStop(0, `rgba(255,240,200,${0.3 + k * 0.5})`);
+        const g = ctx.createRadialGradient(d.x, d.y - 20, 4, d.x, d.y - 20, 60 + glowK * 140);
+        g.addColorStop(0, `rgba(255,240,200,${glowK * 0.8})`);
         g.addColorStop(1, 'rgba(255,200,80,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(d.x, d.y - 30, 60 + k * 120, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(d.x, d.y - 20, 60 + glowK * 140, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         return;
       }
@@ -2653,9 +2667,9 @@
         for (let i = 0; i < 45; i++) this.loot.push(lootPiece('coin', d));
       }
       // éclair blanc juste après l'explosion
-      if (bd.t < 1.6) {
+      if (bd.t < BOSS_DEATH_T + 0.3) {
         ctx.save();
-        ctx.fillStyle = `rgba(255,255,255,${(1.6 - bd.t) / 0.3 * 0.7})`;
+        ctx.fillStyle = `rgba(255,255,255,${(BOSS_DEATH_T + 0.3 - bd.t) / 0.3 * 0.7})`;
         ctx.fillRect(-20, -20, W + 40, H + 40);
         ctx.restore();
       }
@@ -3564,7 +3578,7 @@
     drawSoloResult(t, r) {
       const ctx = this.ctx;
       let a = 1;
-      if (r.mode === 'boss' && r.victory && this.bossDeath) a = Math.max(0, Math.min(1, (this.bossDeath.t - 2.8) / 0.6));
+      if (r.mode === 'boss' && r.victory && this.bossDeath) a = Math.max(0, Math.min(1, (this.bossDeath.t - BOSS_DEATH_T - 1.5) / 0.6));
       if (a <= 0) return;
       ctx.save();
       ctx.globalAlpha = a;
@@ -3685,7 +3699,7 @@
       const ctx = this.ctx;
       // Victoire contre le boss : on laisse d'abord l'explosion et la pluie de butin se jouer.
       let a = 1;
-      if (r.mode === 'boss' && r.victory && this.bossDeath) a = Math.max(0, Math.min(1, (this.bossDeath.t - 2.8) / 0.6));
+      if (r.mode === 'boss' && r.victory && this.bossDeath) a = Math.max(0, Math.min(1, (this.bossDeath.t - BOSS_DEATH_T - 1.5) / 0.6));
       if (a <= 0) return;
       ctx.save();
       ctx.globalAlpha = a;

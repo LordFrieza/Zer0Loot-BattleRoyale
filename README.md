@@ -840,6 +840,23 @@ jouées en boucle pendant le combat, une par mode :
 
 Le Roi de la Colline, la Guerre des clans et le Tournoi reprennent la musique du Battle Royale.
 
+## Dessin et animations des boss
+
+Chaque boss est dessiné à la main en canvas dans son propre fichier (`public/js/boss-<id>.js`, outils communs dans
+`public/js/boss-art.js`), avec des animations qui suivent le combat sans rien changer aux règles :
+
+| Boss | Dessin | Animations marquantes |
+|---|---|---|
+| Grokk le Troll (et le Père Grokk) | Troll massif à la tête enfoncée dans les épaules, massue (bonnet, barbe et sac de cadeaux pour le Père Grokk) | Marche lourde avec poussière, massue levée puis abattue, rocher (ou cadeau) lancé ; à la mort il chancelle, lâche sa massue et tombe en arrière |
+| Pyrax le Dragon | Écailles, ailes membraneuses, long cou, cornes, queue | Battements d'ailes et vol, souffle de feu ; à la mort il rugit vers le ciel puis s'effondre, la tête retombant au sol |
+| Malvorath le Magicien | Capuche au visage dans l'ombre, barbe, haut col pointu, cape, bâton | Incantations du bâton et de la main libre ; à la mort la robe se vide en fumée et la capuche tombe au sol |
+| Grignotor le Mimic | Coffre en planches cerclé de fer, dents, langue, pièces dans la gueule | Morsure, vomi de butin (armes, os, bile, pièces), bond, couvercle arraché à la mort |
+| Givrenoire la Liche | Squelette en robe, phylactère dans la cage thoracique, couronne de glace, bâton au crâne gelé | Nova de glace, âmes aspirées, pics de givre, robe qui s'effondre à la mort |
+| Maexxna | Grande araignée, sablier rouge, 8 pattes articulées | Démarche en tétrapode, pendue au plafond, jets de venin et de toile, bond, se retourne à la mort |
+| Ether le Fantôme | Spectre en linceul, collier de fer et chaîne, bras spectraux | Cri, chaîne lancée, intangibilité, s'efface en laissant s'envoler son âme |
+| Lilith le Chat | Chatte calico au haut-de-forme, nœud et grelot | Coups de griffe, éventail de cartes, bond, disparition (ne reste que le sourire), s'efface en gardant son sourire |
+| Daedra la Succube | Démone ailée, cornes, corset, fouet | Claquements de fouet, cercles et colonnes de feu, embrasement, se consume en cendres à la mort |
+
 ## Décors de l'arène
 
 Chaque boss a son arène (aussi en Boss Rush, où le décor suit le boss en cours, et au Défi des boss), comme certains

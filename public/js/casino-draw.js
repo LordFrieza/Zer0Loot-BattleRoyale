@@ -7,14 +7,14 @@
   // bow : [x, y, taille] du nœud papillon ; vest : [x, haut, bas, largeur en haut, largeur en bas] de la veste ;
   // hat : [x, y du bord, taille, inclinaison] du haut-de-forme (null : déjà coiffé d'une capuche ou d'une couronne).
   const SUIT = {
-    troll: { bow: [1, -24, 1], vest: [0, -24.5, -3.5, 15, 21], hat: [3, -37.6, 0.82, -0.06] },
+    troll: { bow: [10, -17.5, 0.95], vest: [-1, -30, -8, 15, 19], hat: [14, -36.5, 0.8, 0.1] },
     dragon: { bow: [13, -19, 0.8], vest: null, hat: [27.5, -33.4, 0.6, 0.1] },
     sorcier: { bow: [0, -17.6, 0.62], vest: [0, -18.5, -8.6, 9, 14], hat: null },
-    mimic: { bow: [-1, -4, 1], vest: null, hat: [4, -31.2, 0.85, -0.3] },
+    mimic: { bow: [-1, -4, 1], vest: null, hat: [4, -27.5, 0.85, -0.3] },
     liche: { bow: [0.5, -21.6, 0.7], vest: [0.5, -22.4, -11, 12, 15], hat: null },
     maexxna: { bow: [1.5, -11.5, 0.75], vest: null, hat: [8.5, -14.6, 0.66, 0.12] },
     ether: { bow: [0, -13.5, 1.1], vest: null, hat: [0, -44.6, 0.95, -0.08] },
-    lilith: { bow: [7.5, -7.6, 0.9], vest: null, hat: [7, -31, 0.72, 0.12] },
+    lilith: { bow: [12, -10.5, 0.85], vest: null, hat: null }, // elle a déjà son haut-de-forme
     daedra: { bow: [0, -26.4, 0.55], vest: [0, -26.6, -15.6, 11, 10], hat: [0, -40.2, 0.62, 0] },
   };
 
