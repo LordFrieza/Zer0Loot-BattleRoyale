@@ -840,6 +840,24 @@ jouées en boucle pendant le combat, une par mode :
 
 Le Roi de la Colline, la Guerre des clans et le Tournoi reprennent la musique du Battle Royale.
 
+## Performances (grosses parties)
+
+Le jeu doit tenir un raid de boss ou une Looteur-Party à 50 joueurs sans faire tomber les navigateurs :
+
+- **Réseau** : les images du combat (`frame`, 20 par seconde) ne partent qu'aux pages qui affichent l'arène
+  (room `arena`, rejointe par `arena:join`) et aux participants ; les autres pages (marché, pêche, casino…) ne les
+  reçoivent plus. Elles sont allégées par `shared/framesync.js` : nom, apparence, classe… ne sont renvoyés que
+  lorsqu'ils changent, avec une image complète toutes les 20 images (≈ 5 fois moins de données). La file (`queue`)
+  est regroupée à 4 envois par seconde au plus pendant les rafales de `!join`, de paris ou de votes.
+- **Rendu** : effets plafonnés, rien n'est dessiné ni accumulé quand la page est cachée, pseudos en cache,
+  combattants morts et familiers dessinés depuis une image en cache (le filtre gris coûtait une passe complète par
+  forme), halos coupés quand il y a foule ou que l'image ralentit.
+- **Sons** : 24 par seconde au plus, jamais deux fois le même en 45 ms, aucun dans un onglet caché.
+
+Mesures (raid de la Liche à 50 joueurs, navigateur sans carte graphique) : 6 → 17 images par seconde, sans
+l'effondrement de fin de combat (1,7 image/s avant) ; dessin 27 → 9 ms par image ; 785 → 165 Ko/s par page
+d'arène, rien pour les autres pages.
+
 ## Dessin et animations des boss
 
 Chaque boss est dessiné à la main en canvas dans son propre fichier (`public/js/boss-<id>.js`, outils communs dans
@@ -919,6 +937,7 @@ server/
   twitch.js   lecture du chat (tmi.js), bot, OAuth
   db.js       stockage JSON (data/db.json)
 shared/rules.js  règles et formules (utilisées par le serveur et le navigateur)
+shared/framesync.js  allègement des images du combat (champs fixes envoyés seulement quand ils changent)
 public/          pages HTML, CSS et scripts du navigateur (pets.js : onglet Familier et enclos animé)
 test/            tests (npm test)
 ```

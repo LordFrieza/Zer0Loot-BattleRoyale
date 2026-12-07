@@ -1004,9 +1004,20 @@
   }
 
   // Lance un effet (sans erreur si l'audio n'est pas disponible).
+  // Garde-fou : un même effet au plus une fois toutes les 45 ms et au plus 24 effets par seconde (une rafale de
+  // coups critiques dans un raid de 50 joueurs saturerait l'audio et le processeur) ; une page cachée n'en joue aucun.
+  const lastPlayed = {};
+  let budget = { at: 0, n: 0 };
   function play(name, ...args) {
     try {
-      if (!ac() || vol.sfx <= 0) return 0;
+      if (vol.sfx <= 0 || document.hidden) return 0;
+      const now = performance.now();
+      if (now - (lastPlayed[name] || -1e9) < 45) return 0;
+      if (now - budget.at > 1000) budget = { at: now, n: 0 };
+      if (budget.n >= 24) return 0;
+      if (!ac()) return 0;
+      lastPlayed[name] = now;
+      budget.n += 1;
       return sounds[name](...args) || 0;
     } catch (e) {
       return 0;

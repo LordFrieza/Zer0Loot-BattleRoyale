@@ -324,19 +324,24 @@ async function socketClient(cookie) {
     return text.split('\x1e').filter((p) => p.startsWith('42')).map((p) => JSON.parse(p.slice(2)));
   }
   const close = () => fetch(url, { method: 'POST', body: '1', headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).catch(() => {});
-  return { poll, close };
+  const send = (event, data) => fetch(url, { method: 'POST', body: '42' + JSON.stringify(data === undefined ? [event] : [event, data]), headers: { 'Content-Type': 'text/plain;charset=UTF-8' } });
+  return { poll, close, send };
 }
 
-test('[RT-1, RT-2, RT-3] connexion Socket.IO : file + frame à l\'arrivée, room du joueur pour « me » et « reward »', async () => {
+test('[RT-1, RT-2, RT-3, RT-4] connexion Socket.IO : file à l\'arrivée, image à l\'abonnement à l\'arène, room du joueur pour « me » et « reward »', async () => {
   const { c, id } = await register('rt_user');
   const member = await socketClient(c.cookie());
   const anonymous = await socketClient('');
   try {
     const initial = await member.poll();
-    assert.deepStrictEqual(initial.map(([event]) => event), ['queue', 'frame']);
+    assert.deepStrictEqual(initial.map(([event]) => event), ['queue'], 'pas d\'image de la bataille sans abonnement à l\'arène');
     assert.ok(['idle', 'queue', 'ready', 'battle', 'ended'].includes(initial[0][1].phase));
-    assert.deepStrictEqual(initial[1][1].arena, { w: 1280, h: 720 });
-    assert.deepStrictEqual((await anonymous.poll()).map(([event]) => event), ['queue', 'frame']);
+    assert.deepStrictEqual((await anonymous.poll()).map(([event]) => event), ['queue']);
+    // RT-4 : la page de l'arène s'abonne et reçoit tout de suite une image complète
+    await anonymous.send('arena:join');
+    const joined = await anonymous.poll();
+    assert.deepStrictEqual(joined.map(([event]) => event), ['frame']);
+    assert.deepStrictEqual(joined[0][1].arena, { w: 1280, h: 720 });
 
     await post(`/api/admin/players/${id}/give`, { gold: 42 });
     const received = await member.poll();
@@ -344,12 +349,57 @@ test('[RT-1, RT-2, RT-3] connexion Socket.IO : file + frame à l\'arrivée, room
     assert.strictEqual(byEvent.me.character.gold, 42, 'vue complète du personnage');
     assert.strictEqual(byEvent.reward.type, 'gift');
 
-    // Le visiteur sans session n'est dans aucune room : il ne reçoit rien (la requête reste en attente)
+    // Le visiteur sans session n'est que dans la room de l'arène : sans bataille en cours, il ne reçoit rien (la requête reste en attente)
     await assert.rejects(anonymous.poll(400), /abort|timeout/i);
   } finally {
     await member.close();
     await anonymous.close();
   }
+});
+
+test('[RT-4, RT-5] images de la bataille : seulement à l\'arène et aux participants, apparence une fois par seconde', async () => {
+  const fighterA = await register('rt_frame_a');
+  const fighterB = await register('rt_frame_b');
+  const outsider = await register('rt_frame_out');
+  await launch({ humans: [fighterA, fighterB], bots: 1 });
+  const mark = emitted.length;
+  for (let i = 0; i < 25; i++) battle.tick(0.05);
+  const frames = since(mark).filter((e) => e.event === 'frame');
+  assert.strictEqual(frames.length, 25);
+  assert.strictEqual(broadcast(since(mark), 'frame').length, 0, 'jamais diffusée à tout le site');
+  for (const e of frames) {
+    assert.ok(Array.isArray(e.room) && e.room.includes('arena'));
+    assert.ok(e.room.includes('user:' + fighterA.id) && e.room.includes('user:' + fighterB.id));
+    assert.ok(!e.room.includes('user:' + outsider.id), 'pas aux joueurs qui ne participent pas');
+  }
+  // RT-5 : une image complète (apparence) toutes les 20 images, les autres ne portent que ce qui bouge
+  const full = frames.filter((e) => e.data.full);
+  assert.ok(full.length >= 1 && full.length <= 2, `${full.length} images complètes`);
+  const light = frames.find((e) => !e.data.full).data;
+  for (const fi of light.fighters) {
+    assert.strictEqual(fi.d, 1);
+    for (const k of ['name', 'app', 'look', 'title', 'cls']) assert.strictEqual(fi[k], undefined, k);
+    assert.ok(Number.isFinite(fi.x) && Number.isFinite(fi.hp));
+  }
+  assert.ok(JSON.stringify(light).length < JSON.stringify(full[0].data).length / 2);
+  await post('/api/admin/battle/reset');
+});
+
+test('[RT-6] file : une rafale d\'inscriptions est regroupée, un changement de phase part tout de suite', async () => {
+  await post('/api/admin/battle/reset');
+  let mark = emitted.length;
+  await post('/api/admin/queue/open', { seconds: 600 });
+  assert.strictEqual(broadcast(since(mark), 'queue').at(-1).phase, 'queue', 'ouverture : tout de suite');
+  mark = emitted.length;
+  for (let i = 0; i < 4; i++) await post('/api/admin/queue/bots', { count: 1 });
+  const burst = broadcast(since(mark), 'queue').length;
+  assert.ok(burst < 4, `${burst} envois pour 4 inscriptions`);
+  await new Promise((r) => setTimeout(r, 300));
+  const all = broadcast(since(mark), 'queue');
+  assert.strictEqual(all.at(-1).participants.length, 4, 'le dernier état part toujours');
+  mark = emitted.length;
+  await post('/api/admin/battle/reset');
+  assert.strictEqual(broadcast(since(mark), 'queue').at(-1).phase, 'idle');
 });
 
 test('[NFR-3, BET-3, BET-4] paris : une mise engagée ne peut pas être dépensée une seconde fois', async () => {

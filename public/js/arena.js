@@ -6,6 +6,8 @@
   const W = 1280;
   const H = 720;
   const FIGHTER_SCALE = 1.25;
+  // Plafonds des effets passagers (au-delà, on garde les plus récents)
+  const FX_MAX = { sparks: 500, floaters: 70, projectiles: 160, blasts: 50, beams: 40, pillars: 30, slashes: 40, gushes: 12, spikes: 30, flyingCoins: 120, confetti: 400 };
   const WALL_H = 70; // hauteur du mur du fond dans le donjon
   const TORCHES = [210, 640, 1070];
   /*
@@ -134,6 +136,22 @@
       this.ctx = canvas.getContext('2d');
       canvas.width = W;
       canvas.height = H;
+      // Performances : halos (shadowBlur) coupés sur les combattants quand l'écran est chargé ou que l'ordinateur peine
+      // (noGlow, voir drawBattle), textes et petits dessins mis en cache (labelCache, petSprites, corps des morts)
+      this.noGlow = false;
+      this.frameMs = 16; // durée moyenne d'une image (lissée)
+      this.slow = false;
+      this.labelCache = new Map();
+      this.petSprites = new Map();
+      const blur = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+      const view = this;
+      if (blur && blur.set) {
+        Object.defineProperty(this.ctx, 'shadowBlur', {
+          configurable: true,
+          get() { return blur.get.call(this); },
+          set(v) { blur.set.call(this, view.noGlow ? 0 : v); },
+        });
+      }
       this.queue = null;
       this.frame = null;
       this.disp = new Map(); // positions affichées (lissées) et effets par combattant
@@ -154,7 +172,15 @@
       this.loadImages();
       this.lastHitSound = 0;
       socket.on('queue', (q) => this.onQueue(q));
-      socket.on('frame', (f) => this.onFrame(f));
+      // Images allégées (apparence des combattants une fois par seconde) : on les complète avant l'affichage
+      this.sync = window.FrameSync ? FrameSync.createDecoder() : null;
+      socket.on('frame', (f) => { if (!this.sync || this.sync.decode(f)) this.onFrame(f); });
+      // Vraie connexion Socket.IO (arena.html, admin) : abonnement aux images, renouvelé à chaque reconnexion
+      if (socket.io && typeof socket.connected === 'boolean') {
+        const join = () => socket.emit('arena:join');
+        socket.on('connect', join);
+        if (socket.connected) join();
+      }
       requestAnimationFrame((t) => this.loop(t));
     }
 
@@ -916,9 +942,13 @@
           this.spark(to.x, to.y - 10, '#ffb000', 80);
         }
       }
+      // Combattants disparus (monstres des salles passées, créatures du boss) : on oublie leur affichage
+      if (this.disp.size > f.fighters.length + 40) for (const key of [...this.disp.keys()]) if (!byKey.has(key) && key !== 'boss') this.disp.delete(key);
+      this.trimFx(document.hidden);
     }
 
     spark(x, y, color, n) {
+      n = Math.min(n, FX_MAX.sparks - this.sparks.length); // (plafond : au-delà, les étincelles ne se voient plus)
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const v = 40 + Math.random() * 160;
@@ -927,10 +957,28 @@
     }
 
     loop(t) {
-      const dt = Math.min(0.05, (t - this.last) / 1000);
-      this.last = t;
-      this.draw(dt, t);
       requestAnimationFrame((tt) => this.loop(tt));
+      const gap = t - this.last;
+      const dt = Math.min(0.05, gap / 1000);
+      this.last = t;
+      // Vue cachée (onglet du Solo ou de l'Entraînement fermé, page en arrière-plan) : on ne dessine rien
+      if (document.hidden || !this.canvas.getClientRects().length) { this.trimFx(true); return; }
+      // Qualité adaptative : si les images mettent plus de 25 ms (moins de 40 par seconde), on coupe les halos
+      if (gap > 0 && gap < 250) this.frameMs += (gap - this.frameMs) * 0.05;
+      if (!this.slow && this.frameMs > 25) this.slow = true;
+      else if (this.slow && this.frameMs < 17) this.slow = false;
+      this.draw(dt, t);
+    }
+
+    // Effets passagers plafonnés (et vidés quand la vue est cachée) : une rafale de coups ou un onglet en
+    // arrière-plan qui reçoit les images sans les dessiner ne doit jamais les faire grossir sans fin.
+    trimFx(hidden = false) {
+      for (const key of Object.keys(FX_MAX)) {
+        const list = this[key];
+        if (!Array.isArray(list)) continue;
+        if (hidden) { if (list.length) this[key] = []; continue; }
+        if (list.length > FX_MAX[key]) this[key] = list.slice(list.length - FX_MAX[key]);
+      }
     }
 
     draw(dt, t) {
@@ -1121,16 +1169,40 @@
       return top + ch + 52;
     }
 
+    // Texte contouré centré. Chaque texte (pseudo, titre, dégâts…) est dessiné une fois dans une petite image
+    // gardée en cache (les textes sont ce qui coûte le plus cher à dessiner), puis recopié à chaque image.
     label(text, x, y, size, color) {
       const ctx = this.ctx;
-      ctx.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
+      const font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
+      const k = this.bgScale || 1;
+      const id = `${size}|${color}|${k}|${text}`;
+      let c = this.labelCache.get(id);
+      if (c) { this.labelCache.delete(id); this.labelCache.set(id, c); } // (le plus récent à la fin)
+      else {
+        ctx.font = font;
+        const w = Math.ceil(ctx.measureText(text).width) + 8;
+        const h = Math.ceil(size * 1.5) + 6;
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+        const g = cv.getContext('2d');
+        g.scale(k, k);
+        g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)';
+        g.strokeText(text, w / 2, h / 2);
+        g.fillStyle = color;
+        g.fillText(text, w / 2, h / 2);
+        c = { cv, w, h };
+        this.labelCache.set(id, c);
+        if (this.labelCache.size > 300) this.labelCache.delete(this.labelCache.keys().next().value);
+      }
+      ctx.drawImage(c.cv, x - c.w / 2, y - c.h / 2, c.w, c.h);
+      // (même état du contexte qu'avant, pour le code qui écrit à la suite)
+      ctx.font = font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,.85)';
-      ctx.strokeText(text, x, y);
       ctx.fillStyle = color;
-      ctx.fillText(text, x, y);
     }
 
     drawBattle(dt, t) {
@@ -1283,6 +1355,8 @@
       if (f.gold) this.drawGoldLoot(f, t, 'ground');
       this.drawZones(f.zones || [], t, 'ground');
       if (f.webs) this.drawWebs(f.webs, t);
+      // Écran chargé (raid, grosse partie) ou ordinateur qui peine : pas de halos sur les combattants
+      this.noGlow = this.slow || order.length > 24;
       // Morts d'abord (au sol)
       for (const fi of order) {
         if (fi.alive) continue;
@@ -1293,11 +1367,12 @@
         d.deathT = Math.min(1, d.deathT + dt * 2);
         ctx.save();
         // mort : grisé et couché au sol (et une pierre tombale pour les héros) : on ne le confond plus avec les vivants
+        // (le corps grisé est dessiné une seule fois dans une image en cache : un filtre à chaque image coûte très cher)
         ctx.globalAlpha = 0.45;
         ctx.translate(d.x, d.y);
         ctx.rotate(d.deathT * Math.PI / 2 * (d.facing || 1));
-        if (isMonster(fi)) { ctx.filter = 'grayscale(1) brightness(0.55)'; drawMonster(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing, t }); }
-        else { ctx.filter = `${TINTS[fi.kind] ? TINTS[fi.kind] + ' ' : ''}grayscale(1) brightness(0.55)`; drawFighter(ctx, 0, 0, fi, { scale: FIGHTER_SCALE, facing: d.facing }); }
+        const body = this.corpse(fi, d, t);
+        ctx.drawImage(body.cv, -body.ox, -body.oy, body.w, body.h);
         ctx.restore();
         if (!isMonster(fi) && !TINTS[fi.kind] && window.drawTombstone) {
           d.tombT = Math.min(1, (d.tombT || 0) + dt / 0.9);
@@ -1342,10 +1417,9 @@
           if (TINTS[fi.kind]) this.drawMinionAura(fi, d.x, d.y, t);
           // Enfermé dans un cocon de Maexxna : on ne voit que le cocon (dessiné par-dessus).
           if (!fi.cocooned) {
-            ctx.save();
-            if (TINTS[fi.kind]) ctx.filter = TINTS[fi.kind];
-            drawFighter(ctx, d.x + lunge, d.y, fi, { scale: FIGHTER_SCALE, facing: d.facing, flash: d.flash, swing, bob, alpha: invisible ? 0.28 + Math.sin(t / 120) * 0.08 : fi.kind === 'serviteur' ? 0.85 : 1 });
-            ctx.restore();
+            const fo = { scale: FIGHTER_SCALE, facing: d.facing, flash: d.flash, swing, bob, alpha: invisible ? 0.28 + Math.sin(t / 120) * 0.08 : fi.kind === 'serviteur' ? 0.85 : 1 };
+            if (TINTS[fi.kind]) this.drawTinted(fi, d.x + lunge, d.y, fo, TINTS[fi.kind]);
+            else drawFighter(ctx, d.x + lunge, d.y, fi, fo);
           }
           if (fi.pet && fi.kind === 'player') this.drawPetFollower(fi, d, t);
         }
@@ -1354,6 +1428,8 @@
         // Pseudo, titre et barre de vie (dessinés après le brouillard ; cachés dedans)
         if (!fi.hidden && !isBossKind(fi) && d.x > -20 && d.x < W + 20) labels.push({ fi, x: d.x, y: d.y });
       }
+
+      this.noGlow = false;
 
       // Rochers lancés par le Troll, boules de feu crachées par le Dragon en vol
       for (const s of f.slams || []) {
@@ -2433,11 +2509,78 @@
     }
 
     // Compagnon de combat (familier débloqué) : il trottine à côté de son héros.
+    // (6 images d'animation par familier et par sens, dessinées une fois : un familier est un boss en miniature)
     drawPetFollower(fi, d, t) {
       if (!window.drawPet) return;
       const side = -(d.facing || 1);
       const hop = Math.abs(Math.sin(t / 160 + d.x / 30)) * 4;
-      drawPet(this.ctx, d.x + side * 30, d.y + 16 - hop, fi.pet, { facing: d.facing || 1, t, size: 0.9 });
+      const k = this.bgScale || 1;
+      const step = Math.floor(t / 166) % 6;
+      const id = `${fi.pet}|${d.facing || 1}|${step}|${k}`;
+      let sp = this.petSprites.get(id);
+      if (!sp) {
+        const w = 110, h = 86, ox = 55, oy = 61; // (boîte de tous les familiers, pieds en (ox, oy))
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+        const g = cv.getContext('2d');
+        g.scale(k, k);
+        drawPet(g, ox, oy, fi.pet, { facing: d.facing || 1, t: step * 166, size: 0.9 });
+        sp = { cv, w, h, ox, oy };
+        this.petSprites.set(id, sp);
+        if (this.petSprites.size > 160) this.petSprites.delete(this.petSprites.keys().next().value);
+      }
+      this.ctx.drawImage(sp.cv, d.x + side * 30 - sp.ox, d.y + 16 - hop - sp.oy, sp.w, sp.h);
+    }
+
+    // Corps d'un combattant tombé : grisé (et teinté pour les serviteurs / copies), dessiné une fois par mort
+    corpse(fi, d, t) {
+      const k = 1; // (grisé et à demi transparent au sol : la définition de base suffit, et la mémoire reste petite)
+      const facing = d.facing || 1;
+      if (d.corpse && d.corpse.k === k && d.corpse.facing === facing && d.corpse.key === fi.key) return d.corpse;
+      const sc = Math.max(1, fi.scale || 1);
+      const w = Math.ceil(170 * sc), h = Math.ceil(170 * sc), ox = w / 2, oy = Math.ceil(120 * sc);
+      const raw = this.scratch(w, h, k);
+      raw.g.save();
+      raw.g.translate(ox, oy);
+      if (isMonster(fi)) drawMonster(raw.g, 0, 0, fi, { scale: FIGHTER_SCALE, facing, t });
+      else drawFighter(raw.g, 0, 0, fi, { scale: FIGHTER_SCALE, facing });
+      raw.g.restore();
+      const cv = document.createElement('canvas');
+      cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+      const g = cv.getContext('2d');
+      g.filter = `${!isMonster(fi) && TINTS[fi.kind] ? TINTS[fi.kind] + ' ' : ''}grayscale(1) brightness(0.55)`;
+      g.drawImage(raw.cv, 0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+      d.corpse = { cv, w, h, ox, oy, k, facing, key: fi.key };
+      return d.corpse;
+    }
+
+    // Combattant vivant teinté (serviteur de la Liche, copie du Mimic) : dessiné dans une image à part, puis
+    // recopié avec le filtre en une seule opération (un filtre posé sur chaque trait coûte très cher)
+    drawTinted(fi, x, y, fo, tint) {
+      const k = this.bgScale || 1;
+      const w = 200, h = 190, ox = 100, oy = 130;
+      const s = this.scratch(w, h, k);
+      s.g.save();
+      drawFighter(s.g, ox, oy, fi, fo);
+      s.g.restore();
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.filter = tint;
+      ctx.drawImage(s.cv, 0, 0, s.cv.width, s.cv.height, x - ox, y - oy, w, h);
+      ctx.restore();
+    }
+
+    // Petite toile de travail réutilisée (effacée à chaque emploi), au repère (0,0) en haut à gauche
+    scratch(w, h, k) {
+      let s = this.scratchCv;
+      const cw = Math.ceil(w * k), ch = Math.ceil(h * k);
+      if (!s) s = this.scratchCv = { cv: document.createElement('canvas') };
+      if (s.cv.width < cw || s.cv.height < ch) { s.cv.width = Math.max(s.cv.width, cw); s.cv.height = Math.max(s.cv.height, ch); s.g = null; }
+      if (!s.g) s.g = s.cv.getContext('2d');
+      s.g.setTransform(1, 0, 0, 1, 0, 0);
+      s.g.clearRect(0, 0, s.cv.width, s.cv.height);
+      s.g.setTransform(k, 0, 0, k, 0, 0);
+      return s;
     }
 
     // Boss Rush : numéro du boss, boss vaincus, bonus de la run

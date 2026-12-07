@@ -195,7 +195,8 @@
   function init(s, me) {
     socket = s;
     getMe = me;
-    socket.on('frame', onFrame);
+    const sync = window.FrameSync ? FrameSync.createDecoder() : null; // (images allégées : apparence une fois par seconde)
+    socket.on('frame', (f) => { if (!sync || sync.decode(f)) onFrame(f); });
     socket.on('queue', (q) => { window.lastQueue = q; });
     window.addEventListener('keydown', (e) => onKey(e, true));
     window.addEventListener('keyup', (e) => onKey(e, false));

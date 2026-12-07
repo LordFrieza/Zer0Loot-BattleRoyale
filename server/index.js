@@ -26,6 +26,7 @@ const housing = require('./housing');
 const schedule = require('./schedule');
 const { Bets } = require('./bets');
 const Rules = require('../shared/rules');
+const FrameSync = require('../shared/framesync');
 
 const PORT = Number(process.env.PORT) || 3000;
 const COOKIE = 'zl_session';
@@ -1119,13 +1120,13 @@ app.post('/api/poll/vote', requirePlayer, (req, res) => {
 
 app.post('/api/bet', requirePlayer, action((req) => {
   const bet = bets.place(req.user, String(req.body.target || ''), req.body.amount);
-  io.emit('queue', queueView());
+  broadcastQueue();
   return { bet };
 }));
 
 app.post('/api/bet/cancel', requirePlayer, action((req) => {
   bets.cancel(req.user);
-  io.emit('queue', queueView());
+  broadcastQueue();
 }));
 
 function notifyBets(results) {
@@ -1769,11 +1770,41 @@ app.post('/api/admin/simulate-sub', requireAdmin, action((req) => {
   if (!rewardSub(login.toLowerCase(), login, 'sub')) throw new Error('Ce joueur est banni');
 }));
 
-battle.on('queue', () => io.emit('queue', queueView()));
+// File diffusée à tous : un changement de phase ou un départ part tout de suite ; une rafale d'inscriptions,
+// de paris ou de votes est regroupée (au plus un envoi par QUEUE_EVERY ms, le dernier état part toujours).
+const QUEUE_EVERY = 250;
+let queueSent = { at: 0, phase: null };
+let queueTimer = null;
+function sendQueue() {
+  if (queueTimer) { clearTimeout(queueTimer); queueTimer = null; }
+  queueSent = { at: Date.now(), phase: battle.phase };
+  io.emit('queue', queueView());
+}
+let queueSize = 0; // nombre d'inscrits au dernier changement (envoyé ou non)
+function broadcastQueue() {
+  const wait = QUEUE_EVERY - (Date.now() - queueSent.at);
+  const left = battle.participants.size < queueSize;
+  queueSize = battle.participants.size;
+  if (battle.phase !== queueSent.phase || left || wait <= 0) { sendQueue(); return; }
+  if (!queueTimer) { queueTimer = setTimeout(sendQueue, wait); queueTimer.unref(); }
+}
+battle.on('queue', broadcastQueue);
+
+// Images de la bataille (20 par seconde) : seulement aux pages qui affichent l'arène (room « arena », arena:join)
+// et aux participants humains (fenêtre de la Looteur-Party de leur page joueur), jamais à tout le site ;
+// l'apparence des combattants n'est renvoyée qu'une fois par seconde ou quand elle change (shared/framesync.js).
+const frameEncoder = FrameSync.createEncoder();
+let framePhase = null;
+function frameRooms() {
+  const rooms = ['arena'];
+  for (const p of battle.participants.values()) if (p.userId) rooms.push('user:' + p.userId);
+  return rooms;
+}
 // World Boss : la barre de vie du haut du site suit la partie en direct (une fois par seconde)
 let worldBossAt = 0;
 battle.on('frame', (f) => {
-  io.emit('frame', f);
+  if (f.phase !== framePhase) { framePhase = f.phase; frameEncoder.reset(); }
+  io.to(frameRooms()).emit('frame', frameEncoder.encode(f));
   if (battle.mode === 'worldboss' && battle.phase === 'battle' && battle.boss && Date.now() - worldBossAt > 1000) {
     worldBossAt = Date.now();
     io.emit('worldBoss', worldboss.view(battle.boss.hp));
@@ -2276,8 +2307,10 @@ io.on('connection', (socket) => {
   // Survivor : position du joueur (ZQSD), jusqu'à 30 fois par seconde
   if (user) socket.on('sv:pos', (msg) => survivor.input(user.id, msg));
   if (user) socket.on('party:in', (msg) => battle.partyInput('u' + user.id, msg || {})); // Looteur-Party : direction et appuis
+  // Arène (arena.html, admin) : abonnement aux images de la bataille, avec une image complète tout de suite
+  socket.on('arena:join', () => { socket.join('arena'); socket.emit('frame', battle.frame()); });
+  socket.on('arena:leave', () => socket.leave('arena'));
   socket.emit('queue', queueView());
-  socket.emit('frame', battle.frame());
 });
 
 // L'apparence d'un pêcheur a changé (barque) : l'étang est prévenu

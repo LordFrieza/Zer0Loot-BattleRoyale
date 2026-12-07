@@ -14,17 +14,34 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rr = (ctx, x, y, w, h, r) => PartyDecor.rr(ctx, x, y, w, h, r);
 
+  // Texte contouré. Chaque texte est dessiné une fois dans une petite image en cache (définition ×2), puis recopié :
+  // les pseudos de 50 joueurs réécrits 60 fois par seconde coûtaient très cher.
+  const labels = new Map();
   function label(ctx, text, x, y, size = 14, color = '#fff', align = 'center') {
-    ctx.save();
-    ctx.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(2, size / 5);
-    ctx.strokeStyle = 'rgba(0,0,0,.75)';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
-    ctx.restore();
+    const id = `${size}|${color}|${text}`;
+    let c = labels.get(id);
+    if (c) { labels.delete(id); labels.set(id, c); }
+    else {
+      const font = `800 ${size}px "Segoe UI", system-ui, sans-serif`;
+      const K = 2;
+      const pad = Math.max(2, size / 5) + 2;
+      ctx.save(); ctx.font = font; const tw = ctx.measureText(text).width; ctx.restore();
+      const w = Math.ceil(tw + pad * 2), h = Math.ceil(size * 1.5 + pad * 2);
+      const cv = document.createElement('canvas');
+      cv.width = w * K; cv.height = h * K;
+      const g = cv.getContext('2d');
+      g.scale(K, K);
+      g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = Math.max(2, size / 5); g.strokeStyle = 'rgba(0,0,0,.75)';
+      g.strokeText(text, w / 2, h / 2);
+      g.fillStyle = color;
+      g.fillText(text, w / 2, h / 2);
+      c = { cv, w, h, tw };
+      labels.set(id, c);
+      if (labels.size > 300) labels.delete(labels.keys().next().value);
+    }
+    const cx = align === 'left' ? x + c.tw / 2 : align === 'right' ? x - c.tw / 2 : x;
+    ctx.drawImage(c.cv, cx - c.w / 2, y - c.h / 2, c.w, c.h);
   }
   function emoji(ctx, e, x, y, size) {
     ctx.save();
@@ -303,6 +320,25 @@
       drawOne(ctx, f, d, x, o, p);
     }
   }
+  // Joueur éliminé : corps grisé dessiné une seule fois (un filtre posé sur chaque trait, à chaque image, coûte très cher)
+  function corpse(f, d) {
+    if (!window.drawFighter) return null;
+    const face = d.face || 1;
+    if (d.corpse && d.corpse.face === face) return d.corpse;
+    const K = 1.5, w = 130, h = 130, ox = 65, oy = 95; // (définition réduite : grisé, au sol)
+    const raw = document.createElement('canvas');
+    raw.width = Math.ceil(w * K); raw.height = Math.ceil(h * K);
+    const rg = raw.getContext('2d');
+    rg.scale(K, K);
+    drawFighter(rg, ox, oy - 10, f, { scale: 0.8, facing: face });
+    const cv = document.createElement('canvas');
+    cv.width = raw.width; cv.height = raw.height;
+    const g = cv.getContext('2d');
+    g.filter = 'grayscale(1) brightness(0.75)';
+    g.drawImage(raw, 0, 0);
+    d.corpse = { cv, w, h, ox, oy, face };
+    return d.corpse;
+  }
   function drawOne(ctx, f, d, x, o, p) {
     const me = o.me && x.key === o.me;
     const t = o.t;
@@ -312,10 +348,10 @@
       const k = Math.min(1, (t - d.outT) / 900);
       ctx.save();
       ctx.globalAlpha = 0.75;
-      ctx.filter = 'grayscale(1) brightness(0.75)';
       ctx.translate(d.x, d.y + 10);
       ctx.rotate((Math.PI / 2) * k * (d.face || 1));
-      if (window.drawFighter) drawFighter(ctx, 0, -10, f, { scale: 0.8, facing: d.face || 1 });
+      const body = corpse(f, d);
+      if (body) ctx.drawImage(body.cv, -body.ox, -body.oy, body.w, body.h);
       ctx.restore();
       if (window.drawTombstone) drawTombstone(ctx, d.x + 16 * (d.face || 1), d.y, k, t, 0.9);
       label(ctx, `☠ ${f.name}`, d.x, d.y - 34, 11, '#8f8f9f');
