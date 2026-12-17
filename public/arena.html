@@ -41,8 +41,10 @@
   <script src="/js/arena.js"></script>
   <script src="/js/emotes.js"></script>
   <script src="/js/chat.js"></script>
+  <script src="/js/glitch.js"></script>
   <script>
     const socket = io();
+    Lore.init(socket, { page: 'arena' }); // fin du monde (31 décembre) : écran de plantage et générique, aussi sur le stream
     const view = new ArenaView(document.getElementById('arena'), socket);
     const params = new URLSearchParams(location.search);
     /*

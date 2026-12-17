@@ -1,6 +1,7 @@
 /*
  * Saison (décembre) :
- *  - barre de vie du World Boss (le Père Grokk) en haut de la page, en direct (#wb-bar, événement socket `worldBoss`) ;
+ *  - barre de vie du World Boss (GROKK.EXE, le Père Grokk infecté) en haut de la page, en direct (#wb-bar, événement socket
+ *    `worldBoss`), avec la corruption du monde et le compte à rebours de glitch.js (window.Lore) ;
  *  - décor de Noël quand la saison est ouverte : neige qui tombe, petites étoiles en haut, guirlande lumineuse, sapin et
  *    cadeaux dans un coin (classe `xmas` sur <body>) ;
  *  - merveilles rares (événement socket `xmasEvent`, décidé par le serveur) : flocon d'or, étoile filante ou Père Grokk
@@ -33,17 +34,34 @@
     const pct = Math.max(0, Math.min(100, v.ratio * 100));
     const pctText = pct >= 10 ? pct.toFixed(1) : pct.toFixed(3);
     el.className = `wb-bar phase${v.phase}${v.live ? ' live' : ''}${v.defeated ? ' defeated' : ''}`;
-    el.innerHTML = `<span class="wb-ico">🎅</span><div class="wb-main">
-        <div class="wb-top"><b>World Boss : le Père Grokk</b>${v.live ? '<span class="wb-live">● EN COMBAT</span>' : ''}
+    el.innerHTML = `<span class="wb-ico">${v.defeated ? '🛡️' : '👾'}</span><div class="wb-main">
+        <div class="wb-top"><b class="wb-exe">World Boss : GROKK.EXE</b> <small class="muted">(le Père Grokk infecté)</small>${v.live ? '<span class="wb-live">● EN COMBAT</span>' : ''}
           <span class="wb-num">${v.defeated ? 'Vaincu ! 🎄' : `${fmt(v.hp)} / ${fmt(v.maxHp)} PV · <b>${pctText} %</b>`}</span></div>
         <div class="wb-track"><div class="wb-fill" style="width:${pct}%"></div><i style="left:66%"></i><i style="left:33%"></i></div>
+        ${virusLine(v)}
         ${v.defeated || v.live ? '' : '<div class="wb-next" id="wb-next"></div>'}
         <small class="muted">${v.defeated ? 'Tous ceux qui l\'ont combattu ont reçu leurs récompenses dans leur boîte aux lettres ✉️ (colis, succès, peau et skin de familier).' : `${fmt(v.participants)} héros l'ont déjà combattu · ${fmt(v.battles)} partie${v.battles > 1 ? 's' : ''} · participe au moins une fois pour avoir les récompenses de sa chute !`}</small>
         ${v.defeated ? '' : `<div class="wb-loot"><b>🎁 S'il tombe avant le 31 décembre à minuit, chaque héros qui l'a combattu reçoit :</b>
-          ${rewardChips()}<small>Sinon, personne ne gagne rien !</small></div>`}
+          ${rewardChips()}<small>Sinon, à minuit, GROKK.EXE exécute MONDE.SUPPRIMER()… et personne ne gagne rien.</small></div>`}
       </div>`;
     renderNext();
   }
+
+  // Corruption du monde et compte à rebours avant MONDE.SUPPRIMER() (glitch.js : window.Lore)
+  function virusLine(v) {
+    const L = window.Lore && Lore.pub;
+    if (!L || !L.endAt) return '';
+    return `<div class="wb-virus${v.defeated ? ' calm' : ''}" id="wb-virus">${virusInner()}</div>`;
+  }
+  function virusInner() {
+    const L = window.Lore && Lore.pub;
+    if (!L) return '';
+    const c = Math.round(Lore.corruption() * 100);
+    const left = L.endAt - Date.now();
+    return `<span>☣️ Corruption du monde <b>${c} %</b></span><span class="wb-vtrack"><i style="width:${c}%"></i></span>
+      <span>${left > 0 ? `MONDE.SUPPRIMER() dans <b class="wb-vcd">${countdown(left)}</b>` : '<b>MONDE.SUPPRIMER() exécuté.</b>'}</span>`;
+  }
+  setInterval(() => { const el = document.getElementById('wb-virus'); if (el) el.innerHTML = virusInner(); }, 1000);
 
   // Prochaine session de World Boss (planning de l'admin) : gros compte à rebours dans la barre, mis à jour chaque seconde
   const pad = (n) => String(n).padStart(2, '0');
@@ -226,5 +244,5 @@
     load();
   }
 
-  window.Season = { init, get xmas() { return S.xmas; }, get worldBoss() { return S.wb; }, onLoad: null };
+  window.Season = { init, refresh: renderBar, get xmas() { return S.xmas; }, get worldBoss() { return S.wb; }, onLoad: null };
 })();

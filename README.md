@@ -821,6 +821,31 @@ n'importe quel onglet : un clic les attrape (le serveur décide de tout).
 - Boutique de saison (en décembre seulement) : bonnet du Père Noël, bonnet de lutin, bois de renne, pull de Noël et une
   arme de Noël par classe (épée sucre d'orge, arc en pain d'épices, bâton étoile, dagues glaçons, masse boule de Noël).
 
+## Fin du monde : GROKK.EXE (17 au 31 décembre 2026)
+
+Le site ferme le 31 décembre 2026 ; le lore en fait la faute du World Boss. Un paquet sans étiquette est apparu le
+1er décembre sous le grand sapin, le Père Grokk l'a ouvert… et il est devenu **GROKK.EXE**, un virus qui veut exécuter
+`MONDE.SUPPRIMER()` le 31 décembre à 23 h 59.
+
+- **Corruption du monde** (`Rules.loreCorruption`) : de 12 % le 17 décembre à 100 % le 31 au soir, divisée par trois si
+  GROKK.EXE tombe. Le site se dégrade par petites touches aléatoires (`public/js/glitch.js`) : textes qui grésillent,
+  textures manquantes, images « mangées », déchirures. Jamais sur un champ de saisie, toujours remis en état.
+- **Dans l'arène**, GROKK.EXE est dessiné glitché (silhouettes décalées, textures manquantes, chiffres binaires) et
+  hurle des répliques au début et pendant chaque combat (« MOI TOUT DÉTRUIRE 31 DÉCEMBRE ! »), reprises dans le chat
+  Twitch et le tchat du site. Il vient aussi ricaner dans la Taverne de temps en temps.
+- **L'enquête de l'Archiviste** (escape game, 11 fragments) : le gardien des sauvegardes laisse des fragments de son
+  journal, un par énigme, à travers tout le site (terminal secret, Pêche, Casino, Maison, Survivor, Statistiques,
+  World Boss…). Certains fragments restent scellés jusqu'au 20, 23 et 26 décembre à 18 h. Le dernier donne l'**antidote** :
+  +15 % de dégâts contre GROKK.EXE et le succès « Antivirus ».
+  - **Les énigmes sont chiffrées** dans `server/lore-data.json` (AES-256-GCM, clé tirée de la réponse par scrypt) : la
+    bonne réponse est celle qui déchiffre le fragment suivant. Les réponses ne sont écrites nulle part dans le dépôt
+    (public) ; le générateur et les solutions restent chez l'admin.
+- **Barre du World Boss** : GROKK.EXE, corruption et compte à rebours de `MONDE.SUPPRIMER()`.
+- **Fin du monde** (31 décembre à 23 h 59, ou déclenchée par l'admin) : écran de plantage sur toutes les pages, arène
+  comprise, puis l'une des deux fins (GROKK.EXE tombé ou non) et le générique avec les chiffres de l'aventure.
+- **Admin** : panneau « GROKK.EXE » (corruption, joueurs par étape, premiers enquêteurs, fin du monde auto / maintenant
+  / coupée, heure de `MONDE.SUPPRIMER()`, lever les sceaux de date, faire parler GROKK.EXE).
+
 ## Sons
 
 Les **effets sonores** sont synthétisés dans le navigateur ([`public/js/sound.js`](public/js/sound.js)), sans fichier.
@@ -932,6 +957,7 @@ server/
   index.js    serveur Express + Socket.IO, routes, sessions, récompenses
   battle.js   file d'attente et simulation du combat (côté serveur, 20 ticks/s) : tous les modes, boss et Boss Rush
   market.js   marché entre joueurs (ordres, courrier, historique)
+  lore.js     fin du monde GROKK.EXE : corruption, enquête chiffrée (lore-data.json), antidote, générique
   bets.js     paris sur le vainqueur (mises, répartition des gains, remboursements)
   game.js     personnages : XP, coffres, objets, équipement, liaison Twitch
   twitch.js   lecture du chat (tmi.js), bot, OAuth

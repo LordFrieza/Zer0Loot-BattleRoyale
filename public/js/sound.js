@@ -346,6 +346,19 @@
       noise(0.25, { filter: 'highpass', freq: 3000, vol: 0.12, delay: 0.05 });
     },
 
+    // Glitch de GROKK.EXE : crépitements numériques et bips qui sautent d'une note à l'autre.
+    glitch() {
+      for (let i = 0; i < 6; i++) tone(200 + Math.random() * 1800, 0.05, { type: 'square', vol: 0.05, delay: i * 0.045 });
+      noise(0.28, { filter: 'bandpass', freq: 2400, sweep: 600, q: 4, vol: 0.12 });
+      tone(55, 0.35, { type: 'sawtooth', vol: 0.12, to: 40, delay: 0.05 });
+    },
+    // Touche du terminal de l'Archiviste
+    key() { tone(1200 + Math.random() * 300, 0.025, { type: 'square', vol: 0.03 }); },
+    // Fragment déchiffré : trois notes qui montent
+    decrypt() { [523, 659, 988].forEach((f, i) => tone(f, 0.18, { type: 'square', vol: 0.06, delay: i * 0.09 })); },
+    // Refus du terminal : buzzer grave
+    denied() { tone(110, 0.3, { type: 'square', vol: 0.08 }); tone(104, 0.3, { type: 'square', vol: 0.06, delay: 0.02 }); },
+
     // Rugissement du Troll (changement de phase, rage) : grondement grave qui monte puis retombe.
     roar(big = false) {
       const c = ctx;

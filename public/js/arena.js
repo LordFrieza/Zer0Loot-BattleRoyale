@@ -81,6 +81,25 @@
     return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
   }
 
+  // Petit générateur pseudo-aléatoire à graine (même glitch pendant quelques images, sans clignoter à chaque image)
+  function seeded(n) {
+    let x = (n * 2654435761) >>> 0 || 1;
+    return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return (x % 100000) / 100000; };
+  }
+  // Damier « texture manquante » (rose et noir) mis en cache
+  let missingTex = null;
+  function missingPattern(ctx) {
+    if (!missingTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 16;
+      const g = c.getContext('2d');
+      g.fillStyle = '#000'; g.fillRect(0, 0, 16, 16);
+      g.fillStyle = '#ff00dc'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8);
+      missingTex = c;
+    }
+    return ctx.createPattern(missingTex, 'repeat');
+  }
+
   function shade(hex, k) {
     const n = parseInt(hex.slice(1), 16);
     const c = (v) => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k))));
@@ -481,7 +500,7 @@
           this.announces.push({ text: '💀 BOSS RUSH !', sub: 'Les boss s\'enchaînent, de plus en plus forts. Tenez le plus longtemps possible !', subSize: 24, color: '#ff4d6d', life: 3, age: 0 });
         }
         if (q.mode === 'worldboss') {
-          this.announces.push({ text: '🎅 WORLD BOSS !', sub: `2 minutes pour arracher un maximum de PV au Père Grokk !`, subSize: 26, color: '#e8343a', life: 3.5, age: 0 });
+          this.announces.push({ text: '👾 WORLD BOSS : GROKK.EXE', sub: `Le Père Grokk est infecté : 2 minutes pour lui arracher un maximum de PV !`, subSize: 24, color: '#5dff8a', life: 3.5, age: 0 });
           setTimeout(() => Sound.play('roar', true), Math.max(0, fanfare * 1000 - 300));
         }
         if (q.mode === 'boss') {
@@ -846,6 +865,10 @@
         } else if (e.t === 'vanish') {
           const dd = this.disp.get(e.to);
           if (dd) this.spark(dd.x, dd.y - 20, '#b06bff', 24);
+        } else if (e.t === 'taunt') {
+          // Réplique de GROKK.EXE : bulle au-dessus de lui, tapée lettre à lettre
+          this.taunt = { text: e.text, age: 0, life: 5.5 };
+          if (window.Sound) Sound.play('glitch');
         } else if (e.t === 'bossPhase') {
           this.announces.push({ text: e.label, sub: e.sub || 'Il frappe plus fort et plus vite !', subSize: e.sub ? 22 : 26, color: e.phase > 1 ? '#ff4d6d' : '#ff9a1f', life: 2.8, age: 0 });
           this.shake = Math.max(this.shake || 0, 0.6);
@@ -1788,6 +1811,7 @@
           ctx.fillText(`⏱ encore ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 30, 66);
         } else ctx.fillText(clock, 30, 66);
         this.drawBossBar(dt, t, f.boss);
+        if (f.mode === 'worldboss') this.drawTaunt(dt, t);
         if (f.rush) hudY = this.drawRushHud(f, 88);
       } else {
         this.hudBox(16, 16, 230, 64, '#29e7ff');
@@ -2390,12 +2414,15 @@
       // Attaque spéciale annoncée : la plus avancée (pose d'incantation du boss)
       let cast = null;
       if (real) for (const sl of this.frame.slams || []) if (!cast || sl.p > cast.p) cast = sl;
-      drawMonster(ctx, dx, dy - lift, fi, {
+      const mo = {
         scale: BD.scale, facing: d.facing, flash: d.flash, swing: leap ? 0.6 : swing, atk: d.swing > 0 ? 1 - d.swing : 0, t, seed: fi.x,
         move: d.move, walk: d.walk, cast: cast ? { kind: cast.kind, p: cast.p, loot: cast.loot } : null,
         phase: state.phase, enraged: state.enraged, flying: d.air > 0.3,
         intangible: state.intangible, vanish: state.vanish, dazed: state.dazed,
-      });
+      };
+      if (fi.kind === 'pere_grokk') this.drawGrokkExe(dx, dy - lift, fi, mo, t);
+      else drawMonster(ctx, dx, dy - lift, fi, mo);
+      if (real && fi.kind === 'pere_grokk') { d.tauntX = dx; d.tauntY = dy - lift - 190; }
       if (state.shielded) {
         ctx.save();
         const r = 72 + Math.sin(t / 200) * 3;
@@ -2570,6 +2597,119 @@
       ctx.restore();
     }
 
+    /*
+     * GROKK.EXE (le Père Grokk infecté) : dessiné une fois dans une toile de travail, puis recopié avec des défauts
+     * de virus — tranches décalées, couleurs séparées (rouge / cyan), carrés de texture manquante, lignes de balayage,
+     * et des 0 et des 1 qui s'échappent. Les rafales de glitch reviennent toutes les 1 à 3 s.
+     */
+    drawGrokkExe(x, y, fi, mo, t) {
+      const ctx = this.ctx;
+      const k = this.bgScale || 1;
+      const w = 380, h = 380, ox = 190, oy = 280;
+      const s = this.scratch(w, h, k);
+      drawMonster(s.g, ox, oy, fi, mo);
+      const cw = s.cv.width, ch = s.cv.height;
+      const step = Math.floor(t / 70);
+      const rnd = seeded(step);
+      const burst = Math.sin(t / 410) * Math.sin(t / 1270) > 0.45 || (t % 2600) < 140;
+      // silhouettes colorées (une seule toile de plus, refaite à chaque image)
+      let g2 = this.grokkCv;
+      if (!g2) g2 = this.grokkCv = document.createElement('canvas');
+      if (g2.width !== cw || g2.height !== ch) { g2.width = cw; g2.height = ch; }
+      const gx = g2.getContext('2d');
+      const ghost = (color, dx) => {
+        gx.globalCompositeOperation = 'source-over';
+        gx.clearRect(0, 0, cw, ch);
+        gx.drawImage(s.cv, 0, 0);
+        gx.globalCompositeOperation = 'source-in';
+        gx.fillStyle = color;
+        gx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(g2, 0, 0, cw, ch, x - ox + dx, y - oy, w, h);
+      };
+      ctx.save();
+      ctx.globalAlpha = burst ? 0.55 : 0.22;
+      ghost('#ff2a4a', burst ? -6 - rnd() * 6 : -2);
+      ghost('#29e7ff', burst ? 6 + rnd() * 6 : 2);
+      ctx.globalAlpha = 1;
+      if (!burst) ctx.drawImage(s.cv, 0, 0, cw, ch, x - ox, y - oy, w, h);
+      else {
+        // tranches horizontales décalées
+        const n = 9;
+        for (let i = 0; i < n; i++) {
+          const sy = (i / n) * ch, sh = ch / n;
+          const off = rnd() < 0.45 ? (rnd() - 0.5) * 46 : 0;
+          ctx.drawImage(s.cv, 0, sy, cw, sh, x - ox + off, y - oy + (i / n) * h, w, h / n);
+        }
+        // carrés de texture manquante sur le corps
+        ctx.fillStyle = missingPattern(ctx);
+        for (let i = 0; i < 3; i++) {
+          if (rnd() < 0.35) continue;
+          const sz = 18 + rnd() * 34;
+          ctx.fillRect(x - 70 + rnd() * 140, y - 230 + rnd() * 200, sz, sz * (0.5 + rnd()));
+        }
+      }
+      // lignes de balayage vertes
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#5dff8a';
+      for (let i = 0; i < 4; i++) ctx.fillRect(x - 120, y - 260 + ((t / 9 + i * 63) % 280), 240, 2);
+      // des 0 et des 1 qui s'échappent de lui
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) {
+        const p = ((t / 2600 + i / 6) % 1);
+        const r2 = seeded(i * 97 + Math.floor(t / 2600 + i / 6));
+        ctx.globalAlpha = 1 - p;
+        this.label(r2() < 0.5 ? '0' : '1', x - 90 + r2() * 180, y - 120 - p * 170, 16, '#5dff8a');
+      }
+      ctx.restore();
+    }
+
+    // Bulle de réplique de GROKK.EXE (lettre à lettre, texte qui se brouille par moments)
+    drawTaunt(dt, t) {
+      const tn = this.taunt;
+      if (!tn) return;
+      tn.age += dt;
+      if (tn.age >= tn.life) { this.taunt = null; return; }
+      const d = this.disp.get('boss');
+      if (!d || d.tauntX == null) return;
+      const ctx = this.ctx;
+      const shown = tn.text.slice(0, Math.floor(tn.age * 38));
+      // (le mot chiffré de l'énigme reste toujours lisible : seul le reste de la phrase grésille)
+      const rnd = seeded(Math.floor(t / 120));
+      const lv = Math.sin(t / 500) > 0.8 ? 0.25 : 0.04;
+      const text = shown.split(Rules.LORE.cipher).map((part) => Rules.glitchText(part, lv, rnd)).join(Rules.LORE.cipher);
+      ctx.save();
+      ctx.font = '900 19px "Courier New", ui-monospace, monospace';
+      // découpe en lignes de 340 px au plus
+      const words = text.split(' ');
+      const lines = [];
+      let cur = '';
+      for (const wd of words) {
+        const tryL = cur ? cur + ' ' + wd : wd;
+        if (ctx.measureText(tryL).width > 340 && cur) { lines.push(cur); cur = wd; } else cur = tryL;
+      }
+      if (cur) lines.push(cur);
+      const bw = Math.max(120, Math.min(370, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 30));
+      const bh = lines.length * 24 + 20;
+      const a = Math.min(1, tn.age * 4, (tn.life - tn.age) * 2);
+      const bx = Math.max(10, Math.min(W - bw - 10, d.tauntX - bw / 2));
+      const by = Math.max(96, d.tauntY - bh);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(4,14,8,.92)';
+      ctx.strokeStyle = '#5dff8a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.moveTo(d.tauntX - 10, by + bh); ctx.lineTo(d.tauntX, by + bh + 16); ctx.lineTo(d.tauntX + 10, by + bh);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7dff9a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      lines.forEach((l, i) => ctx.fillText(l, bx + 15, by + 22 + i * 24));
+      // curseur clignotant
+      if (shown.length < tn.text.length || Math.floor(t / 300) % 2) ctx.fillRect(bx + 15 + ctx.measureText(lines[lines.length - 1] || '').width + 3, by + 12 + (lines.length - 1) * 24, 9, 18);
+      ctx.restore();
+    }
+
     // Petite toile de travail réutilisée (effacée à chaque emploi), au repère (0,0) en haut à gauche
     scratch(w, h, k) {
       let s = this.scratchCv;
@@ -2651,7 +2791,9 @@
       ctx.strokeStyle = 'rgba(0,0,0,.85)';
       const B = Rules.bossInfo(boss.id) || Rules.BOSS;
       const RD = boss.diff && Rules.BOSS_RAID_DIFF[boss.diff];
-      const title = `${B.icon} ${boss.name}${RD ? `  ${RD.icon} ${RD.label}` : ''}${boss.enraged ? ' — RAGE FINALE' : boss.phase ? ` — PHASE ${boss.phase + 1}` : ''}`;
+      const virus = boss.id === 'pere_grokk';
+      const name = virus ? `👾 ${Rules.glitchText('GROKK.EXE', 0.12 + (Math.sin(t / 700) > 0.7 ? 0.4 : 0), seeded(Math.floor(t / 110)))} (ex-Père Grokk)` : `${B.icon} ${boss.name}`;
+      const title = `${name}${RD ? `  ${RD.icon} ${RD.label}` : ''}${boss.enraged ? ' — RAGE FINALE' : boss.phase ? ` — PHASE ${boss.phase + 1}` : ''}`;
       ctx.strokeText(title, W / 2, y - 16);
       ctx.fillStyle = boss.enraged ? '#ff6b4a' : '#fff';
       ctx.fillText(title, W / 2, y - 16);
@@ -3824,13 +3966,15 @@
       ctx.fillRect(0, 0, W, H);
       const s = 1 + Math.sin(t / 300) * 0.03;
       ctx.save(); ctx.translate(W / 2, 130); ctx.scale(s, s); ctx.translate(-W / 2, -130);
-      if (w.defeated) this.title('🎄 LE PÈRE GROKK EST TOMBÉ ! 🎄', 130, 52, '#ffd34a', '#ff9a00');
-      else this.title(`🎅 ${fmt(w.dealt)} PV ARRACHÉS AU PÈRE GROKK !`, 130, 46, '#ff6b6b', '#e8343a');
+      if (w.defeated) this.title('🎄 GROKK.EXE EST TOMBÉ ! 🎄', 130, 52, '#ffd34a', '#ff9a00');
+      else this.title(`👾 ${fmt(w.dealt)} PV ARRACHÉS À GROKK.EXE !`, 130, 46, '#7dff9a', '#1fae4f');
       ctx.restore();
       const pct = (w.endHp / w.maxHp) * 100;
       this.title(w.defeated ? 'Tous ceux qui l\'ont combattu reçoivent leurs récompenses uniques !' : `Il lui reste ${fmt(w.endHp)} PV (${pct >= 10 ? pct.toFixed(1) : pct.toFixed(3)} %) : on remet ça à la prochaine partie !`, 205, 24, '#fff', '#b83cff');
       if (r.reward) this.title(`🎁 Pour TOUS les participants : +${r.reward.chests} coffre · +${r.reward.xp} XP · +${r.reward.gold} golds`, 260, 26, '#3ddc5a', '#3ddc5a');
-      this.title('⚔️ Meilleurs dégâts au Père Grokk', 330, 24, '#ffc21a', '#ff9a00');
+      // dernier mot de GROKK.EXE
+      if (r.taunt) this.label(`👾 « ${Rules.glitchText(r.taunt, 0.06, seeded(Math.floor(t / 140)))} »`, W / 2, 300, 18, '#7dff9a', '"Courier New", monospace');
+      this.title('⚔️ Meilleurs dégâts à GROKK.EXE', 338, 24, '#ffc21a', '#ff9a00');
       r.ranking.slice(0, 5).forEach((p, i) => {
         const medal = ['🥇', '🥈', '🥉'][i] || `#${i + 1}`;
         this.label(`${medal}  ${p.name}  —  ${fmt(p.dealt)} PV${p.alive ? '' : '  ☠'}`, W / 2, 375 + i * 32, 19, i === 0 ? '#ffe27a' : '#ddd');

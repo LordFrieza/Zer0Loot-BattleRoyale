@@ -70,8 +70,10 @@
     <div class="step"><b>4.</b> Kills et victoires = XP, golds et coffres de LOOT à ouvrir !</div>
   </div>
 
+  <script src="/shared/rules.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/season.js"></script>
+  <script src="/js/glitch.js"></script>
   <script>
     let mode = 'login';
     const $ = (id) => document.getElementById(id);
@@ -125,6 +127,6 @@
     if (tw) $('error').textContent = { nouser: 'Ce compte Twitch n\'est lié à aucun compte : connecte-toi avec ton pseudo, puis lie ton Twitch depuis ta fiche.', banned: 'Ce compte a été banni', disabled: 'La connexion avec Twitch n\'est pas activée', error: 'La connexion avec Twitch a échoué' }[tw] || '';
     if (!resetToken) api('/api/me').then(go).catch(() => {});
   </script>
-  <script>Season.init(null); // décembre : décor de Noël</script>
+  <script>Season.init(null); Lore.init(null, { page: 'index' }); // décembre : décor de Noël, GROKK.EXE</script>
 </body>
 </html>

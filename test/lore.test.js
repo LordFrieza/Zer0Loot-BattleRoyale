@@ -91,7 +91,7 @@ test('[LORE-3] énigme : une bonne réponse déchiffre l\'étape suivante, une m
   assert.strictEqual(u.character.counters.loreFragments, 1);
   await reach(u, 3);
   assert.deepStrictEqual(lore.mine(u).show, { tab: 'peche', kind: 'bottle', title: 'Bouteille', body: 'indice' });
-  assert.strictEqual(lore.normalize('Éteindre-moi ça'), 'ETEINDREMOICA');
+  assert.strictEqual(lore.normalize('Ça a l’air réglé-là'), 'CAALAIRREGLELA');
   // Le texte d'une étape n'est lisible qu'avec la bonne clé
   assert.strictEqual(lore.decrypt(testData.steps[5], await lore.deriveKey('FAUX', 5, KDF)), null);
 });

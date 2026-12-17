@@ -162,6 +162,39 @@ function renderWorldBossAdmin() {
 }
 api('/api/season').then((r) => { wbState = r.worldBoss; wbXmas = r.xmas; renderWorldBossAdmin(); }).catch(() => {});
 socket.on('worldBoss', (v) => { wbState = v; renderWorldBossAdmin(); });
+// ---------- GROKK.EXE : fin du monde (31 décembre) et enquête de l'Archiviste ----------
+let loreState = null;
+function renderLoreAdmin() {
+  const el = $('lore-admin');
+  if (!el || !loreState) return;
+  const v = loreState;
+  const when = (ts) => new Date(ts).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' });
+  const local = (ts) => { const d = new Date(ts - new Date(ts).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  const steps = v.perStep.map((n, s) => `<span class="pill" title="Joueurs arrêtés à l'étape ${s}">${s === v.perStep.length - 1 ? '🛡️' : s}: <b>${n}</b></span>`).join(' ');
+  el.innerHTML = `<p>Corruption du monde : <b>${Math.round(v.corruption * 100)} %</b>${v.defeated ? ' (GROKK.EXE vaincu)' : ''} · MONDE.SUPPRIMER() le <b>${when(v.endAt)}</b>
+      · fin du monde <b>${v.finale ? 'EN COURS' : 'pas encore'}</b> · antidotes injectés : <b>${v.solvers}</b>${v.data ? '' : ' · <b class="down">fichier de l\'énigme absent !</b>'}</p>
+    <p>Joueurs par étape de l'enquête : ${steps}</p>
+    <p class="muted">Fragments scellés jusqu'à : ${v.noLocks ? '<b>sceaux levés</b>' : Object.entries(v.unlocks).map(([s, t]) => `n°${s} → ${when(t)}`).join(' · ')}</p>
+    <div class="row">Fin du monde :
+      ${['auto', 'on', 'off'].map((m) => `<button class="small ${v.finaleMode === m ? '' : 'secondary'}" data-finale="${m}">${m === 'auto' ? 'Auto (à l\'heure dite)' : m === 'on' ? 'Déclencher maintenant' : 'Coupée'}</button>`).join('')}</div>
+    <div class="row"><label>Heure de MONDE.SUPPRIMER() <input id="lore-end" type="datetime-local" value="${local(v.endAt)}"></label>
+      <button class="small" id="lore-end-save">Enregistrer</button><button class="small secondary" id="lore-end-reset">Par défaut (31/12 23 h 59)</button></div>
+    <div class="row"><label style="display:flex;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="lore-nolocks" ${v.noLocks ? 'checked' : ''} style="width:auto"> Lever les sceaux de date (tous les fragments lisibles tout de suite)</label></div>
+    <div class="row"><input id="lore-shout" maxlength="200" placeholder="Phrase de GROKK.EXE (vide = au hasard)" style="flex:1;min-width:200px">
+      <button class="small" id="lore-shout-go">👾 Faire parler GROKK.EXE</button></div>
+    ${v.firstsList.length ? `<p class="muted">Premiers : ${v.firstsList.sort((a, b) => a.step - b.step).map((f) => `n°${f.step} ${esc(f.name)}`).join(' · ')}</p>` : ''}
+    ${v.solversList.length ? `<p>🛡️ Antivirus : ${v.solversList.map((s) => `<b>${esc(s.name)}</b>`).join(', ')}</p>` : ''}`;
+  const post = (body, msg) => api('/api/admin/lore', body).then((r) => { loreState = r.lore; renderLoreAdmin(); if (msg) toast(msg); }).catch((e) => toast('⚠️ ' + e.message));
+  el.querySelectorAll('[data-finale]').forEach((b) => { b.onclick = async () => { if (b.dataset.finale !== 'on' || await confirmBox('Déclencher la fin du monde maintenant, sur tous les écrans (et sur le stream) ?')) post({ finale: b.dataset.finale }); }; });
+  $('lore-end-save').onclick = () => post({ endAt: new Date($('lore-end').value).getTime() }, '👾 Heure enregistrée');
+  $('lore-end-reset').onclick = () => post({ endAt: null }, '👾 Heure par défaut');
+  $('lore-nolocks').onchange = (e) => post({ noLocks: e.target.checked });
+  $('lore-shout-go').onclick = () => api('/api/admin/lore/shout', { text: $('lore-shout').value }).then((r) => { $('lore-shout').value = ''; toast(`👾 « ${r.text} »`); }).catch((e) => toast('⚠️ ' + e.message));
+}
+function loadLoreAdmin() { api('/api/admin/lore').then((r) => { loreState = r; renderLoreAdmin(); }).catch(() => {}); }
+loadLoreAdmin();
+setInterval(loadLoreAdmin, 60000);
+socket.on('lore', loadLoreAdmin);
 socket.on('twitch', (s) => {
   $('twitch-status').innerHTML = `<span class="status-dot ${s.chatConnected ? 'on' : ''}"></span>Chat #${esc(s.channel)}${s.botCanSpeak ? ' (bot actif)' : ''}`;
 });

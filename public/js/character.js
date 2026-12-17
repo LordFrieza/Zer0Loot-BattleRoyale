@@ -3229,6 +3229,7 @@ socket.on('svFrame', (f) => Survivor.onFrame(f));
 socket.on('fishing', (e) => Fishing.onEvent(e)); // étapes du lancer de pêche, en direct
 Fishing.bind(socket); // étang partagé : les autres pêcheurs, leurs actions
 Season.init(socket); // décembre : barre de vie du World Boss, décor de Noël
+Lore.init(socket, { page: 'character' }); // fin décembre : GROKK.EXE, corruption du site, terminal de l'Archiviste
 Party.init(socket, () => me); // Looteur-Party : fenêtre de jeu et commandes quand on participe à un mini-jeu
 Season.onLoad = () => { if (me && document.querySelector('.tab.active[data-tab="boutique"]')) renderShop(); }; // (articles de Noël)
 socket.on('svEnd', (r) => Survivor.onEnd(r));
