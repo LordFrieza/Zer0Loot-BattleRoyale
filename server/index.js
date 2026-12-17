@@ -17,6 +17,7 @@ const fishing = require('./fishing');
 const chat = require('./chat');
 const pond = require('./pond');
 const worldboss = require('./worldboss');
+const lore = require('./lore');
 const xmas = require('./xmas');
 const worldmap = require('./worldmap');
 const mailer = require('./mailer');
@@ -604,7 +605,11 @@ app.post('/api/survivor/pause', requirePlayer, (req, res) => {
     res.json({ ok: true });
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
-app.post('/api/survivor/abandon', requirePlayer, action((req) => ({ result: survivor.abandon(req.user.id) })));
+app.post('/api/survivor/abandon', requirePlayer, action((req) => {
+  const result = survivor.abandon(req.user.id);
+  if (result && lore.survivorGate(req.user, result)) { result.lore = true; loreChanged(req.user); }
+  return { result };
+}));
 app.post('/api/survivor/meta', requirePlayer, action((req) => survivor.buyMeta(req.user.character, String(req.body.id || ''))));
 app.post('/api/survivor/unlock', requirePlayer, action((req) => survivor.buyUnlock(req.user.character, String(req.body.kind || ''), String(req.body.id || ''))));
 app.post('/api/survivor/enabled', requirePlayer, action((req) => survivor.setEnabled(req.user.character, String(req.body.id || ''), req.body.on !== false)));
@@ -635,6 +640,7 @@ function survivorTick() {
     (userId, frame) => io.to('user:' + userId).emit('svFrame', frame),
     (userId, result) => {
       const user = db.state.users[userId];
+      if (user && lore.survivorGate(user, result)) { result.lore = true; loreChanged(user); }
       io.to('user:' + userId).emit('svEnd', result);
       if (user) pushMe(user);
       io.emit('svBoard');
@@ -650,6 +656,69 @@ app.post('/api/look', requirePlayer, action((req) => {
 }));
 
 // World Boss et saison de Noël (barre de vie du haut du site, décor de décembre)
+// ---------- Lore de la fin : GROKK.EXE, corruption, énigme de l'Archiviste, fin du monde (server/lore.js) ----------
+function loreChanged(user) {
+  io.to('user:' + user.id).emit('loreMe', lore.mine(user));
+}
+// Premier à atteindre une étape : annonce dans le tchat du site ; antidote injecté : annonce partout
+function loreFirst(user, r) {
+  const name = user.twitchDisplayName || user.username;
+  if (r.solved) {
+    announce(`🛡️ ${name} a injecté l'antidote ! GROKK.EXE vacille… (${lore.publicView().solvers} enquêteur${lore.publicView().solvers > 1 ? 's' : ''} ont percé le secret de l'Archiviste)`);
+    io.emit('lore', lore.publicView());
+  } else if (r.first && r.step > 1) announceSite(`🕵️ ${name} est le premier à atteindre le fragment ${r.step} du journal de l'Archiviste…`, 'grokk');
+}
+app.get('/api/lore', (req, res) => {
+  const user = userFromCookie(req.headers.cookie);
+  const out = lore.publicView();
+  if (user && user.role === 'player' && user.character) {
+    const auto = lore.autoGates(user, Date.now(), worldboss.season());
+    if (auto) loreFirst(user, auto);
+    out.me = lore.mine(user);
+  }
+  res.json(out);
+});
+app.post('/api/lore/answer', requirePlayer, async (req, res) => {
+  try {
+    const r = await lore.attempt(req.user, req.body.word);
+    if (r.ok && r.step) {
+      if (r.step === lore.FIGHT_STEP) { const auto = lore.autoGates(req.user, Date.now(), worldboss.season()); if (auto) Object.assign(r, auto); }
+      loreFirst(req.user, r);
+      pushMe(req.user);
+    }
+    res.json({ ok: true, ...r, me: lore.mine(req.user) });
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+app.get('/api/lore/shouts', requirePlayer, (req, res) => res.json({ shouts: lore.state().shouts }));
+// Générique de fin : seulement une fois la fin du monde venue
+app.get('/api/lore/credits', (req, res) => {
+  if (!lore.finaleActive()) return res.status(403).json({ error: 'Pas encore…' });
+  res.json(lore.credits());
+});
+app.get('/api/admin/lore', requireAdmin, (req, res) => res.json(lore.adminView()));
+app.post('/api/admin/lore', requireAdmin, action((req) => {
+  const v = lore.configure({ finale: req.body.finale, endAt: req.body.endAt, noLocks: req.body.noLocks });
+  io.emit('lore', lore.publicView());
+  return { lore: v };
+}));
+// L'admin fait parler GROKK.EXE (chat Twitch et tchat du site)
+app.post('/api/admin/lore/shout', requireAdmin, action((req) => {
+  const kind = ['start', 'fight', 'cipher', 'low'].includes(req.body.kind) ? req.body.kind : 'start';
+  const text = String(req.body.text || '').trim().slice(0, 200) || Rules.loreTaunt(kind);
+  lore.shout(text);
+  announce(`👾 GROKK.EXE : « ${text} »`);
+  return { text };
+}));
+// Messages corrompus de GROKK.EXE dans le tchat, et passage à la fin du monde (toutes les minutes, dans start())
+let loreFinale = null;
+function loreTick(now = Date.now()) {
+  const line = lore.chatTick(now, worldboss.season(now));
+  if (line) { lore.shout(line, now); announceSite(`👾 ${line}`, 'grokk'); }
+  const fin = lore.finaleActive(now);
+  if (loreFinale !== null && fin !== loreFinale) io.emit('lore', lore.publicView(now));
+  loreFinale = fin;
+  return line;
+}
 app.get('/api/season', (req, res) => res.json({ xmas: worldboss.season(), worldBoss: worldboss.view(battle.mode === 'worldboss' && battle.phase === 'battle' && battle.boss ? battle.boss.hp : null) }));
 app.post('/api/admin/worldboss', requireAdmin, action((req) => {
   let v = req.body.reset ? worldboss.reset() : null;
@@ -905,6 +974,7 @@ function participantFromUser(user) {
     tactics: c.tactics || null, // style de combat (posture, cible, recul)
     techs: c.techs || [], // techniques signature
     pet: petFollowOf(c), // compagnon de combat (familier débloqué) : purement cosmétique
+    antidote: !!(c.lore && c.lore.solvedAt), // énigme de GROKK.EXE résolue : plus de dégâts contre le World Boss
   };
 }
 
@@ -1163,7 +1233,7 @@ function openQueueFor(seconds, mode, boss, difficulty = null) {
   if (mode === 'worldboss') io.emit('worldBoss', worldboss.view());
   const m = Rules.GAME_MODES[mode];
   const against = mode === 'boss' ? ` contre ${Rules.bossInfo(battle.bossId).icon} ${Rules.bossInfo(battle.bossId).name}`
-    : mode === 'worldboss' ? ` contre le 🎅 Père Grokk (${Math.round(worldboss.view().ratio * 1000) / 10} % de vie)`
+    : mode === 'worldboss' ? ` contre 👾 GROKK.EXE, le Père Grokk infecté (${Math.round(worldboss.view().ratio * 1000) / 10} % de vie)`
     : mode === 'rush' ? ' (les boss s\'enchaînent, de plus en plus forts !)'
     : mode === 'party' ? ` : ${Rules.PARTY.games[battle.partyGame].icon} ${Rules.PARTY.games[battle.partyGame].label} (on joue depuis sa fiche, ZQSD + Espace)`
     : mode === 'partytour' ? ` : les ${Rules.PARTY_GAMES.length} mini-jeux à la suite, puis la cérémonie des boss (on joue depuis sa fiche, ZQSD + Espace)` : '';
@@ -1221,7 +1291,7 @@ function startBattle() {
     const B = Rules.bossInfo(battle.bossId);
     const RD = Rules.BOSS_RAID_DIFF[battle.bossDiff];
     announce(battle.mode === 'boss' ? `${B.icon} ${B.name} débarque en ${RD.icon} ${RD.label} ! Tous ensemble contre lui ! (récompense ×${String(RD.reward).replace('.', ',')})`
-      : battle.mode === 'worldboss' ? `🎅 WORLD BOSS ! Le Père Grokk vous attend : ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !`
+      : battle.mode === 'worldboss' ? `👾 WORLD BOSS ! GROKK.EXE : « ${battle.worldTaunt} » — ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !`
       : battle.mode === 'rush' ? `💀 BOSS RUSH ! Premier boss : ${B.icon} ${B.name}. Entre chaque boss, le chat vote : !1, !2 ou !3 !`
       : battle.mode === 'partytour' ? `🎊 TOURNOI LOOTEUR-PARTY : ${battle.players.length} joueurs, ${Rules.PARTY_GAMES.length} mini-jeux ! Premier : ${Rules.PARTY.games[battle.ptour.order[0]].icon} ${Rules.PARTY.games[battle.ptour.order[0]].label}. Les points restent secrets jusqu'à la cérémonie…`
       : battle.mode === 'party' ? `🎉 LOOTEUR-PARTY : ${Rules.PARTY.games[battle.partyGame].icon} ${Rules.PARTY.games[battle.partyGame].label} ! ${Rules.PARTY.games[battle.partyGame].desc}`
@@ -1811,6 +1881,7 @@ battle.on('frame', (f) => {
   }
 });
 // World Boss : fin d'une partie (dégâts gardés pour de bon), et peut-être la chute du Père Grokk
+battle.on('taunt', (text) => lore.shout(text)); // répliques de GROKK.EXE : commande ÉCOUTE du terminal
 battle.on('worldBossEnd', (result, fighters) => {
   // Journal : PV retirés et dégâts comptés aux joueurs (ils doivent correspondre ; un écart signale un bug)
   const counted = (result.ranking || []).reduce((a, r) => a + (r.dealt || 0), 0);
@@ -1827,16 +1898,21 @@ battle.on('worldBossEnd', (result, fighters) => {
     const levels = grantBattle(user, reward);
     io.to('user:' + user.id).emit('reward', { type: 'worldboss', reward, levels });
     recordBattle(f, user, defeated ? 'win' : 'end', { boss: 'pere_grokk', dealt: Math.round(f.bossHit || 0), worldHp: Math.round((result.world.endHp / result.world.maxHp) * 1000) / 10 });
+    // Énigme de GROKK.EXE : frapper la bête ouvre « le cœur de la bête »
+    const gate = lore.fightGate(user, f.bossHit || 0);
+    if (gate) { loreChanged(user); loreFirst(user, gate); }
     pushMe(user);
   }
   db.save();
   const top = result.ranking[0];
   const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
-  announce(`🎅 Fin de la partie contre le Père Grokk : ${fmt(result.world.dealt)} PV arrachés${top && top.dealt ? ` (meilleur : ${top.name}, ${fmt(top.dealt)})` : ''} ! Il lui reste ${fmt(result.world.endHp)} PV (${Math.round((result.world.endHp / result.world.maxHp) * 1000) / 10} %).`);
+  if (result.taunt) { lore.shout(result.taunt); announceSite(`👾 GROKK.EXE : « ${result.taunt} »`, 'grokk'); }
+  announce(`👾 Fin de la partie contre GROKK.EXE : ${fmt(result.world.dealt)} PV arrachés${top && top.dealt ? ` (meilleur : ${top.name}, ${fmt(top.dealt)})` : ''} ! Il lui reste ${fmt(result.world.endHp)} PV (${Math.round((result.world.endHp / result.world.maxHp) * 1000) / 10} %).`);
   if (defeated) {
     const rewarded = worldboss.defeat();
     for (const u of rewarded) notifyMail(u);
-    announce(`🎄 LE PÈRE GROKK EST TOMBÉ ! Bravo à tous ! Les ${worldboss.view().participants} héros qui l'ont combattu gagnent le succès « Tombeur du Père Grokk », la peau Grokk de Noël et son skin de familier !`);
+    announce(`🎄 GROKK.EXE EST TOMBÉ ! Le virus s'effondre et le Père Grokk est libéré ! Les ${worldboss.view().participants} héros qui l'ont combattu gagnent le succès « Tombeur du Père Grokk », la peau Grokk de Noël et son skin de familier !`);
+    io.emit('lore', lore.publicView());
   }
   io.emit('worldBoss', worldboss.view());
   notifyBets(bets.refundAll());
@@ -2343,6 +2419,7 @@ function start(port = PORT) {
   setInterval(() => scheduleTick(), 5000);
   setInterval(() => fishTick(), 5000);
   setInterval(() => xmasTick(), 5000);
+  setInterval(() => loreTick(), 60000); // GROKK.EXE dans le tchat, passage à la fin du monde
   setInterval(() => mapTick(), 3000); // joueurs en direct sur la carte du monde
 
   // Nettoyage des sessions expirées.
@@ -2363,4 +2440,4 @@ function start(port = PORT) {
 if (require.main === module) start();
 
 module.exports = {
-  survivorTick, scheduleTick, fishTick, xmasTick, mapLive, mapTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };
+  survivorTick, scheduleTick, fishTick, xmasTick, loreTick, mapLive, mapTick, app, server, io, battle, bets, start, trainings, solos, refundSoloRuns, chatCommand, soloRewards, twitchAccount };

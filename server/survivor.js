@@ -55,6 +55,7 @@ class SurvivorRun {
     // Exploration : effet du lieu-dit, autels, éclats d'émeraude, trésor gardé
     const X = Rules.SURVIVOR_EXPLORE;
     this.zone = 'village';
+    this.zonesSeen = new Set(['village']); // lieux-dits traversés (énigme de GROKK.EXE : les Ruines)
     this.fx = Rules.survivorZoneFx('village');
     this.blessing = null; // { zone, until }
     this.altars = Object.entries(Rules.SURVIVOR_ZONES).filter(([id]) => id !== 'village').map(([id, z]) => ({ zone: id, x: z.x, y: z.y, readyAt: 0, charge: 0 }));
@@ -465,7 +466,7 @@ class SurvivorRun {
     if (c1 < c0 && this.t > D.cycle / 2) { this.found.nights += 1; this.events.push({ k: 'dawn' }); }
     // Lieu-dit et bénédiction d'autel
     const zone = Rules.survivorZone(P.x, P.y);
-    if (zone !== this.zone) this.zone = zone;
+    if (zone !== this.zone) { this.zone = zone; this.zonesSeen.add(zone); }
     if (this.blessing && this.t >= this.blessing.until) { this.blessing = null; this.events.push({ k: 'blessEnd' }); }
     this.fx = Rules.survivorZoneFx(zone, this.blessing && this.blessing.zone);
     const regen = S.regen + (this.fx.regen || 0);
@@ -1422,6 +1423,7 @@ class SurvivorRun {
     r.passives = Object.entries(this.passives);
     r.bonusEmeralds = this.bonusEmeralds;
     r.found = { ...this.found };
+    r.zones = [...this.zonesSeen];
     this.over = r;
     this.events.push({ k: 'over' });
     return r;

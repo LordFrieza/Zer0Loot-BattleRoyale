@@ -382,6 +382,7 @@ class Battle extends EventEmitter {
       lifesteal: s.lifesteal || 0,
       clan: p.clan || null,
       pet: p.pet || null, // compagnon de combat (familier débloqué, purement cosmétique)
+      antidote: p.antidote ? true : undefined, // énigme de GROKK.EXE résolue (+15 % de dégâts contre le World Boss)
       luck: s.luck || 0, // Ruée vers l'or : agrandit le rayon de ramassage
       precision: s.precision || 0,
       thorns: s.thorns || 0,
@@ -432,6 +433,24 @@ class Battle extends EventEmitter {
       b.slamEvery *= 0.8;
     }
     b.nextSpecial = 0;
+    // GROKK.EXE (le Père Grokk infecté) parle : une réplique au lancement, puis toutes les 20 à 32 s
+    this.worldTaunt = Rules.loreTaunt('start');
+    this.tauntAt = Rules.LORE.tauntFirst;
+    this.tauntN = 0;
+  }
+
+  // Une réplique de GROKK.EXE (bulle au-dessus de lui dans l'arène, gardée par index.js pour le terminal)
+  worldTaunts() {
+    if (this.time < this.tauntAt || !this.boss || !this.boss.alive) return;
+    const LO = Rules.LORE;
+    const low = this.boss.hp / this.boss.maxHp < 0.1;
+    const text = this.tauntN === 0 ? this.worldTaunt
+      : low && Math.random() < 0.5 ? Rules.loreTaunt('low')
+        : Math.random() < LO.cipherChance ? Rules.loreTaunt('cipher') : Rules.loreTaunt('fight');
+    this.tauntN += 1;
+    this.tauntAt = this.time + LO.tauntEvery[0] + Math.random() * (LO.tauntEvery[1] - LO.tauntEvery[0]);
+    this.events.push({ t: 'taunt', text });
+    this.emit('taunt', text);
   }
 
   // World Boss : fin à sa chute, quand tous les héros sont tombés, ou au bout de 2 min
@@ -2191,8 +2210,7 @@ class Battle extends EventEmitter {
     else if (this.mode === 'clans') this.checkClansEnd();
     else if (this.mode === 'tourney') this.checkTourneyMatchEnd();
     else if (this.mode === 'boss' || this.mode === 'rush') this.checkBossEnd();
-    else if (this.mode === 'worldboss') this.checkWorldBossEnd();
-    else this.checkDungeonEnd();
+    else if (this.mode === 'worldboss') { this.worldTaunts(); this.checkWorldBossEnd(); } else this.checkDungeonEnd();
   }
 
   // ---------- Tournoi ----------
@@ -3464,6 +3482,7 @@ class Battle extends EventEmitter {
     if (target.isCrystal && this.clans && this.clans.overtime) raw *= Rules.CLANS.overtimeMult; // mort subite
     if (target.guarded) raw *= target.guardMult || Rules.MIMIC.copies.guard; // Mimic protégé par ses copies, Daedra par ses portails
     if (target.dazedUntil > this.time) raw *= Rules.LILITH.illusions.dazedTaken; // Lilith étourdie
+    if (attacker.antidote && target.isBoss && this.mode === 'worldboss') raw *= Rules.LORE.antidote.damage; // antidote de l'Archiviste
     const dmg = Math.max(1, Math.round(raw * (1 - target.reduction) * this.buffMult(target, 'taken')));
     target.hp -= dmg;
     attacker.dealt += dmg;
@@ -3634,6 +3653,7 @@ class Battle extends EventEmitter {
       this.result.world = { startHp: this.worldStartHp, endHp, dealt: Math.max(0, this.worldStartHp - endHp), maxHp: b.maxHp, defeated: endHp <= 0 };
       this.result.ranking = [...this.players].sort((x, y) => (y.bossHit || 0) - (x.bossHit || 0)).map((f, i) => ({ rank: i + 1, key: f.key, name: f.name, dealt: Math.round(f.bossHit || 0), alive: f.alive }));
       this.result.reward = { ...Rules.WORLD_BOSS.reward };
+      this.result.taunt = Rules.loreTaunt(endHp <= 0 ? 'down' : this.players.some((p) => p.alive) ? 'lose' : 'win'); // dernier mot de GROKK.EXE
       this.emit('worldBossEnd', this.result, this.players);
       this.changed();
       return;

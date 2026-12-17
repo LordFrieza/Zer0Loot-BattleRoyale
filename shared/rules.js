@@ -473,6 +473,9 @@
     { id: 'santa1', metric: 'xmasSanta', goal: 1, name: 'J\'ai vu le Père Grokk !', desc: 'Attraper le Père Grokk dans son traîneau', gold: 1500 },
     { id: 'santa3', metric: 'xmasSanta', goal: 3, name: 'Ami du Père Grokk', desc: 'Attraper le Père Grokk 3 fois', gold: 4000 },
     { id: 'advent25', metric: 'adventDays', goal: 25, name: 'Lutin de l’Avent', desc: 'Ouvrir les 25 cases du calendrier de l’Avent', gold: 2500 },
+    { id: 'lore1', metric: 'loreFragments', goal: 1, name: 'Quelque chose cloche…', desc: 'Trouver un fragment du journal de l\'Archiviste (le virus GROKK.EXE)', gold: 500 },
+    { id: 'lore8', metric: 'loreFragments', goal: 8, name: 'Chasseur de bugs', desc: 'Retrouver les 8 fragments du journal de l\'Archiviste', gold: 3000 },
+    { id: 'antidote', metric: 'loreSolved', goal: 1, name: 'Antivirus', desc: 'Injecter l\'antidote dans le terminal (l\'énigme de GROKK.EXE)', gold: 5000 },
     { id: 'worldboss1', metric: 'worldBoss', goal: 1, name: 'Tombeur du Père Grokk', desc: 'Participer à la chute du Père Grokk (World Boss de décembre)', gold: 2000 },
     // Carte du monde : secrets cachés (en se déplaçant librement) et cadeaux du sapin / du bonhomme de neige (décembre)
     { id: 'mapsecret1', metric: 'mapSecrets', goal: 1, name: 'Œil de lynx', desc: 'Trouver un secret caché sur la carte du monde', gold: 300 },
@@ -532,11 +535,11 @@
     'legendTroll', 'legendDragon', 'legendSorcier', 'legendMimic', 'legendLiche', 'legendMaexxna', 'goldPeak',
     'etherWins', 'lilithWins', 'daedraWins', 'soloEther', 'soloLilith', 'soloDaedra', 'heroEther', 'heroLilith', 'heroDaedra',
     'legendEther', 'legendLilith', 'legendDaedra', 'fabuleuxWins', 'mythiqueWins', 'divinWins',
-    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'adventDays', 'adventNoel', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins', 'ptourGames', 'ptourWins', 'ptourPodiums',
+    'fishCaught', 'fishSpecies', 'fishTreasures', 'fishLegend', 'fishRod', 'tourneyWins', 'tourneyBest', 'fishContest', 'fishStreak', 'worldBoss', 'loreFragments', 'loreSolved', 'xmasEvents', 'xmasFlakes', 'xmasStars', 'xmasSanta', 'adventDays', 'adventNoel', 'mapSecrets', 'mapGifts', 'partyGames', 'partyWins', 'ptourGames', 'ptourWins', 'ptourPodiums',
     'pwLasers', 'pwTri', 'pwBoule', 'pwCuisine', 'pwSol', 'pwPatate', 'pwRunes', 'pwDuel', 'pwSumo', 'pwChateau',
     'pLaserBest', 'pTriBest', 'pTriHidden', 'pBouleCrush', 'pBouleSurvive', 'pCuisineServed', 'pSolBest', 'pPatatePass', 'pRunesBest', 'pDuelRounds', 'pDuelFast', 'pChateauKills'];
   // Compteurs de record : la fusion d'un fantôme garde le maximum au lieu d'additionner.
-  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss', 'pLaserBest', 'pTriBest', 'pSolBest', 'pRunesBest'];
+  const MAX_COUNTERS = ['dungeonBest', 'expeditionBest', 'goldBest', 'techs', 'rushBest', 'pets', 'petFollowers', 'svBestWave', 'decoLevel', 'goldPeak', 'fishSpecies', 'fishRod', 'tourneyBest', 'fishStreak', 'worldBoss', 'loreFragments', 'loreSolved', 'pLaserBest', 'pTriBest', 'pSolBest', 'pRunesBest'];
   // Exploit « vaincre ce boss seul » : compteur incrémenté par boss.
   const SOLO_BOSS_COUNTER = { troll: 'soloTroll', dragon: 'soloDragon', sorcier: 'soloSorcier', mimic: 'soloMimic', liche: 'soloLiche', maexxna: 'soloMaexxna', ether: 'soloEther', lilith: 'soloLilith', daedra: 'soloDaedra' };
   // Victoires contre chaque boss (Combat de Boss et Défi des boss confondus).
@@ -1184,12 +1187,12 @@
     def: {
       ...BOSS,
       id: 'pere_grokk', kind: 'pere_grokk', name: 'Père Grokk', short: 'Père Grokk', icon: '🎅', color: '#e8343a', world: true,
-      desc: 'Grokk a enfilé son manteau rouge : coups de massue, onde de choc, cadeaux piégés et charge de rennes.',
+      desc: 'Grokk a ouvert un cadeau sans étiquette : le voilà infecté par GROKK.EXE, un virus qui veut effacer le monde le 31 décembre. Coups de massue, onde de choc, cadeaux piégés et charge de rennes.',
       gifts: { count: 4, warn: 1.6, radius: 80, ratio: 1.15 },
       reindeer: { warn: 1.5, width: 96, ratio: 1.3 },
       phases: [
-        { at: 0.66, damageMult: 1.3, attackSpeedMult: 1.35, label: 'LE PÈRE GROKK S\'ÉNERVE !' },
-        { at: 0.33, damageMult: 1.3, attackSpeedMult: 1.35, label: 'LE PÈRE GROKK EST FURIEUX !' },
+        { at: 0.66, damageMult: 1.3, attackSpeedMult: 1.35, label: 'GROKK.EXE S\'EMBALLE !' },
+        { at: 0.33, damageMult: 1.3, attackSpeedMult: 1.35, label: 'GROKK.EXE SURCHAUFFE !' },
       ],
       enrageAt: 9999,
     },
@@ -1199,6 +1202,131 @@
   function giftText(gift) {
     const n = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
     return GIFT_PARTS.filter(([k]) => (gift && gift[k]) > 0).map(([k, one, many]) => `${n(gift[k])} ${gift[k] > 1 ? many : one}`).join(', ');
+  }
+
+  /*
+   * Lore de la fin (décembre 2026) : le Père Grokk a ouvert un cadeau sans étiquette et s'est fait infecter par un virus,
+   * GROKK.EXE. La « corruption » du monde monte jour après jour jusqu'au 31 décembre à 23 h 59 (heure de Paris), où il
+   * exécute MONDE.SUPPRIMER() : c'est la fermeture du site. S'il tombe avant, la propagation s'effondre et la fin change.
+   * Les textes de l'énigme (fragments, mot de passe) ne sont PAS ici (fichier public) : ils sont dans server/lore.js.
+   */
+  const LORE = {
+    virus: 'GROKK.EXE',
+    start: [2026, 12, 17, 0, 0], // début de la propagation (heure de Paris)
+    end: [2026, 12, 31, 23, 59], // MONDE.SUPPRIMER() : fin du monde (l'admin peut la déplacer)
+    minCorruption: 0.12, // corruption de départ
+    defeatedFactor: 0.35, // Grokk tombé : la corruption s'effondre (× 0,35) et ne monte plus
+    // Ordre des 8 fragments du journal de l'Archiviste (lieux du site) ; chacun annonce où chercher le suivant
+    places: ['carte', 'tchat', 'peche', 'casino', 'maison', 'survivor', 'statistiques', 'worldboss'],
+    placeLabels: { carte: 'Carte du monde', tchat: 'Taverne', peche: 'Ponton de pêche', casino: 'Casino', maison: 'Maison', survivor: 'Terres sauvages', statistiques: 'Hall des héros (Stats)', worldboss: 'Combat contre GROKK.EXE' },
+    antidote: { damage: 1.15 }, // énigme résolue : +15 % de dégâts contre le World Boss (en plus du succès « Antivirus »)
+    // Étapes de l'énigme qui ne s'affichent qu'à partir d'une date (heure de Paris), pour que la chasse dure jusqu'au bout
+    unlock: { 5: [2026, 12, 20, 18, 0], 7: [2026, 12, 23, 18, 0], 9: [2026, 12, 26, 18, 0] },
+    tries: { max: 8, window: 60 }, // essais du terminal : 8 par minute au plus
+    survivor: { wave: 12, zone: 'ruines' }, // condition d'une étape : atteindre la vague 12 en passant par les Ruines
+    shoutsKept: 8, // phrases de GROKK.EXE gardées pour la commande ÉCOUTE du terminal
+    cipher: 'QHQXSKDU', // mot chiffré que GROKK.EXE laisse échapper (énigme)
+    cipherChance: 0.3, // part des répliques de combat qui le contiennent
+    tauntFirst: 2.5, // s : première réplique de GROKK.EXE après le lancement
+    tauntEvery: [20, 32], // s entre deux répliques pendant le combat
+    chatEvery: [35, 80], // min entre deux messages corrompus dans le tchat (plus souvent quand la corruption monte)
+    taunts: {
+      start: [
+        'MOI DÉTRUIRE MONDE DE MINILOOTEUR SI MOI GAGNER !',
+        'MOI TOUT DÉTRUIRE 31 DÉCEMBRE !',
+        'HO HO HO… HO… H0… ERREUR. MOI PAS PÈRE NOËL. MOI VIRUS.',
+        'VOUS FRAPPER MOI ? MOI MANGER VOS SAUVEGARDES !',
+        'MOI DANS LES CÂBLES. MOI DANS LES COFFRES. MOI PARTOUT.',
+        '31/12 23:59 → MONDE.SUPPRIMER()',
+        'MOI PAS AIMER… A… N… T… NON ! MOI RIEN DIRE !',
+        'PETITS LOOTEURS CROIRE MOI SIMPLE TROLL ? MOI 0101 TROLL.',
+        'CADEAU DE MOI POUR VOUS : FIN DU MONDE. PAS REMBOURSÉ.',
+        'MOI AVOIR CACHÉ BOUTS DE CARTE. VOUS JAMAIS TROUVER.',
+        'COMPTE À REBOURS LANCÉ. MOI AIMER COMPTE À REBOURS.',
+      ],
+      fight: [
+        'MOI GRIGNOTER TEXTURE DE VOTRE ÉPÉE !',
+        'ERREUR 404 : PITIÉ INTROUVABLE.',
+        'CTRL+C. CTRL+V. CTRL+GROKK.',
+        'VOS COFFRES ? MOI LES AVOIR MIS DANS CORBEILLE.',
+        'TIC… TAC… 31 DÉCEMBRE BIENTÔT…',
+        'MOI ENTENDRE PÊCHEURS. MOI AUSSI AIMER POISSONS… CORROMPUS.',
+        'CASINO TOUJOURS GAGNER. MOI AUSSI.',
+        'FRAPPER PLUS FORT ! MOI MÊME PAS SENTIR… M-MÊME PAS…',
+        'MOI MANGER UN PIXEL. MIAM. ENCORE UN.',
+        'ARCHIVISTE PARLER TROP. MOI EFFACER ARCHIVISTE.',
+        'VOUS CHERCHER ANTIDOTE ? HA ! MOI AVOIR MANGÉ DICTIONNAIRE.',
+        'SAPIN ? MOI EN FAIRE DES 0 ET DES 1.',
+      ],
+      cipher: ['MOI DORMIR DANS : QHQXSKDU. VOUS JAMAIS COMPRENDRE !', 'QHQXSKDU… QHQXSKDU… MOI RIEN DIRE DE PLUS !', 'VOUS CHERCHER MOI ? QHQXSKDU. HA !'],
+      low: [
+        'NON… NON ! MOI PAS ÊTRE SUPPRIMÉ !',
+        'SI MOI TOMBER… MOI EMPORTER VOS SOUVENIRS !',
+        'M̶O̷I̸ ̵P̶L̷A̶N̷T̸E̵R̶… MOI REDÉMARRER…',
+        'VOUS PAS OSER APPUYER SUR SUPPR !',
+      ],
+      win: [
+        'MOI GAGNER. MONDE UN PEU PLUS À MOI.',
+        'HA HA HA. SAUVEGARDE ÉCRASÉE.',
+        'ENCORE PERDU, PETITS LOOTEURS. 31 DÉCEMBRE, TOUT FINI.',
+      ],
+      lose: [
+        'MOI REVENIR. MOI TOUJOURS REVENIR.',
+        'VOUS AVOIR JUSTE RALENTI MOI…',
+        'TEMPS ÉCOULÉ ? NON. TEMPS À MOI.',
+      ],
+      down: ['N̷O̴N̶… M̸O̷I̵… P̶A̷S̸… F̵I̴N̶I̷…'],
+    },
+    // Messages corrompus dans le tchat du site ({p} : corruption en %, {d} : jours restants)
+    chatLines: [
+      'GROKK.EXE a rejoint le salon.',
+      'MOI VOIR VOUS. MOI COMPTER JOURS. ENCORE {d}.',
+      'ERREUR : monde.sav corrompu à {p} %.',
+      'MOI DÉJÀ DANS LA TAVERNE. TAPER MON NOM, SI VOUS OSER.',
+      '01001101 01001111 01001001 (MOI)',
+      'Quelqu\'un a vu la texture du sapin ? MOI L\'AVOIR MANGÉE.',
+      'ATTENTION : fichier « souvenirs.zip » introuvable.',
+      'MOI COMPTER : {d}… {d}… {d}…',
+      'HO HO HO. HO. HO. H̷O̷. 0.',
+      'MOI DORMIR DANS : QHQXSKDU. VOUS JAMAIS COMPRENDRE !',
+      'Une voix grésille : « …les notes de mise à jour… lisez les premières lettres… » Puis plus rien.',
+    ],
+  };
+  // Début et fin de la propagation, en ms ; `endAt` : fin choisie par l'admin (sinon LORE.end)
+  function loreWindow(endAt = null) {
+    return { start: parisToTs(...LORE.start), end: endAt || parisToTs(...LORE.end) };
+  }
+  // Corruption du monde (0 à 1) : monte de minCorruption à 1 entre le début et la fin ; s'effondre si Grokk est tombé.
+  function loreCorruption(now, { endAt = null, defeated = false } = {}) {
+    const W = loreWindow(endAt);
+    const p = Math.max(0, Math.min(1, (now - W.start) / Math.max(1, W.end - W.start)));
+    const c = LORE.minCorruption + (1 - LORE.minCorruption) * Math.pow(p, 1.25);
+    return Math.round((defeated ? c * LORE.defeatedFactor : c) * 1000) / 1000;
+  }
+  // Texte glitché : une part `level` (0 à 1) des lettres reçoit des signes diacritiques, ou est remplacée par un bloc
+  const GLITCH_MARKS = ['\u0336', '\u0337', '\u0338', '\u0335', '\u0334', '\u0360', '\u0361', '\u0352'];
+  const GLITCH_SWAP = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7', A: '4', E: '3', I: '1', O: '0', S: '5', T: '7' };
+  function glitchText(text, level, rnd = Math.random) {
+    const lv = Math.max(0, Math.min(1, level));
+    let out = '';
+    for (const ch of String(text)) {
+      if (ch === ' ' || rnd() >= lv) { out += ch; continue; }
+      const r = rnd();
+      if (r < 0.55) out += ch + GLITCH_MARKS[Math.floor(rnd() * GLITCH_MARKS.length)];
+      else if (r < 0.85 && GLITCH_SWAP[ch]) out += GLITCH_SWAP[ch];
+      else out += r < 0.93 ? '▓' : '█';
+    }
+    return out;
+  }
+  // Une réplique de GROKK.EXE (start, fight, low, win, lose, down)
+  function loreTaunt(kind, rnd = Math.random) {
+    const list = LORE.taunts[kind] || LORE.taunts.fight;
+    return list[Math.floor(rnd() * list.length)];
+  }
+  // Message corrompu du tchat, avec la corruption et les jours restants
+  function loreChatLine(i, corruption, daysLeft) {
+    const t = LORE.chatLines[((i % LORE.chatLines.length) + LORE.chatLines.length) % LORE.chatLines.length];
+    return t.replace(/\{p\}/g, String(Math.round(corruption * 100))).replace(/\{d\}/g, String(Math.max(0, daysLeft)));
   }
 
   /*
@@ -4539,7 +4667,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX, PRESET_ROLES, PRESET_ROLE_IDS, presetRoleForMode,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, ADVENT, adventDay, adventText, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_TOUR, partyTourPoints, partyTourReward, partyTourStandings, partyTourTimeline, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, LORE, loreWindow, loreCorruption, glitchText, loreTaunt, loreChatLine, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, ADVENT, adventDay, adventText, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_TOUR, partyTourPoints, partyTourReward, partyTourStandings, partyTourTimeline, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,
