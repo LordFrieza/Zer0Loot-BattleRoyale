@@ -1181,6 +1181,9 @@
     // Le poison (Lame empoisonnée) prend un % de la vie MAX de la cible : sur une vie commune de plusieurs millions de
     // PV, il est plafonné à poisonCap × les dégâts de l'empoisonneur par tick (2 ticks par seconde).
     poisonCap: 0.5,
+    // Coup de pouce de fin d'événement : plus il y a de joueurs (humains) au lancement de la partie, plus chacun frappe fort
+    // le boss (du plus grand seuil au plus petit). Appliqué à tous les dégâts faits au boss, poison compris.
+    crowd: [{ min: 8, mult: 3 }, { min: 4, mult: 2 }],
     // à sa chute (avant la fin de l'événement : le 31 décembre à minuit, heure de Paris), pour tous ceux qui l'ont combattu
     // au moins une fois : un colis à récupérer dans la boîte aux lettres (courrier), en plus des skins
     defeat: { chests: 100, goldChests: 5, keys: 15, gold: 100000, emeralds: 5000, casinoTickets: 50 },
@@ -1197,6 +1200,11 @@
       enrageAt: 9999,
     },
   };
+  // Multiplicateur de dégâts contre le World Boss selon le nombre de joueurs présents (1 sous le premier seuil)
+  function worldBossCrowdMult(players) {
+    const step = WORLD_BOSS.crowd.find((c) => players >= c.min);
+    return step ? step.mult : 1;
+  }
   // Texte d'un colis du courrier (« 100 coffres, 15 clés de boss, 100 000 golds, 5 000 émeraudes »)
   const GIFT_PARTS = [['chests', 'coffre', 'coffres'], ['goldChests', 'coffre doré', 'coffres dorés'], ['keys', 'clé de boss', 'clés de boss'], ['gold', 'gold', 'golds'], ['emeralds', 'émeraude', 'émeraudes'], ['casinoTickets', 'ticket de casino', 'tickets de casino']];
   function giftText(gift) {
@@ -4667,7 +4675,7 @@
     CONSUMABLES, CONSUMABLE_TRIGGERS, CONSUMABLE_STACK_MAX, PRESET_MAX, PRESET_NAME_MAX, PRESET_ROLES, PRESET_ROLE_IDS, presetRoleForMode,
     STAMINA, TALENT_EVERY, TALENT_RESET_PRICE, STAT_RESET, statResetPrice, statPointsMoved, talentPoints, ULTS, TALENT_TIERS, TALENT_TREES,
     MIMIC, LICHE, MAEXXNA, ETHER, LILITH, DAEDRA, RUSH, RUSH_BOONS, RUSH_CHOICES, rushChoiceFromCommand, rushScale, rushBoonPool, rushReward, rushDefiReward,
-    WORLD_BOSS, LORE, loreWindow, loreCorruption, glitchText, loreTaunt, loreChatLine, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, ADVENT, adventDay, adventText, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_TOUR, partyTourPoints, partyTourReward, partyTourStandings, partyTourTimeline, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
+    WORLD_BOSS, worldBossCrowdMult, LORE, loreWindow, loreCorruption, glitchText, loreTaunt, loreChatLine, WORLD_MAP, giftText, bossInfo, PET_SKINS, XMAS, ADVENT, adventDay, adventText, PARTY, PARTY_GAMES, partyMedal, partyReward, PARTY_TOUR, partyTourPoints, partyTourReward, partyTourStandings, partyTourTimeline, PARTY_WIN_COUNTER, PARTY_METRIC_GAME, partyCounterUpdates,
     CHAT, CHAT_ROOMS, CHAT_ROOM_IDS, CHAT_EMOTES, emoteLocked, CHARTER, chatTokens,
     FISHING, FISH, FISH_IDS, FISH_BASE_IDS, fishTime, fishPool, fishContestSpecies, FISH_WEATHER, FISH_WEATHER_SPECIAL, fishWeather, fishWeatherPlan, FISH_BAITS, FISH_BAIT_PACKS, BOAT_PARTS, BOAT_DEFAULT, fishDifficulty, fishMinReel, fishRng, fishReelNew, fishReelStep, fishReelReplay,
     CASINO, heavenMult, heavenTime, heavenCrash, chatonMult, courseChances, slotsPayout, slotsRtp, rouletteColor, rouletteReturn, rouletteWins, bjValue, glaceMult,

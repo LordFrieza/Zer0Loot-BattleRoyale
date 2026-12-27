@@ -87,6 +87,7 @@ class Battle extends EventEmitter {
       tourney: this.publicTourney(),
       diffVote: this.publicDiffVote(),
       bossDiff: this.mode === 'boss' && !this.solo && (this.phase === 'battle' || this.phase === 'ended') ? this.bossDiff : undefined,
+      worldCrowd: this.mode === 'worldboss' && (this.phase === 'battle' || this.phase === 'ended') && this.worldCrowd > 1 ? { mult: this.worldCrowd, players: this.worldPlayers } : undefined,
       party: this.mode === 'party' ? this.partyGame : undefined, // mini-jeu tiré à l'ouverture de la file
       ptour: this.publicPartyTour(), // Tournoi Looteur-Party : ordre des mini-jeux (jamais les points avant la fin)
     };
@@ -433,6 +434,9 @@ class Battle extends EventEmitter {
       b.slamEvery *= 0.8;
     }
     b.nextSpecial = 0;
+    // Coup de pouce : ×2 dès 4 joueurs, ×3 dès 8 (joueurs humains présents au lancement, morts compris ensuite)
+    this.worldPlayers = this.players.filter((p) => !p.bot).length;
+    this.worldCrowd = Rules.worldBossCrowdMult(this.worldPlayers);
     // GROKK.EXE (le Père Grokk infecté) parle : une réplique au lancement, puis toutes les 20 à 32 s
     this.worldTaunt = Rules.loreTaunt('start');
     this.tauntAt = Rules.LORE.tauntFirst;
@@ -3013,6 +3017,7 @@ class Battle extends EventEmitter {
       let dmg = Math.max(1, Math.round(f.maxHp * b.poison * 0.5));
       // World Boss : vie commune gigantesque → poison plafonné aux dégâts de l'empoisonneur (sinon 1,5 % de 50 M par seconde)
       if (f.isBoss && this.mode === 'worldboss' && b.src) dmg = Math.min(dmg, Math.max(1, Math.round((b.src.damage || 1) * Rules.WORLD_BOSS.poisonCap)));
+      if (f.isBoss && this.mode === 'worldboss') dmg = Math.round(dmg * (this.worldCrowd || 1)); // coup de pouce, poison compris
       const real = Math.min(dmg, Math.max(0, f.hp));
       f.hp -= dmg;
       if (b.src) b.src.dealt += dmg;
@@ -3483,6 +3488,7 @@ class Battle extends EventEmitter {
     if (target.guarded) raw *= target.guardMult || Rules.MIMIC.copies.guard; // Mimic protégé par ses copies, Daedra par ses portails
     if (target.dazedUntil > this.time) raw *= Rules.LILITH.illusions.dazedTaken; // Lilith étourdie
     if (attacker.antidote && target.isBoss && this.mode === 'worldboss') raw *= Rules.LORE.antidote.damage; // antidote de l'Archiviste
+    if (target.isBoss && this.mode === 'worldboss') raw *= this.worldCrowd || 1; // coup de pouce selon le nombre de joueurs
     const dmg = Math.max(1, Math.round(raw * (1 - target.reduction) * this.buffMult(target, 'taken')));
     target.hp -= dmg;
     attacker.dealt += dmg;

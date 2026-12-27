@@ -500,7 +500,8 @@
           this.announces.push({ text: '💀 BOSS RUSH !', sub: 'Les boss s\'enchaînent, de plus en plus forts. Tenez le plus longtemps possible !', subSize: 24, color: '#ff4d6d', life: 3, age: 0 });
         }
         if (q.mode === 'worldboss') {
-          this.announces.push({ text: '👾 WORLD BOSS : GROKK.EXE', sub: `Le Père Grokk est infecté : 2 minutes pour lui arracher un maximum de PV !`, subSize: 24, color: '#5dff8a', life: 3.5, age: 0 });
+          const crowd = q.worldCrowd;
+          this.announces.push({ text: '👾 WORLD BOSS : GROKK.EXE', sub: crowd ? `${crowd.players} héros contre le virus : tous les dégâts ×${crowd.mult} !` : 'Le Père Grokk est infecté : 2 minutes pour lui arracher un maximum de PV !', subSize: 24, color: '#5dff8a', life: 3.5, age: 0 });
           setTimeout(() => Sound.play('roar', true), Math.max(0, fanfare * 1000 - 300));
         }
         if (q.mode === 'boss') {
@@ -2793,7 +2794,8 @@
       const RD = boss.diff && Rules.BOSS_RAID_DIFF[boss.diff];
       const virus = boss.id === 'pere_grokk';
       const name = virus ? `👾 ${Rules.glitchText('GROKK.EXE', 0.12 + (Math.sin(t / 700) > 0.7 ? 0.4 : 0), seeded(Math.floor(t / 110)))} (ex-Père Grokk)` : `${B.icon} ${boss.name}`;
-      const title = `${name}${RD ? `  ${RD.icon} ${RD.label}` : ''}${boss.enraged ? ' — RAGE FINALE' : boss.phase ? ` — PHASE ${boss.phase + 1}` : ''}`;
+      const crowd = virus && this.queue && this.queue.worldCrowd; // coup de pouce : dégâts ×2 / ×3 selon le nombre de joueurs
+      const title = `${name}${RD ? `  ${RD.icon} ${RD.label}` : ''}${crowd ? `  ⚡ DÉGÂTS ×${crowd.mult}` : ''}${boss.enraged ? ' — RAGE FINALE' : boss.phase ? ` — PHASE ${boss.phase + 1}` : ''}`;
       ctx.strokeText(title, W / 2, y - 16);
       ctx.fillStyle = boss.enraged ? '#ff6b4a' : '#fff';
       ctx.fillText(title, W / 2, y - 16);

@@ -2529,3 +2529,4 @@ section.tab.lore-host { position: relative; }
 .lore-end-btn { position: fixed; right: 14px; bottom: 14px; z-index: 92; }
 @media (prefers-reduced-motion: reduce) { .wb-exe, .lore-clue, .lore-jitter, .lore-dock.alert { animation: none; } }
 @media (max-width: 700px) { .lt-box { font-size: 12.5px; height: 88vh; } .bsod .big { font-size: 60px; } .fin h1 { font-size: 24px; } .lm-grid td { width: 22px; height: 22px; } }
+.wb-crowd { font-size: 12.5px; color: #ffe27a; padding: 3px 10px; border-radius: 8px; background: rgba(255, 210, 63, .1); border: 1px solid rgba(255, 210, 63, .35); align-self: flex-start; }

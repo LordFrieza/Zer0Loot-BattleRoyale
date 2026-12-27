@@ -462,7 +462,8 @@ de la file, confirme les `!join` et annonce le vainqueur.
     gardés pour de bon. L'admin le programme dans le planning (par exemple 3 fois par jour) et peut baisser sa vie maximale
     sans perdre les dégâts déjà faits (`POST /api/admin/worldboss`, panneau « World Boss » de l'admin). L'admin peut aussi corriger sa vie restante, ou la recaler sur les dégâts réellement comptés aux joueurs (le panneau affiche « PV retirés » et « dégâts comptés aux joueurs »). Contre lui, le poison de la Lame empoisonnée est plafonné (sinon 1,5 % de sa vie max par seconde) et compté au classement. Phases à 66 % et
     33 % (plus fort, plus rapide), attaques spéciales : onde de choc, **cadeaux piégés** qui tombent sur 4 héros, **charge
-    de rennes** qui traverse l'arène. Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
+    de rennes** qui traverse l'arène. **Coup de pouce** : dès **4 joueurs** présents au lancement, tous les dégâts faits au
+    boss sont **×2**, dès **8 joueurs ×3** (poison compris ; les bots ne comptent pas). Chaque partie rapporte 300 XP, 150 golds et 1 coffre à tous les participants. Une
     barre de vie (PV, %, repères des phases) s'affiche tout en haut de la page joueur, en direct pendant les parties, avec
     le **compte à rebours de la prochaine session** du planning.
     Quand il tombe, **tous ceux qui l'ont combattu au moins une fois** (même hors ligne) reçoivent dans leur **boîte aux

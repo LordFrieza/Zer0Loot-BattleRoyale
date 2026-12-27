@@ -39,6 +39,7 @@
           <span class="wb-num">${v.defeated ? 'Vaincu ! 🎄' : `${fmt(v.hp)} / ${fmt(v.maxHp)} PV · <b>${pctText} %</b>`}</span></div>
         <div class="wb-track"><div class="wb-fill" style="width:${pct}%"></div><i style="left:66%"></i><i style="left:33%"></i></div>
         ${virusLine(v)}
+        ${v.defeated ? '' : `<div class="wb-crowd">⚡ <b>Venez nombreux !</b> ${Rules.WORLD_BOSS.crowd.slice().reverse().map((c) => `dès <b>${c.min} joueurs</b> : dégâts <b>×${c.mult}</b>`).join(' · ')}</div>`}
         ${v.defeated || v.live ? '' : '<div class="wb-next" id="wb-next"></div>'}
         <small class="muted">${v.defeated ? 'Tous ceux qui l\'ont combattu ont reçu leurs récompenses dans leur boîte aux lettres ✉️ (colis, succès, peau et skin de familier).' : `${fmt(v.participants)} héros l'ont déjà combattu · ${fmt(v.battles)} partie${v.battles > 1 ? 's' : ''} · participe au moins une fois pour avoir les récompenses de sa chute !`}</small>
         ${v.defeated ? '' : `<div class="wb-loot"><b>🎁 S'il tombe avant le 31 décembre à minuit, chaque héros qui l'a combattu reçoit :</b>

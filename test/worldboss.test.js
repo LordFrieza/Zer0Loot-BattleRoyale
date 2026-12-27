@@ -43,6 +43,49 @@ test('[WB-1] World Boss : le Père Grokk part de la vie commune, phases déjà p
   assert.ok(end && fresh.phase === 'ended' && !end.world.defeated);
 });
 
+test('[WB-12] World Boss : dégâts ×2 dès 4 joueurs, ×3 dès 8 (humains seulement), poison compris', () => {
+  assert.deepStrictEqual([1, 3, 4, 7, 8, 30].map(Rules.worldBossCrowdMult), [1, 1, 2, 2, 3, 3]);
+  const W = { hp: 5e8, maxHp: 1e9 };
+  const fight = (humans, bots = 0) => {
+    const b = new Battle();
+    b.openQueue(60, 'worldboss');
+    clearTimeout(b.queueTimer);
+    for (let i = 0; i < humans; i++) b.join({ key: `u${i}`, userId: String(i), name: `Héros${i}`, cls: 'guerrier', level: 10, look: {}, stats: base({ maxHp: 1e9, damage: 500 }) });
+    for (let i = 0; i < bots; i++) b.join({ key: `bot${i}`, name: `Bot${i}`, bot: true, cls: 'guerrier', level: 10, look: {}, stats: base({ maxHp: 1e9, damage: 500 }) });
+    b.world = { ...W };
+    b.start();
+    b.stopLoop();
+    return b;
+  };
+  const dealt = (b) => {
+    const boss = b.fighters.find((f) => f.isBoss);
+    const before = boss.hp;
+    b.hit(b.players[0], boss, 10000);
+    return before - boss.hp;
+  };
+  const ref = dealt(fight(3, 5)); // (3 humains + 5 bots : pas de bonus)
+  const b4 = fight(4);
+  const b8 = fight(8);
+  assert.strictEqual(fight(3, 5).worldCrowd, 1);
+  assert.strictEqual(fight(3, 5).publicQueue().worldCrowd, undefined);
+  assert.strictEqual(b4.worldCrowd, 2);
+  assert.deepStrictEqual(b4.publicQueue().worldCrowd, { mult: 2, players: 4 });
+  assert.strictEqual(b8.worldCrowd, 3);
+  assert.ok(Math.abs(dealt(b4) - ref * 2) <= 2, `${dealt(b4)} ≈ 2 × ${ref}`);
+  assert.ok(Math.abs(dealt(b8) - ref * 3) <= 3, `${dealt(b8)} ≈ 3 × ${ref}`);
+  // poison : plafond, puis bonus
+  const poisonOf = (b) => {
+    const boss = b.fighters.find((f) => f.isBoss);
+    boss.buffs.push({ poison: 0.03, src: b.players[0], tick: b.time, until: b.time + 10 });
+    const before = boss.hp;
+    b.updateBuffs(boss, 0.05);
+    return before - boss.hp;
+  };
+  const p1 = poisonOf(fight(1));
+  assert.strictEqual(p1, Math.round(500 * Rules.WORLD_BOSS.poisonCap));
+  assert.strictEqual(poisonOf(fight(8)), p1 * 3);
+});
+
 test('[WB-2] World Boss : onde de choc, cadeaux piégés sur les héros, charge de rennes en ligne', () => {
   const b = wbBattle({ hp: 1e9, maxHp: 1e9 }, 6);
   const kinds = [];

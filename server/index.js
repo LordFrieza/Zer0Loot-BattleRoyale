@@ -1291,7 +1291,7 @@ function startBattle() {
     const B = Rules.bossInfo(battle.bossId);
     const RD = Rules.BOSS_RAID_DIFF[battle.bossDiff];
     announce(battle.mode === 'boss' ? `${B.icon} ${B.name} débarque en ${RD.icon} ${RD.label} ! Tous ensemble contre lui ! (récompense ×${String(RD.reward).replace('.', ',')})`
-      : battle.mode === 'worldboss' ? `👾 WORLD BOSS ! GROKK.EXE : « ${battle.worldTaunt} » — ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !`
+      : battle.mode === 'worldboss' ? `👾 WORLD BOSS ! GROKK.EXE : « ${battle.worldTaunt} » — ${Rules.WORLD_BOSS.duration / 60} min pour lui arracher un maximum de PV !${battle.worldCrowd > 1 ? ` ⚡ ${battle.worldPlayers} héros : tous les dégâts ×${battle.worldCrowd} !` : ''}`
       : battle.mode === 'rush' ? `💀 BOSS RUSH ! Premier boss : ${B.icon} ${B.name}. Entre chaque boss, le chat vote : !1, !2 ou !3 !`
       : battle.mode === 'partytour' ? `🎊 TOURNOI LOOTEUR-PARTY : ${battle.players.length} joueurs, ${Rules.PARTY_GAMES.length} mini-jeux ! Premier : ${Rules.PARTY.games[battle.ptour.order[0]].icon} ${Rules.PARTY.games[battle.ptour.order[0]].label}. Les points restent secrets jusqu'à la cérémonie…`
       : battle.mode === 'party' ? `🎉 LOOTEUR-PARTY : ${Rules.PARTY.games[battle.partyGame].icon} ${Rules.PARTY.games[battle.partyGame].label} ! ${Rules.PARTY.games[battle.partyGame].desc}`
