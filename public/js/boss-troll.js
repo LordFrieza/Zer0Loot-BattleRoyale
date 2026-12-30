@@ -34,12 +34,18 @@
     let jaw = 0.05 + (angry ? 0.08 : 0);
     // Bras avant : position de la main [x, y] et angle de la massue (direction du manche vers la tête de la massue)
     // au repos, il s'appuie sur sa massue posée au sol devant lui
-    const REST = [50 + mv * 4, 8 + Math.sin(t * 2.1) * 1.2 - mv * 6, 0.98 - mv * 0.5 + Math.sin(walk) * 0.12 * mv];
+    const REST = [46 + mv * 6, 19 + Math.sin(t * 2.1) * 1.2 - mv * 10, 0.8 - mv * 0.36 + Math.sin(walk) * 0.12 * mv];
     const WIND = [14, -70, -2.6];
     const HIT = [70, 14, 0.42];
     const OVER = [24, -84, -1.72];
     let hand = REST.slice();
-    const toward = (pose, k) => { if (k > 0) hand = hand.map((v, i) => lerp(v, pose[i], k)); };
+    // `arc` : la main passe au large de l'épaule en milieu de geste (sinon le bras se replie sur lui-même)
+    const toward = (pose, k, arc = 0) => {
+      if (k <= 0) return;
+      hand = hand.map((v, i) => lerp(v, pose[i], k));
+      const out = Math.sin(Math.min(1, k) * Math.PI) * arc;
+      hand[0] += out; hand[1] -= out * 0.3;
+    };
     let farArm = Math.sin(walk + Math.PI) * 0.45 * mv; // bras arrière qui balance
     let farHold = null; // objet tenu par le bras arrière : 'rock' | 'gift' | 'whistle'
     let squash = 1;
@@ -47,8 +53,8 @@
     const S = U.strike(A);
     if (S.k > 0) {
       // élan (massue loin derrière), impact (abattue devant), retour
-      toward(WIND, S.wind);
-      toward(HIT, S.hit);
+      toward(WIND, S.wind, 26);
+      toward(HIT, S.hit, 20);
       toward(REST, S.rec);
       lean += lerp(0, -0.1, S.wind) + S.hit * 0.22 - S.rec * 0.12;
       jaw += S.hit * (1 - S.rec) * 0.35;
@@ -61,8 +67,8 @@
         // les deux bras lèvent la massue au-dessus de la tête, puis tout s'abat à l'impact
         const up = smooth(seg(p, 0, 0.55));
         const fall = easeIn(seg(p, 0.86, 1));
-        toward(OVER, up);
-        toward(HIT, fall);
+        toward(OVER, up, 24);
+        toward(HIT, fall, 16);
         farArm = lerp(farArm, -2.7, up * (1 - fall));
         lean += -0.12 * up + fall * 0.3;
         bounce += -up * 6 * (1 - fall) + (p > 0.6 && p < 0.86 ? Math.sin(t * 60) * 0.8 : 0);
@@ -293,7 +299,8 @@
     ctx.restore();
   }
 
-  // Bras avant : épaule → coude → main (le coude plie vers le bas), massue devant si elle est abaissée
+  // Bras avant : épaule → coude → main, massue devant si elle est abaissée. Le coude plie toujours du même côté :
+  // contre le ventre quand la main est basse, vers l'avant quand elle est levée (l'autre sens casserait le bras)
   function frontArm(ctx, C, OUT, a) {
     const { hand, skin, xmas, t, oy } = a;
     if (a.club && hand[2] >= -1.3) heldClub(ctx, C, OUT, hand, oy, xmas, t);
@@ -301,7 +308,7 @@
     const sy = SHOULDER[1] + oy;
     const hx = hand[0];
     const hy = hand[1] + oy;
-    const [ex, ey] = ik(sx, sy, hx, hy, 30, 30, hy < sy - 20 ? -1 : 1);
+    const [ex, ey] = ik(sx, sy, hx, hy, 30, 30, -1);
     const sleeve = xmas ? C('#d4262f') : skin;
     limb(ctx, sx, sy, ex, ey, 15, 12); fillStroke(ctx, volume(ctx, sx, sy, 20, sleeve), OUT, 2.5);
     limb(ctx, ex, ey, hx, hy, 12, 10); fillStroke(ctx, skin, OUT, 2.5);
