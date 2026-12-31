@@ -18,6 +18,7 @@ const chat = require('./chat');
 const pond = require('./pond');
 const worldboss = require('./worldboss');
 const lore = require('./lore');
+const finale = require('./finale');
 const xmas = require('./xmas');
 const worldmap = require('./worldmap');
 const mailer = require('./mailer');
@@ -147,6 +148,34 @@ app.set('trust proxy', 1);
 app.use(express.json());
 
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+/*
+ * Site détruit par le dernier râle de GROKK.EXE (server/finale.js) : les pages mènent à l'écran de fin et les actions des
+ * joueurs sont refusées. L'admin garde tout (connexion : /index.html?admin=1) et rien n'est effacé.
+ */
+const AFTER_END = ['/api/lore', '/api/lore/credits', '/api/me', '/api/login', '/api/logout', '/api/season'];
+app.use((req, res, next) => {
+  if (!finale.closed()) return next();
+  const u = userFromCookie(req.headers.cookie);
+  if (u && u.role === 'admin') return next();
+  const p = req.path;
+  if (p.startsWith('/api/')) {
+    if (AFTER_END.includes(p) || p.startsWith('/api/drawing/')) return next();
+    return res.status(410).json({ error: 'Minilooteur a disparu avec GROKK.EXE…', closed: true });
+  }
+  const page = p === '/' || p.startsWith('/auth/') || p.startsWith('/account/') || (p.endsWith('.html') && p !== '/fin.html' && p !== '/admin.html');
+  if (page && !(req.query.admin !== undefined && (p === '/' || p === '/index.html'))) {
+    res.set('Cache-Control', 'no-store');
+    return res.redirect(302, '/fin.html');
+  }
+  next();
+});
+// Vidéo et musique de la fin : pas avant la chute de GROKK.EXE (sauf pour l'admin, qui répète)
+app.get('/fin/:file', (req, res) => {
+  const f = finale.fileOf(finale.slotOf(req.params.file));
+  const u = userFromCookie(req.headers.cookie);
+  if (!f || !(finale.open() || (u && u.role === 'admin'))) return res.status(404).json({ error: 'Rien ici… pour l\'instant.' });
+  res.sendFile(f.path, { headers: { 'Content-Type': f.type }, maxAge: '1d' });
+});
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared')));
 
@@ -692,12 +721,45 @@ app.post('/api/lore/answer', requirePlayer, async (req, res) => {
 app.get('/api/lore/shouts', requirePlayer, (req, res) => res.json({ shouts: lore.state().shouts }));
 // Générique de fin : seulement une fois la fin du monde venue
 app.get('/api/lore/credits', (req, res) => {
-  if (!lore.finaleActive()) return res.status(403).json({ error: 'Pas encore…' });
-  res.json(lore.credits());
+  const admin = req.user && req.user.role === 'admin'; // (l'admin peut répéter la fin avant l'heure)
+  if (!finale.open() && !admin) return res.status(403).json({ error: 'Pas encore…' });
+  res.json(finale.data({ describe: finDescribe, boards: leaderboard() }));
 });
+// Un joueur dans le générique : sa vraie tenue, son titre et son familier
+function finDescribe(u) {
+  const c = u.character;
+  const pet = c.pets && c.pets.list && (c.pets.list.find((x) => x.id === c.pets.follow) || c.pets.list.find((x) => x.id === c.pets.active));
+  return { name: u.twitchDisplayName || u.username, cls: c.cls || null, level: c.level, title: game.titleOf(c), app: appOf(u), look: lookOf(u), pet: pet ? game.petLook(pet) : null };
+}
+// Fichiers de la fin (vidéo, musique) : envoyés tels quels par l'admin, gardés avec la sauvegarde, jamais dans le dépôt
+app.get('/api/admin/fin', requireAdmin, (req, res) => res.json({ files: finale.files(), sizes: Object.fromEntries(Object.keys(finale.FILES).map((k) => { const f = finale.fileOf(k); return [k, f ? f.size : 0]; })) }));
+app.put('/api/admin/fin/:slot', requireAdmin, (req, res) => {
+  finale.receive(String(req.params.slot), req).then((r) => res.json({ ok: true, ...r }), (err) => res.status(400).json({ error: err.message }));
+});
+app.delete('/api/admin/fin/:slot', requireAdmin, action((req) => finale.removeFile(String(req.params.slot))));
+/*
+ * Dernier râle : à l'heure prévue, GROKK.EXE annonce la fin et toutes les pages sont prévenues. Le minuteur est remis au
+ * démarrage du serveur (start()) si la chute a eu lieu juste avant un redémarrage.
+ */
+let fallTimer = null;
+function scheduleFall(now = Date.now()) {
+  clearTimeout(fallTimer);
+  const at = finale.fallAt();
+  if (!at || at <= now) return false;
+  fallTimer = setTimeout(() => {
+    if (!finale.closed()) return;
+    loreFinale = true;
+    announce(`👾 GROKK.EXE : « ${Rules.LORE.rattle} »`);
+    io.emit('lore', lore.publicView());
+  }, at - now + 30);
+  if (fallTimer.unref) fallTimer.unref();
+  return true;
+}
 app.get('/api/admin/lore', requireAdmin, (req, res) => res.json(lore.adminView()));
 app.post('/api/admin/lore', requireAdmin, action((req) => {
   const v = lore.configure({ finale: req.body.finale, endAt: req.body.endAt, noLocks: req.body.noLocks });
+  finale.forget();
+  scheduleFall();
   io.emit('lore', lore.publicView());
   return { lore: v };
 }));
@@ -783,6 +845,7 @@ function mapTick() {
 }
 
 function xmasTick(now = Date.now()) {
+  if (finale.closed(now)) return null;
   const sent = xmas.tick([...online.keys()], worldboss.season(now), now, 5);
   for (const { uid, event } of sent) {
     if (uid) io.to('user:' + uid).emit('xmasEvent', xmas.publicEvent(event));
@@ -1326,6 +1389,7 @@ const scheduleCtl = {
   forget: () => { if (schedule.current) { schedule.reset(); io.emit('schedule', schedule.publicView()); } },
 };
 function scheduleTick(now = Date.now()) {
+  if (finale.closed(now)) return null; // site détruit : plus de partie
   return schedule.check(scheduleCtl, now);
 }
 app.get('/api/schedule', (req, res) => res.json(schedule.publicView()));
@@ -1911,6 +1975,11 @@ battle.on('worldBossEnd', (result, fighters) => {
   if (defeated) {
     const rewarded = worldboss.defeat();
     for (const u of rewarded) notifyMail(u);
+    // Le dernier combat (pour le générique), puis le dernier râle : la fin du monde
+    lore.state().lastFight = { at: Date.now(), fighters: (result.ranking || []).map((r) => ({ name: r.name, dealt: r.dealt || 0, alive: !!r.alive })) };
+    finale.forget();
+    finale.arm();
+    scheduleFall();
     announce(`🎄 GROKK.EXE EST TOMBÉ ! Le virus s'effondre et le Père Grokk est libéré ! Les ${worldboss.view().participants} héros qui l'ont combattu gagnent le succès « Tombeur du Père Grokk », la peau Grokk de Noël et son skin de familier !`);
     io.emit('lore', lore.publicView());
   }
@@ -2419,6 +2488,7 @@ function start(port = PORT) {
   setInterval(() => scheduleTick(), 5000);
   setInterval(() => fishTick(), 5000);
   setInterval(() => xmasTick(), 5000);
+  scheduleFall(); // chute de GROKK.EXE juste avant un redémarrage : son dernier râle a quand même lieu
   setInterval(() => loreTick(), 60000); // GROKK.EXE dans le tchat, passage à la fin du monde
   setInterval(() => mapTick(), 3000); // joueurs en direct sur la carte du monde
 

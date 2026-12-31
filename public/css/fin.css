@@ -1,0 +1,31 @@
+/* La fin de Minilooteur : film, générique et écran de fin (public/js/finale.js). Chargé par toutes les pages du jeu. */
+.fin-world { position: fixed; inset: 0; z-index: 100000; background: #000; display: grid; place-items: center; cursor: none; }
+.fin-world.clear { background: transparent; pointer-events: auto; }
+.fin-world.clear .fw-canvas, .fin-world.clear .fw-film { visibility: hidden; }
+.fw-canvas, .fw-video { position: absolute; inset: 0; margin: auto; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; }
+.fw-film { position: absolute; inset: 0; pointer-events: none; }
+.fw-video { background: #000; object-fit: contain; }
+.fw-sound { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); z-index: 3; cursor: pointer; padding: 16px 30px; border: 0; border-radius: 999px; font: 700 19px Inter, "Segoe UI", Arial, sans-serif; color: #0b0a14; background: #ffd76a; box-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
+html.fin-on { overflow: hidden; }
+body.fin-dark { background: #000 !important; transition: background 2.4s linear; }
+body.fin-dark::before, body.fin-dark::after { opacity: 0 !important; }
+
+#void { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; background: #010103; }
+.fin-screen { position: relative; z-index: 1; min-height: 100vh; box-sizing: border-box; padding: 6vh 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #e6eaff; font: 500 18px/1.6 Inter, "Segoe UI", Arial, sans-serif; }
+.fin-screen.hidden { visibility: hidden; }
+.fin-screen h1 { margin: 0 0 10px; font: 900 clamp(34px, 7vw, 78px)/1.1 Orbitron, Inter, Arial, sans-serif; letter-spacing: .06em; color: #fff; }
+.fin-screen p { margin: 0 0 18px; }
+.fs-gone { font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; color: #ff8fa3; }
+.fs-lead { max-width: 640px; color: #b8c2e6; }
+.fs-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 22px 0 40px; }
+.fs-main, .fs-alt { cursor: pointer; border: 0; border-radius: 999px; padding: 16px 32px; font: 700 19px Inter, "Segoe UI", Arial, sans-serif; }
+.fs-main { background: #ffd76a; color: #14100a; }
+.fs-alt { background: rgba(255, 255, 255, .1); color: #e6eaff; }
+.fs-main:hover { background: #ffe59a; } .fs-alt:hover { background: rgba(255, 255, 255, .18); }
+.fs-main:focus-visible, .fs-alt:focus-visible, .fw-sound:focus-visible, .fs-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.fs-stats { color: #8e9ac4; } .fs-stats b { color: #dfe5ff; }
+.fs-names { color: #9affc0; }
+.fs-thanks { color: #fff; font-weight: 700; }
+.fs-link { color: #ffd76a; }
+#void ~ .fin-screen { margin: 0; }
+.fin-dark .arena-wrap, .fin-dark main, .fin-dark .modal { background: #000 !important; transition: background 2.4s linear; }

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&display=swap">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/fin.css">
 </head>
 <body>
   <header class="topbar">
@@ -73,6 +74,7 @@
   <script src="/shared/rules.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/season.js"></script>
+  <script src="/js/finale.js"></script>
   <script src="/js/glitch.js"></script>
   <script>
     let mode = 'login';
@@ -127,6 +129,6 @@
     if (tw) $('error').textContent = { nouser: 'Ce compte Twitch n\'est lié à aucun compte : connecte-toi avec ton pseudo, puis lie ton Twitch depuis ta fiche.', banned: 'Ce compte a été banni', disabled: 'La connexion avec Twitch n\'est pas activée', error: 'La connexion avec Twitch a échoué' }[tw] || '';
     if (!resetToken) api('/api/me').then(go).catch(() => {});
   </script>
-  <script>Season.init(null); Lore.init(null, { page: 'index' }); // décembre : décor de Noël, GROKK.EXE</script>
+  <script>Season.init(null); Lore.init(null, { page: new URLSearchParams(location.search).has('admin') ? 'admin' : 'index' }); // décembre : décor de Noël, GROKK.EXE</script>
 </body>
 </html>

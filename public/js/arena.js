@@ -515,7 +515,7 @@
         Sound.music.stop();
         const r = q.result;
         if (q.phase !== 'ended' || !r) return;
-        if (r.mode === 'boss' && r.victory) setTimeout(() => Sound.play('victory'), 2600); // après l'explosion du boss
+        if ((r.mode === 'boss' && r.victory) || (r.mode === 'worldboss' && r.world && r.world.defeated)) setTimeout(() => Sound.play('victory'), 2600); // après l'explosion du boss
         else if (r.mode === 'boss' || ((r.mode === 'dungeon' || r.mode === 'rush') && !r.reward)) setTimeout(() => Sound.play('defeat'), 350);
         else setTimeout(() => Sound.play('victory'), 350);
       }
@@ -3963,7 +3963,11 @@
       const ctx = this.ctx;
       const w = r.world;
       const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+      // GROKK.EXE tombe : on regarde sa chute avant d'afficher les résultats
+      const a = w.defeated && this.bossDeath ? Math.max(0, Math.min(1, (this.bossDeath.t - BOSS_DEATH_T - 1.5) / 0.6)) : 1;
+      if (a <= 0) return;
       ctx.save();
+      ctx.globalAlpha = a;
       ctx.fillStyle = 'rgba(0,0,0,.6)';
       ctx.fillRect(0, 0, W, H);
       const s = 1 + Math.sin(t / 300) * 0.03;

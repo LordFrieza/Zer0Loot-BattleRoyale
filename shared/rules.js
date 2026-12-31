@@ -1220,9 +1220,11 @@
    */
   const LORE = {
     virus: 'GROKK.EXE',
+    rattle: 'SI MOI PERDRE… ALORS TOUT LE MONDE PERDRE ! MONDE.SUPPRIMER()', // dernier râle : il détruit le site
     start: [2026, 12, 17, 0, 0], // début de la propagation (heure de Paris)
     end: [2026, 12, 31, 23, 59], // MONDE.SUPPRIMER() : fin du monde (l'admin peut la déplacer)
     minCorruption: 0.12, // corruption de départ
+    fallDelay: 14, // s entre la chute de GROKK.EXE et son dernier râle (la fin du monde : film, générique, site fermé)
     defeatedFactor: 0.35, // Grokk tombé : la corruption s'effondre (× 0,35) et ne monte plus
     // Ordre des 8 fragments du journal de l'Archiviste (lieux du site) ; chacun annonce où chercher le suivant
     places: ['carte', 'tchat', 'peche', 'casino', 'maison', 'survivor', 'statistiques', 'worldboss'],

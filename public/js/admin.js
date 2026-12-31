@@ -176,7 +176,7 @@ function renderLoreAdmin() {
     <p>Joueurs par étape de l'enquête : ${steps}</p>
     <p class="muted">Fragments scellés jusqu'à : ${v.noLocks ? '<b>sceaux levés</b>' : Object.entries(v.unlocks).map(([s, t]) => `n°${s} → ${when(t)}`).join(' · ')}</p>
     <div class="row">Fin du monde :
-      ${['auto', 'on', 'off'].map((m) => `<button class="small ${v.finaleMode === m ? '' : 'secondary'}" data-finale="${m}">${m === 'auto' ? 'Auto (à l\'heure dite)' : m === 'on' ? 'Déclencher maintenant' : 'Coupée'}</button>`).join('')}</div>
+      ${['auto', 'on', 'off'].map((m) => `<button class="small ${v.finaleMode === m ? '' : 'secondary'}" data-finale="${m}">${m === 'auto' ? 'Auto (à la chute de GROKK.EXE)' : m === 'on' ? 'Déclencher maintenant' : 'Coupée'}</button>`).join('')}</div>
     <div class="row"><label>Heure de MONDE.SUPPRIMER() <input id="lore-end" type="datetime-local" value="${local(v.endAt)}"></label>
       <button class="small" id="lore-end-save">Enregistrer</button><button class="small secondary" id="lore-end-reset">Par défaut (31/12 23 h 59)</button></div>
     <div class="row"><label style="display:flex;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="lore-nolocks" ${v.noLocks ? 'checked' : ''} style="width:auto"> Lever les sceaux de date (tous les fragments lisibles tout de suite)</label></div>
@@ -194,6 +194,37 @@ function renderLoreAdmin() {
 function loadLoreAdmin() { api('/api/admin/lore').then((r) => { loreState = r; renderLoreAdmin(); }).catch(() => {}); }
 loadLoreAdmin();
 setInterval(loadLoreAdmin, 60000);
+
+// La vraie fin (server/finale.js) : vidéo et musique envoyées depuis l'ordinateur de l'admin, et répétition pour lui seul
+function renderFinAdmin(v) {
+  const el = $('fin-admin');
+  if (!el) return;
+  const mo = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} Mo`;
+  const slot = (k, label, accept) => `<div class="row"><label>${label} : ${v.sizes[k] ? `<b>✅ en place (${mo(v.sizes[k])})</b>` : '<b class="down">pas encore envoyée</b>'}
+      <input type="file" id="fin-${k}" accept="${accept}"></label> ${v.sizes[k] ? `<button class="small secondary" data-fin-del="${k}">Retirer</button>` : ''}</div>`;
+  el.innerHTML = `<h3>🎬 La fin de Minilooteur</h3>
+    <p class="muted">Quand GROKK.EXE tombe, son dernier râle détruit le site : film, générique, puis écran de fin. Rien n'est effacé ; « Coupée » (plus haut) rouvre le site.
+      Pour te connecter une fois le site détruit : <code>/index.html?admin=1</code></p>
+    ${slot('film', '🎬 Vidéo (MP4)', 'video/mp4')}${slot('musique', '🎵 Musique du générique (MP3)', 'audio/mpeg')}
+    <div class="row"><a class="button small" href="/fin.html" target="_blank" rel="noopener">▶ Répétition (toi seul)</a><span id="fin-msg" class="muted"></span></div>`;
+  for (const k of ['film', 'musique']) {
+    $(`fin-${k}`).onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      $('fin-msg').textContent = `Envoi de ${f.name} (${mo(f.size)})… ne ferme pas la page.`;
+      try {
+        const r = await fetch(`/api/admin/fin/${k}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Envoi refusé');
+        toast(`🎬 ${f.name} est en place`);
+        loadFinAdmin();
+      } catch (err) { $('fin-msg').textContent = ''; toast('⚠️ ' + err.message); }
+    };
+  }
+  el.querySelectorAll('[data-fin-del]').forEach((b) => { b.onclick = async () => { if (await confirmBox('Retirer ce fichier de la fin ?')) fetch(`/api/admin/fin/${b.dataset.finDel}`, { method: 'DELETE' }).then(loadFinAdmin); }; });
+}
+function loadFinAdmin() { api('/api/admin/fin').then(renderFinAdmin).catch(() => {}); }
+loadFinAdmin();
 socket.on('lore', loadLoreAdmin);
 socket.on('twitch', (s) => {
   $('twitch-status').innerHTML = `<span class="status-dot ${s.chatConnected ? 'on' : ''}"></span>Chat #${esc(s.channel)}${s.botCanSpeak ? ' (bot actif)' : ''}`;

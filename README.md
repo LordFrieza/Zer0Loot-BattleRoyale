@@ -844,6 +844,11 @@ Le site ferme le 31 décembre 2026 ; le lore en fait la faute du World Boss. Un 
 - **Barre du World Boss** : GROKK.EXE, corruption et compte à rebours de `MONDE.SUPPRIMER()`.
 - **Fin du monde** (31 décembre à 23 h 59, ou déclenchée par l'admin) : écran de plantage sur toutes les pages, arène
   comprise, puis l'une des deux fins (GROKK.EXE tombé ou non) et le générique avec les chiffres de l'aventure.
+- **La vraie fin** : quand GROKK.EXE tombe, son dernier râle détruit le site 14 s plus tard : film, site qui s'écroule,
+  générique dans le vide (tous les joueurs, monstres, boss, classements, temps forts, succès), puis écran de fin
+  `/fin.html` avec « Revoir la fin ». Rien n'est effacé ; « Coupée » dans l'admin rouvre le site. La vidéo (MP4) et la
+  musique (MP3) s'envoient depuis la page admin (« La fin de Minilooteur ») et restent dans `DATA_DIR/fin`, jamais dans le
+  dépôt ; « Répétition » la joue pour l'admin seul. Connexion admin une fois le site détruit : `/index.html?admin=1`.
 - **Admin** : panneau « GROKK.EXE » (corruption, joueurs par étape, premiers enquêteurs, fin du monde auto / maintenant
   / coupée, heure de `MONDE.SUPPRIMER()`, lever les sceaux de date, faire parler GROKK.EXE).
 
@@ -958,6 +963,7 @@ server/
   index.js    serveur Express + Socket.IO, routes, sessions, récompenses
   battle.js   file d'attente et simulation du combat (côté serveur, 20 ticks/s) : tous les modes, boss et Boss Rush
   market.js   marché entre joueurs (ordres, courrier, historique)
+  finale.js   la vraie fin : chute de GROKK.EXE, site fermé, fichiers et données du générique
   lore.js     fin du monde GROKK.EXE : corruption, enquête chiffrée (lore-data.json), antidote, générique
   bets.js     paris sur le vainqueur (mises, répartition des gains, remboursements)
   game.js     personnages : XP, coffres, objets, équipement, liaison Twitch

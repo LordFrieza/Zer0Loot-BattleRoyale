@@ -44,7 +44,9 @@
     if (window.Season && Season.refresh) Season.refresh();
     renderDock();
     checkClue();
-    if (S.pub && S.pub.finale) startFinale();
+    // GROKK.EXE tombé : c'est son dernier râle qui finit le monde (film, générique, site détruit : finale.js)
+    if (window.Finale) Finale.arm(S.pub, S.page);
+    if (S.pub && S.pub.finale && !(window.Finale && S.pub.defeated && S.pub.fallAt)) startFinale();
     else stopFinale();
   }
 

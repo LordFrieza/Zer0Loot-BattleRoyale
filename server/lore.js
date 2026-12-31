@@ -98,8 +98,12 @@ function defeated() { return !!(db.state.worldBoss && db.state.worldBoss.defeate
 function corruption(now = Date.now()) { return Rules.loreCorruption(now, { endAt: endAt(), defeated: defeated() }); }
 function finaleActive(now = Date.now()) {
   const f = state().finale;
-  return f === 'on' || (f === 'auto' && now >= endAt());
+  return f === 'on' || (f === 'auto' && (now >= endAt() || (fallAt() > 0 && now >= fallAt())));
 }
+// GROKK.EXE tombé : heure de son dernier râle (armée par finale.arm()) ; sans boss vaincu, elle ne compte pas
+function fallAt() { const st = state(); return defeated() && st.fall ? st.fall.at : 0; }
+// Le site est détruit par ce dernier râle : fermé aux joueurs (rien n'est effacé, l'admin peut le rouvrir)
+function closed(now = Date.now()) { return finaleActive(now) && fallAt() > 0 && now >= fallAt(); }
 const unlockAt = (step) => (state().noLocks || !L.unlock[step] ? 0 : Rules.parisToTs(...L.unlock[step]));
 
 // ---------- Progression d'un joueur ----------
@@ -195,6 +199,9 @@ function publicView(now = Date.now()) {
     startAt: Rules.loreWindow().start,
     finale: finaleActive(now),
     defeated: defeated(),
+    fallAt: st.finale === 'off' ? 0 : fallAt(), // dernier râle de GROKK.EXE (0 : pas prévu)
+    closed: closed(now),
+    now,
     solvers: Object.keys(st.solvers).length,
     // Premiers à atteindre chaque étape (le terminal affiche le tableau des enquêteurs)
     firsts: Object.fromEntries(Object.entries(st.firsts).map(([k, v]) => [k, v.name])),
@@ -252,11 +259,13 @@ function chatTick(now = Date.now(), season = true, rnd = Math.random) {
 }
 
 // ---------- Admin ----------
-function configure({ finale, endAt: end, noLocks } = {}) {
+function configure({ finale, endAt: end, noLocks } = {}, now = Date.now()) {
   const st = state();
   if (finale != null) {
     if (!['auto', 'on', 'off'].includes(finale)) throw new Error('Choix invalide (auto, on ou off)');
     st.finale = finale;
+    // Déclenchée à la main alors que GROKK.EXE est tombé : la fin commence tout de suite pour tout le monde
+    if (finale === 'on' && defeated()) st.fall = { at: now + 3000 };
   }
   if (end !== undefined) {
     if (end === null || end === '') st.endAt = null;
@@ -306,6 +315,6 @@ function credits() {
 }
 
 module.exports = {
-  STEPS, FIGHT_STEP, normalize, deriveKey, encrypt, decrypt, build, useData, state, corruption, finaleActive, endAt,
+  STEPS, FIGHT_STEP, normalize, deriveKey, encrypt, decrypt, build, useData, state, corruption, finaleActive, fallAt, closed, defeated, endAt,
   attempt, fightGate, survivorGate, autoGates, publicView, mine, shout, chatTick, configure, adminView, credits, tries,
 };
