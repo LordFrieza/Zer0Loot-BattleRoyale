@@ -85,8 +85,11 @@
     S.box.appendChild(b);
   }
   async function start(media, get) {
-    try { media.muted = !!S.muted; await media.play(); return true; } catch (e) { /* lecture refusée avec le son */ }
-    try { media.muted = true; S.muted = true; await media.play(); soundButton(get); return true; } catch (e) { return false; }
+    // réseau trop lent ou fichier abîmé : au bout de 15 s on continue sans lui
+    let late = false;
+    const go = () => Promise.race([media.play(), wait(15000).then(() => { late = true; throw new Error('trop long'); })]);
+    try { media.muted = !!S.muted; await go(); return true; } catch (e) { if (late) return false; /* sinon : lecture refusée avec le son */ }
+    try { media.muted = true; S.muted = true; await go(); soundButton(get); return true; } catch (e) { return false; }
   }
 
   async function play(o = {}) {
@@ -171,7 +174,7 @@
   // ---------- 2. Le vrai site s'écroule ----------
   async function collapse(box) {
     box.classList.add('clear');
-    const all = [...document.querySelectorAll('header, nav, aside, main > *, section.tab > *, .card, .panel, button, h1, h2, h3, h4, table, img, canvas, .pill, li, .topbar > *, .arena-chat')]
+    const all = [...document.querySelectorAll('header, nav, aside, .modal > *, main > *, section.tab > *, .card, .panel, button, h1, h2, h3, h4, table, img, canvas, .pill, li, .topbar > *, .arena-chat')]
       .filter((el) => !el.closest('.fin-world') && !el.closest('.lore-finale'));
     const seen = all.filter((el) => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).slice(0, 220);
     await wait(500);
@@ -522,6 +525,6 @@
     arm, play, screen, backdrop, load,
     // (tests navigateur) une image du générique à l'instant t
     peek(cv, t) { if (!CAST.length) prepare(); const g = cv.getContext('2d'); drawVoid(g, t); for (const a of CAST) { a.at = null; drawActor(g, a, t, t * 1000); } drawRoll(g, t); return { cast: CAST.length, roll: ROLL.h }; },
-    get state() { return { playing: S.playing, armedAt: S.armedAt }; },
+    get state() { const m = (x) => (x ? { t: x.currentTime, paused: x.paused, muted: x.muted } : null); return { playing: S.playing, armedAt: S.armedAt, film: m(S.film), song: m(S.song) }; },
   };
 }());
